@@ -398,7 +398,7 @@ export class Garrick {
       this.state = 'hidden';
       this.root.visible = false;
       this.collider.max.y = this.collider.min.y; // no longer solid
-      if (G.boothDoor) { G.boothDoor.rotation.y = 0; G.audio.thud(G.boothDoor.position); }
+      if (G.boothDoor) { G.boothDoor.rotation.y = 0; G.audio.door(G.boothDoor.position, 'close'); }
       G.physics.addStatic(makeBox(-3.2, GP, -68.25, -2.2, GP + 2.3, -68.0));
       G.hud.setDetection(0, 'hidden');
     }

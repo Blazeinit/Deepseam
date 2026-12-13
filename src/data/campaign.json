@@ -1,179 +1,838 @@
 {
   "$schema_note": "Deepseam campaign world graph (rpg-campaign-builder skill). Rooms, NPCs, items, flags and notes reference the ids used in rooms.js, items.js, questState.js, notes.js and lore.js; `npm run validate` checks them. status: built = in the game now; planned = the next feature passes. Conditions use the quest.check() syntax.",
   "title": "Deepseam",
-  "premise": "A night-shift debt-labourer survives a 'gas pocket' collapse in a Crown Trade Guild sulfur mine and climbs 140 m toward the only winch, past a Watch captain who blasted the tunnels to bury a surveyor's findings.",
+  "premise": "Everyone lives underground: the Deeps are stacked holds and workings, the Crown Hold uppermost, and above it the great shafts are sealed — nobody alive knows what happened to the world up there. A night-shift debt-labourer survives a 'gas pocket' collapse in a Guild sulfur mine and climbs 140 m toward the winch up to the Crown Hold, past a Watch captain who blasted the tunnels to bury a surveyor's findings.",
   "clocks": {
-    "flood": { "drives": "the Flooded Tunnel waterline", "slowedBy": { "flag": "floodgateOpened", "rate": 0.4 } },
-    "air": { "drives": "torch dimming then suffocation", "note": "Garrick's spiked winch means nobody is coming down." }
+    "flood": {
+      "drives": "the Flooded Tunnel waterline",
+      "slowedBy": {
+        "flag": "floodgateOpened",
+        "rate": 0.4
+      }
+    },
+    "air": {
+      "drives": "torch dimming then suffocation",
+      "note": "Garrick's spiked winch means nobody is coming down."
+    }
   },
-
   "acts": [
     {
       "id": "act1",
       "title": "Act I — Awakening",
       "theme": "Survive the dark, learn the rules, earn one person's trust.",
       "hub": "bram_fire",
-      "cells": ["culvert", "bram_fire", "pump_gallery", "ledge", "shaft"],
-      "teaches": ["torch light vs. stealth", "cooking at fire", "crate stacking and mantling", "Spark rune", "Skitterer heat rule"],
-      "enemyTier": { "skitterers": { "hp": 12, "count": 6, "status": "built" } },
-      "runes": ["spark", "shove", "unbind"],
-      "exitGate": { "to": "act2", "when": { "flag": "shaftBarricadeBurned" } }
+      "cells": [
+        "culvert",
+        "bram_fire",
+        "pump_gallery",
+        "ledge",
+        "shaft"
+      ],
+      "teaches": [
+        "torch light vs. stealth",
+        "cooking at fire",
+        "crate stacking and mantling",
+        "Spark rune",
+        "Skitterer heat rule"
+      ],
+      "enemyTier": {
+        "skitterers": {
+          "hp": 12,
+          "count": 6,
+          "status": "built"
+        }
+      },
+      "runes": [
+        "spark",
+        "shove",
+        "unbind"
+      ],
+      "exitGate": {
+        "to": "act2",
+        "when": {
+          "flag": "shaftBarricadeBurned"
+        }
+      }
     },
     {
       "id": "act2",
       "title": "Act II — The Old Foundry",
       "theme": "Three problems, three temperaments: steel, stealth, or words. Find the truth and an ally.",
       "hub": "foundry_floor",
-      "cells": ["foundry_floor", "slag_runnel", "tool_chest_bay", "vat_hall", "maren_enclosure", "crate_alcove", "duct", "stairwell"],
+      "cells": [
+        "foundry_floor",
+        "slag_runnel",
+        "tool_chest_bay",
+        "vat_hall",
+        "maren_enclosure",
+        "crate_alcove",
+        "duct",
+        "stairwell"
+      ],
       "branches": {
-        "A_combat": { "title": "The Slag Runnel", "cells": ["slag_runnel"], "keystone": "sulfur_powder", "enemies": ["slag_burrower"], "status": "built" },
-        "B_stealth": { "title": "The Tool Chest", "cells": ["tool_chest_bay"], "keystone": "vanes_ledger", "status": "built" },
-        "C_social_magic": { "title": "Maren's Barricade", "cells": ["maren_enclosure", "vat_hall"], "keystone": "vitriol_flask", "status": "built" }
+        "A_combat": {
+          "title": "The Slag Runnel",
+          "cells": [
+            "slag_runnel"
+          ],
+          "keystone": "sulfur_powder",
+          "enemies": [
+            "slag_burrower"
+          ],
+          "status": "built"
+        },
+        "B_stealth": {
+          "title": "The Tool Chest",
+          "cells": [
+            "tool_chest_bay"
+          ],
+          "keystone": "vanes_ledger",
+          "status": "built"
+        },
+        "C_social_magic": {
+          "title": "Maren's Barricade",
+          "cells": [
+            "maren_enclosure",
+            "vat_hall"
+          ],
+          "keystone": "vitriol_flask",
+          "status": "built"
+        }
       },
-      "enemyTier": { "slag_burrower": { "hp": 70, "armor": 5, "count": 2, "status": "built" } },
+      "enemyTier": {
+        "slag_burrower": {
+          "hp": 70,
+          "armor": 5,
+          "count": 2,
+          "status": "built"
+        }
+      },
       "turningPoint": {
         "id": "maren_choice",
         "prompt": "Maren is barricaded behind timber soaked in lamp oil and trusts nobody in Watch grey.",
         "options": [
-          { "id": "talk", "result": { "flag": "marenAllied" }, "via": "side flue or dialogue, disposition" },
-          { "id": "burn", "result": { "flag": "marenCampBurned" }, "via": "Spark on the oiled barricade", "consequence": "locks out Ending A" }
+          {
+            "id": "talk",
+            "result": {
+              "flag": "marenAllied"
+            },
+            "via": "side flue or dialogue, disposition"
+          },
+          {
+            "id": "burn",
+            "result": {
+              "flag": "marenCampBurned"
+            },
+            "via": "Spark on the oiled barricade",
+            "consequence": "locks out Ending A"
+          }
         ]
       },
-      "exitGate": { "to": "act3", "when": { "flag": "guardPostReached" }, "routes": ["stairwell", "duct"] }
+      "exitGate": {
+        "to": "act3",
+        "when": {
+          "flag": "guardPostReached"
+        },
+        "routes": [
+          "stairwell",
+          "duct"
+        ]
+      }
     },
     {
       "id": "act3",
       "title": "Act III — The Guard Post",
-      "theme": "Convergence: what you carry up decides who the surface believes.",
+      "theme": "Convergence: what you carry up decides who the Crown Hold believes.",
       "hub": null,
-      "cells": ["guard_post", "booth", "lift_cage"],
-      "enemyTier": { "garrick": { "hp": 90, "armor": 6, "weapons": ["crossbow", "watch_saber"], "status": "built" } },
+      "cells": [
+        "guard_post",
+        "booth",
+        "lift_cage"
+      ],
+      "enemyTier": {
+        "garrick": {
+          "hp": 90,
+          "armor": 6,
+          "weapons": [
+            "crossbow",
+            "watch_saber"
+          ],
+          "status": "built"
+        }
+      },
       "convergence": {
         "rule": "Any ONE of the four exit keys opens the lift; the ENDING weighs the two keystones of truth and alliance.",
         "exitKeys": [
-          { "id": "key", "when": { "item": "gate_key" }, "path": "combat: take it from Garrick", "status": "built" },
-          { "id": "lockpick", "when": { "all": [{ "item": "iron_lockpick" }, { "skill": "lockpicking", "min": 3 }] }, "path": "stealth: pick Lock 3", "status": "built" },
-          { "id": "acid", "when": { "item": "vitriol_flask" }, "path": "craft: melt the pig-iron hinges", "status": "built" },
-          { "id": "vent", "when": { "flag": "ventGrateRemoved" }, "path": "exploration: Vent Run C behind the booth", "status": "built" }
+          {
+            "id": "key",
+            "when": {
+              "item": "gate_key"
+            },
+            "path": "combat: take it from Garrick",
+            "status": "built"
+          },
+          {
+            "id": "lockpick",
+            "when": {
+              "all": [
+                {
+                  "item": "iron_lockpick"
+                },
+                {
+                  "skill": "lockpicking",
+                  "min": 3
+                }
+              ]
+            },
+            "path": "stealth: pick Lock 3",
+            "status": "built"
+          },
+          {
+            "id": "acid",
+            "when": {
+              "item": "vitriol_flask"
+            },
+            "path": "craft: melt the pig-iron hinges",
+            "status": "built"
+          },
+          {
+            "id": "vent",
+            "when": {
+              "flag": "ventGrateRemoved"
+            },
+            "path": "exploration: Vent Run C behind the booth",
+            "status": "built"
+          }
         ]
       },
-      "finale": { "id": "winch", "when": { "flag": "spikePulled" }, "then": "ending_sequence" }
+      "finale": {
+        "id": "winch",
+        "when": {
+          "flag": "spikePulled"
+        },
+        "then": "ending_sequence"
+      }
     }
   ],
-
   "cells": {
-    "culvert": { "room": "flooded_tunnel", "act": "act1", "role": "start", "landmark": "Reinforced drainage culvert", "items": ["rusty_shortblade"], "status": "built" },
-    "bram_fire": { "room": "flooded_tunnel", "act": "act1", "role": "hub", "landmark": "Bram's firepit", "npcs": ["bram"], "items": ["tin_ration", "linen_bandage"], "notes": ["slate"], "rest": "planned: Bram's bedroll (rest-to-level)", "status": "built" },
-    "pump_gallery": { "room": "flooded_tunnel", "act": "act1", "role": "spoke", "landmark": "Pump and lower floodgate", "locks": [{ "id": "floodgate", "level": 1, "opens": { "flag": "floodgateOpened" } }], "items": ["miners_pick"], "status": "built" },
-    "ledge": { "room": "flooded_tunnel", "act": "act1", "role": "spoke", "landmark": "Rock ledge and timber barricade", "puzzle": "stack two crates, mantle, burn the barricade", "status": "built" },
-    "shaft": { "room": "shaft", "act": "act1", "role": "transition", "landmark": "Ladder shaft", "items": ["clean_water"], "status": "built" },
-    "foundry_floor": { "room": "old_foundry", "act": "act2", "role": "hub", "landmark": "Two cold hearths and the brazier", "items": ["work_gloves", "linen_bandage", "tin_ration"], "notes": ["chalkboard"], "status": "built" },
-    "slag_runnel": { "room": "old_foundry", "act": "act2", "role": "spoke", "landmark": "Glowing slag runnel", "enemies": ["slag_burrower"], "locks": [{ "id": "sulfur_cage", "level": 1 }], "items": ["sulfur_powder"], "status": "built" },
-    "tool_chest_bay": { "room": "old_foundry", "act": "act2", "role": "spoke", "landmark": "Brass-cornered tool chest", "locks": [{ "id": "tool_chest", "level": 2 }], "items": ["vanes_ledger"], "notes": ["ledger"], "status": "built" },
-    "vat_hall": { "room": "old_foundry", "act": "act2", "role": "spoke", "landmark": "Acid vats", "crafting": "Vat 2: sulfur_powder + brine_jar -> vitriol_flask", "items": ["brine_jar"], "status": "built" },
-    "maren_enclosure": { "room": "old_foundry", "act": "act2", "role": "spoke", "landmark": "Oiled timber barricade", "npcs": ["maren"], "items": ["clean_water"], "status": "built" },
-    "crate_alcove": { "room": "old_foundry", "act": "act2", "role": "secret", "landmark": "Crate stack under a vent grate", "notes": ["blueprint"], "status": "built" },
-    "duct": { "room": "duct", "act": "act2", "role": "secret_route", "landmark": "Rusted iron duct", "status": "built" },
-    "stairwell": { "room": "stairwell", "act": "act2", "role": "transition", "landmark": "Work-lamp stair", "notes": ["memo"], "status": "built" },
-    "guard_post": { "room": "guard_post", "act": "act3", "role": "finale", "landmark": "Brass brazier and the lift gate", "npcs": ["garrick"], "items": ["watch_saber", "watch_jerkin", "tin_ration"], "status": "built" },
-    "booth": { "room": "guard_post", "act": "act3", "role": "secret", "landmark": "Guard booth and closet", "status": "built" },
-    "lift_cage": { "room": "guard_post", "act": "act3", "role": "exit", "landmark": "The spiked winch", "status": "built" }
+    "culvert": {
+      "room": "flooded_tunnel",
+      "act": "act1",
+      "role": "start",
+      "landmark": "Reinforced drainage culvert",
+      "items": [
+        "rusty_shortblade"
+      ],
+      "status": "built"
+    },
+    "bram_fire": {
+      "room": "flooded_tunnel",
+      "act": "act1",
+      "role": "hub",
+      "landmark": "Bram's firepit",
+      "npcs": [
+        "bram"
+      ],
+      "items": [
+        "tin_ration",
+        "linen_bandage"
+      ],
+      "notes": [
+        "slate"
+      ],
+      "rest": "planned: Bram's bedroll (rest-to-level)",
+      "status": "built"
+    },
+    "pump_gallery": {
+      "room": "flooded_tunnel",
+      "act": "act1",
+      "role": "spoke",
+      "landmark": "Pump and lower floodgate",
+      "locks": [
+        {
+          "id": "floodgate",
+          "level": 1,
+          "opens": {
+            "flag": "floodgateOpened"
+          }
+        }
+      ],
+      "items": [
+        "miners_pick"
+      ],
+      "status": "built"
+    },
+    "ledge": {
+      "room": "flooded_tunnel",
+      "act": "act1",
+      "role": "spoke",
+      "landmark": "Rock ledge and timber barricade",
+      "puzzle": "stack two crates, mantle, burn the barricade",
+      "status": "built"
+    },
+    "shaft": {
+      "room": "shaft",
+      "act": "act1",
+      "role": "transition",
+      "landmark": "Ladder shaft",
+      "items": [
+        "clean_water"
+      ],
+      "status": "built"
+    },
+    "foundry_floor": {
+      "room": "old_foundry",
+      "act": "act2",
+      "role": "hub",
+      "landmark": "Two cold hearths and the brazier",
+      "items": [
+        "work_gloves",
+        "linen_bandage",
+        "tin_ration"
+      ],
+      "notes": [
+        "chalkboard"
+      ],
+      "status": "built"
+    },
+    "slag_runnel": {
+      "room": "old_foundry",
+      "act": "act2",
+      "role": "spoke",
+      "landmark": "Glowing slag runnel",
+      "enemies": [
+        "slag_burrower"
+      ],
+      "locks": [
+        {
+          "id": "sulfur_cage",
+          "level": 1
+        }
+      ],
+      "items": [
+        "sulfur_powder"
+      ],
+      "status": "built"
+    },
+    "tool_chest_bay": {
+      "room": "old_foundry",
+      "act": "act2",
+      "role": "spoke",
+      "landmark": "Brass-cornered tool chest",
+      "locks": [
+        {
+          "id": "tool_chest",
+          "level": 2
+        }
+      ],
+      "items": [
+        "vanes_ledger"
+      ],
+      "notes": [
+        "ledger"
+      ],
+      "status": "built"
+    },
+    "vat_hall": {
+      "room": "old_foundry",
+      "act": "act2",
+      "role": "spoke",
+      "landmark": "Acid vats",
+      "crafting": "Vat 2: sulfur_powder + brine_jar -> vitriol_flask",
+      "items": [
+        "brine_jar"
+      ],
+      "status": "built"
+    },
+    "maren_enclosure": {
+      "room": "old_foundry",
+      "act": "act2",
+      "role": "spoke",
+      "landmark": "Oiled timber barricade",
+      "npcs": [
+        "maren"
+      ],
+      "items": [
+        "clean_water"
+      ],
+      "status": "built"
+    },
+    "crate_alcove": {
+      "room": "old_foundry",
+      "act": "act2",
+      "role": "secret",
+      "landmark": "Crate stack under a vent grate",
+      "notes": [
+        "blueprint"
+      ],
+      "status": "built"
+    },
+    "duct": {
+      "room": "duct",
+      "act": "act2",
+      "role": "secret_route",
+      "landmark": "Rusted iron duct",
+      "status": "built"
+    },
+    "stairwell": {
+      "room": "stairwell",
+      "act": "act2",
+      "role": "transition",
+      "landmark": "Work-lamp stair",
+      "notes": [
+        "memo"
+      ],
+      "status": "built"
+    },
+    "guard_post": {
+      "room": "guard_post",
+      "act": "act3",
+      "role": "finale",
+      "landmark": "Brass brazier and the lift gate",
+      "npcs": [
+        "garrick"
+      ],
+      "items": [
+        "watch_saber",
+        "watch_jerkin",
+        "tin_ration"
+      ],
+      "status": "built"
+    },
+    "booth": {
+      "room": "guard_post",
+      "act": "act3",
+      "role": "secret",
+      "landmark": "Guard booth and closet",
+      "status": "built"
+    },
+    "lift_cage": {
+      "room": "guard_post",
+      "act": "act3",
+      "role": "exit",
+      "landmark": "The spiked winch",
+      "status": "built"
+    }
   },
-
   "connections": [
-    { "from": "culvert", "to": "bram_fire", "kind": "walk", "status": "built" },
-    { "from": "bram_fire", "to": "pump_gallery", "kind": "walk", "status": "built" },
-    { "from": "bram_fire", "to": "ledge", "kind": "climb", "gate": { "note": "two stacked crates" }, "status": "built" },
-    { "from": "ledge", "to": "shaft", "kind": "door", "gate": { "flag": "shaftBarricadeBurned" }, "status": "built" },
-    { "from": "shaft", "to": "foundry_floor", "kind": "ladder", "status": "built" },
-    { "from": "foundry_floor", "to": "slag_runnel", "kind": "walk", "status": "built" },
-    { "from": "foundry_floor", "to": "tool_chest_bay", "kind": "walk", "status": "built" },
-    { "from": "foundry_floor", "to": "vat_hall", "kind": "walk", "status": "built" },
-    { "from": "foundry_floor", "to": "maren_enclosure", "kind": "barricade", "gate": { "any": [{ "flag": "marenAllied" }, { "flag": "marenCampBurned" }, { "flag": "enteredSideFlue" }] }, "status": "built" },
-    { "from": "foundry_floor", "to": "crate_alcove", "kind": "walk", "status": "built" },
-    { "from": "crate_alcove", "to": "duct", "kind": "grate", "gate": { "flag": "ventGrateRemoved" }, "status": "built" },
-    { "from": "duct", "to": "booth", "kind": "crawl", "status": "built" },
-    { "from": "foundry_floor", "to": "stairwell", "kind": "stair", "status": "built" },
-    { "from": "stairwell", "to": "guard_post", "kind": "stair", "status": "built" },
-    { "from": "guard_post", "to": "lift_cage", "kind": "gate", "gate": { "any": [{ "flag": "gateUnlocked" }, { "flag": "gateHingesMelted" }, { "flag": "ventGrateRemoved" }] }, "status": "built" },
-    { "from": "foundry_floor", "to": "bram_fire", "kind": "shortcut", "note": "Chain-hoist drop: a one-way lever in the Foundry lowers a cage to Bram's fire, so feeding him or fetching meat never means re-climbing the shaft.", "status": "planned" },
-    { "from": "guard_post", "to": "foundry_floor", "kind": "shortcut", "note": "Booth trapdoor opens from above onto the stairwell landing.", "status": "planned" }
+    {
+      "from": "culvert",
+      "to": "bram_fire",
+      "kind": "walk",
+      "status": "built"
+    },
+    {
+      "from": "bram_fire",
+      "to": "pump_gallery",
+      "kind": "walk",
+      "status": "built"
+    },
+    {
+      "from": "bram_fire",
+      "to": "ledge",
+      "kind": "climb",
+      "gate": {
+        "note": "two stacked crates"
+      },
+      "status": "built"
+    },
+    {
+      "from": "ledge",
+      "to": "shaft",
+      "kind": "door",
+      "gate": {
+        "flag": "shaftBarricadeBurned"
+      },
+      "status": "built"
+    },
+    {
+      "from": "shaft",
+      "to": "foundry_floor",
+      "kind": "ladder",
+      "status": "built"
+    },
+    {
+      "from": "foundry_floor",
+      "to": "slag_runnel",
+      "kind": "walk",
+      "status": "built"
+    },
+    {
+      "from": "foundry_floor",
+      "to": "tool_chest_bay",
+      "kind": "walk",
+      "status": "built"
+    },
+    {
+      "from": "foundry_floor",
+      "to": "vat_hall",
+      "kind": "walk",
+      "status": "built"
+    },
+    {
+      "from": "foundry_floor",
+      "to": "maren_enclosure",
+      "kind": "barricade",
+      "gate": {
+        "any": [
+          {
+            "flag": "marenAllied"
+          },
+          {
+            "flag": "marenCampBurned"
+          },
+          {
+            "flag": "enteredSideFlue"
+          }
+        ]
+      },
+      "status": "built"
+    },
+    {
+      "from": "foundry_floor",
+      "to": "crate_alcove",
+      "kind": "walk",
+      "status": "built"
+    },
+    {
+      "from": "crate_alcove",
+      "to": "duct",
+      "kind": "grate",
+      "gate": {
+        "flag": "ventGrateRemoved"
+      },
+      "status": "built"
+    },
+    {
+      "from": "duct",
+      "to": "booth",
+      "kind": "crawl",
+      "status": "built"
+    },
+    {
+      "from": "foundry_floor",
+      "to": "stairwell",
+      "kind": "stair",
+      "status": "built"
+    },
+    {
+      "from": "stairwell",
+      "to": "guard_post",
+      "kind": "stair",
+      "status": "built"
+    },
+    {
+      "from": "guard_post",
+      "to": "lift_cage",
+      "kind": "gate",
+      "gate": {
+        "any": [
+          {
+            "flag": "gateUnlocked"
+          },
+          {
+            "flag": "gateHingesMelted"
+          },
+          {
+            "flag": "ventGrateRemoved"
+          }
+        ]
+      },
+      "status": "built"
+    },
+    {
+      "from": "foundry_floor",
+      "to": "bram_fire",
+      "kind": "shortcut",
+      "note": "Chain-hoist drop: a one-way lever in the Foundry lowers a cage to Bram's fire, so feeding him or fetching meat never means re-climbing the shaft.",
+      "status": "planned"
+    },
+    {
+      "from": "guard_post",
+      "to": "foundry_floor",
+      "kind": "shortcut",
+      "note": "Booth trapdoor opens from above onto the stairwell landing.",
+      "status": "planned"
+    }
   ],
-
   "npcs": {
-    "bram": { "cell": "bram_fire", "act": "act1", "role": "hub keeper, witness", "wants": "a cooked meal and the torch out of his eyes", "gives": ["iron_lockpick", "knowsLedgerLocation", "knowsFloodgate", "knowsSkittererRule"], "bias": "won't accuse a captain until he trusts you", "status": "built" },
-    "maren": { "cell": "maren_enclosure", "act": "act2", "role": "ally or casualty", "wants": "proof you're not Watch", "gives": ["vitriol_flask", "knowsVitriolRecipe", "knowsGarrickFearsDark"], "bias": "hates the Guild; assumes the worst of grey coats", "status": "built" },
-    "garrick": { "cell": "guard_post", "act": "act3", "role": "antagonist", "wants": "nobody reaching the winch", "gives": ["gate_key"], "bias": "tells the gas-pocket story to everyone, himself included", "status": "built" }
+    "bram": {
+      "cell": "bram_fire",
+      "act": "act1",
+      "role": "hub keeper, witness",
+      "wants": "a cooked meal and the torch out of his eyes",
+      "gives": [
+        "iron_lockpick",
+        "knowsLedgerLocation",
+        "knowsFloodgate",
+        "knowsSkittererRule"
+      ],
+      "bias": "won't accuse a captain until he trusts you",
+      "status": "built"
+    },
+    "maren": {
+      "cell": "maren_enclosure",
+      "act": "act2",
+      "role": "ally or casualty",
+      "wants": "proof you're not Watch",
+      "gives": [
+        "vitriol_flask",
+        "knowsVitriolRecipe",
+        "knowsGarrickFearsDark"
+      ],
+      "bias": "hates the Guild; assumes the worst of grey coats",
+      "status": "built"
+    },
+    "garrick": {
+      "cell": "guard_post",
+      "act": "act3",
+      "role": "antagonist",
+      "wants": "nobody reaching the winch",
+      "gives": [
+        "gate_key"
+      ],
+      "bias": "tells the gas-pocket story to everyone, himself included",
+      "status": "built"
+    }
   },
-
   "quests": [
     {
-      "id": "feed_bram", "act": "act1", "giver": "bram", "completes": { "flag": "bramFed" },
+      "id": "feed_bram",
+      "act": "act1",
+      "giver": "bram",
+      "completes": {
+        "flag": "bramFed"
+      },
       "paths": [
-        { "approach": "survival", "how": "cook cave meat beside the firepit and bring it to him", "status": "built" },
-        { "approach": "trade", "how": "hand over a tin ration from the supply stone", "status": "planned" }
+        {
+          "approach": "survival",
+          "how": "cook cave meat beside the firepit and bring it to him",
+          "status": "built"
+        },
+        {
+          "approach": "trade",
+          "how": "hand over a tin ration from the supply stone",
+          "status": "planned"
+        }
       ]
     },
     {
-      "id": "the_barricade", "act": "act1", "completes": { "flag": "shaftBarricadeBurned" },
+      "id": "the_barricade",
+      "act": "act1",
+      "completes": {
+        "flag": "shaftBarricadeBurned"
+      },
       "paths": [
-        { "approach": "magic", "how": "Spark rune (triangle)", "status": "built" },
-        { "approach": "fire", "how": "hold the lit torch to the timber", "status": "planned" },
-        { "approach": "combat", "how": "chop the planks with the miner's pick (3 heavy hits)", "status": "planned" }
+        {
+          "approach": "magic",
+          "how": "Spark rune (triangle)",
+          "status": "built"
+        },
+        {
+          "approach": "fire",
+          "how": "hold the lit torch to the timber",
+          "status": "planned"
+        },
+        {
+          "approach": "combat",
+          "how": "chop the planks with the miner's pick (3 heavy hits)",
+          "status": "planned"
+        }
       ]
     },
     {
-      "id": "slow_the_flood", "act": "act1", "giver": "bram", "completes": { "flag": "floodgateOpened" }, "optional": true,
+      "id": "slow_the_flood",
+      "act": "act1",
+      "giver": "bram",
+      "completes": {
+        "flag": "floodgateOpened"
+      },
+      "optional": true,
       "paths": [
-        { "approach": "magic", "how": "Unbind the valve box", "status": "built" },
-        { "approach": "stealth", "how": "pick Lock 1 with Bram's pick", "status": "built" }
+        {
+          "approach": "magic",
+          "how": "Unbind the valve box",
+          "status": "built"
+        },
+        {
+          "approach": "stealth",
+          "how": "pick Lock 1 with Bram's pick",
+          "status": "built"
+        }
       ]
     },
     {
-      "id": "vanes_ledger", "act": "act2", "giver": "bram", "completes": { "item": "vanes_ledger" },
+      "id": "vanes_ledger",
+      "act": "act2",
+      "giver": "bram",
+      "completes": {
+        "item": "vanes_ledger"
+      },
       "paths": [
-        { "approach": "stealth", "how": "pick the tool chest (Lock 2)", "status": "built" },
-        { "approach": "magic", "how": "Unbind the tool chest", "status": "built" },
-        { "approach": "force", "how": "pry it with the miner's pick, loud enough to wake the Burrowers", "status": "planned" }
+        {
+          "approach": "stealth",
+          "how": "pick the tool chest (Lock 2)",
+          "status": "built"
+        },
+        {
+          "approach": "magic",
+          "how": "Unbind the tool chest",
+          "status": "built"
+        },
+        {
+          "approach": "force",
+          "how": "pry it with the miner's pick, loud enough to wake the Burrowers",
+          "status": "planned"
+        }
       ]
     },
     {
-      "id": "maren", "act": "act2", "giver": "maren", "completes": { "flag": "marenAllied" },
+      "id": "maren",
+      "act": "act2",
+      "giver": "maren",
+      "completes": {
+        "flag": "marenAllied"
+      },
       "paths": [
-        { "approach": "social", "how": "talk through the barricade; show her the ledger", "status": "built" },
-        { "approach": "stealth", "how": "slip in through the side flue and speak first", "status": "built" },
-        { "approach": "force", "how": "burn her out (she survives, the alliance doesn't)", "result": { "flag": "marenCampBurned" }, "status": "built" }
+        {
+          "approach": "social",
+          "how": "talk through the barricade; show her the ledger",
+          "status": "built"
+        },
+        {
+          "approach": "stealth",
+          "how": "slip in through the side flue and speak first",
+          "status": "built"
+        },
+        {
+          "approach": "force",
+          "how": "burn her out (she survives, the alliance doesn't)",
+          "result": {
+            "flag": "marenCampBurned"
+          },
+          "status": "built"
+        }
       ]
     },
     {
-      "id": "vitriol", "act": "act2", "giver": "maren", "completes": { "item": "vitriol_flask" },
+      "id": "vitriol",
+      "act": "act2",
+      "giver": "maren",
+      "completes": {
+        "item": "vitriol_flask"
+      },
       "paths": [
-        { "approach": "social", "how": "Maren gives you her last flask", "status": "built" },
-        { "approach": "craft", "how": "brew it at Vat 2 from sulfur and brine", "status": "built" }
+        {
+          "approach": "social",
+          "how": "Maren gives you her last flask",
+          "status": "built"
+        },
+        {
+          "approach": "craft",
+          "how": "brew it at Vat 2 from sulfur and brine",
+          "status": "built"
+        }
       ]
     },
     {
-      "id": "get_past_garrick", "act": "act3", "completes": { "flag": "escaped" },
+      "id": "get_past_garrick",
+      "act": "act3",
+      "completes": {
+        "flag": "escaped"
+      },
       "paths": [
-        { "approach": "combat", "how": "kill or disarm him and take the gate key", "status": "built" },
-        { "approach": "stealth", "how": "douse his brazier, stay unseen, pick the gate or crawl the vent", "status": "built" },
-        { "approach": "craft", "how": "melt the hinges with vitriol", "status": "built" },
-        { "approach": "social", "how": "confront him with the ledger until he breaks", "status": "built" }
+        {
+          "approach": "combat",
+          "how": "kill or disarm him and take the gate key",
+          "status": "built"
+        },
+        {
+          "approach": "stealth",
+          "how": "douse his brazier, stay unseen, pick the gate or crawl the vent",
+          "status": "built"
+        },
+        {
+          "approach": "craft",
+          "how": "melt the hinges with vitriol",
+          "status": "built"
+        },
+        {
+          "approach": "social",
+          "how": "confront him with the ledger until he breaks",
+          "status": "built"
+        }
       ]
     }
   ],
-
   "endings": {
-    "A": { "title": "The Reckoning", "when": { "all": [{ "item": "vanes_ledger" }, { "flag": "bramFed" }, { "flag": "marenAllied" }, { "notFlag": "marenCampBurned" }] }, "status": "built" },
-    "B": { "title": "Quiet Ghost", "when": "default", "status": "built" },
-    "C": { "title": "Cold Survival", "when": { "any": [{ "flag": "marenCampBurned" }, { "all": [{ "notFlag": "bramFed" }, { "any": [{ "flag": "seenByGarrick" }, { "flag": "garrickHostile" }] }] }] }, "status": "built" }
+    "A": {
+      "title": "The Reckoning",
+      "when": {
+        "all": [
+          {
+            "item": "vanes_ledger"
+          },
+          {
+            "flag": "bramFed"
+          },
+          {
+            "flag": "marenAllied"
+          },
+          {
+            "notFlag": "marenCampBurned"
+          }
+        ]
+      },
+      "status": "built"
+    },
+    "B": {
+      "title": "Quiet Ghost",
+      "when": "default",
+      "status": "built"
+    },
+    "C": {
+      "title": "Cold Survival",
+      "when": {
+        "any": [
+          {
+            "flag": "marenCampBurned"
+          },
+          {
+            "all": [
+              {
+                "notFlag": "bramFed"
+              },
+              {
+                "any": [
+                  {
+                    "flag": "seenByGarrick"
+                  },
+                  {
+                    "flag": "garrickHostile"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "status": "built"
+    }
   },
-
   "nextPasses": [
     "Shortcut loops back to Bram's fire (chain hoist) and from the booth to the stairwell landing.",
     "Bedrolls at Bram's fire, Maren's cot and the Guard Post cot: rest to level, clocks advance.",
     "Planned alternate paths above: torch-burn and pick-chop for the barricade, ration for Bram, prying the chest.",
     "Act-scaled enemies: cave rats in Act I, a Watch deserter in the duct for Act II, Garrick's second watchman at the lift for Act III.",
     "Save/load with world deltas (save-load-persistence skill) keyed by these cell ids."
-  ]
+  ],
+  "mystery": {
+    "what": "The cold light at the top of the lift shaft, far above the Crown Hold, past the Seal. It is not fire.",
+    "beliefs": {
+      "bram": "half-believes the Upside burned",
+      "maren": "thinks the Guild keeps the Seal shut to keep labour below",
+      "garrick": "will not discuss it; the Seal is Watch business"
+    },
+    "status": "open — every ending leaves it unanswered"
+  }
 }

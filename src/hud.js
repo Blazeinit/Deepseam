@@ -124,6 +124,7 @@ export class HUD {
     this.el.hpFill.style.width = w;
     this.el.ghost.style.width = w; // the pale ghost trails behind, showing what was lost
     this.el.hpText.textContent = v;
+    document.body.classList.toggle('low-hp', hp / max < 0.25 && hp > 0);
     this._vitalsQuiet = 0;
   }
 

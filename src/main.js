@@ -47,9 +47,13 @@ import { initProgression, applyDerived, rest as restAndRecover } from './progres
 import { Menu, drawMap } from './ui/menu.js';
 import { Awakening } from './awaken.js';
 import { OpeningScore } from './audio/score.js';
+import { TraversalController } from './TraversalController.js';
+import { CaveGenerator } from './CaveGenerator.js';
+import { wallMeshes } from './WallSnapper.js';
+import { MAT } from './world.js';
 import { Viewmodel } from './viewmodel/viewmodel.js';
 import { ItemInspector } from './ItemInspector.js';
-import { VoiceActing, NPC_VOICE } from './audio/voice.js';
+import { VoiceActing } from './audio/voice.js';
 import { buildModel } from './models.js';
 
 // ---------------------------------------------------------------------------
@@ -61,7 +65,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
+renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x030202);
@@ -73,7 +77,7 @@ scene.add(camera); // the torch view-model is parented to the camera
 // Soft bloom so flames, embers and glowcaps glow; then tone map; then the grade.
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.55, 0.6, 0.82));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.42, 0.55, 0.82));
 composer.addPass(new OutputPass());
 const grade = new ShaderPass(GradeShader);
 composer.addPass(grade);
@@ -128,6 +132,9 @@ applyDerived();
 const melee = new Melee(); // before rooms/enemies: they register hurtboxes with it
 const viewmodel = new Viewmodel(camera); // hands: torch in the left, sword/runes in the right
 G.viewmodel = viewmodel;
+const traversal = new TraversalController(player, viewmodel);
+G.traversal = traversal;
+player.onSlide = () => { audio.footstep({ soft: false }); audio.swing(0.6, 0.1); };
 viewmodel.hidden = true; // no hands on the title screen
 const inspector = new ItemInspector(renderer);
 G.inspector = inspector;
@@ -159,19 +166,26 @@ const ending = new EndingSequence();
 G.ending = ending;
 G.inventory = inventory;
 placeLoot();
+// Natural-cavern detail: stalactites in the Flooded Tunnel roof and glowcap clusters, each
+// probed onto the real (sculpted) rock so nothing floats. Kept clear of the fire, Bram,
+// the culvert and the ladder shaft.
+new CaveGenerator(scene, MAT.rockDark).populateCaveDetails(world.group, {
+  area: [-10, -9, 10, 9], seed: 11, stalactites: 22, mushrooms: 5, surfaces: wallMeshes(world.group), probeY: 4.5,
+  avoid: [[FIREPIT_POS.x, FIREPIT_POS.z, 2.4], [4.4, 2.7, 1.4], [-7, 7.6, 1.8], [-6.5, -9, 2]],
+});
 // Friendly NPCs: a swing stops short of them; they object and think less of you.
 for (const [id, x, z, y, h] of [['bram', 4.4, 2.7, 0, 1.3]]) {
   melee.addTarget({
     friendly: true, alive: () => true, aware: () => true, name: 'Bram',
     box: (out) => { out.min.x = x - 0.5; out.max.x = x + 0.5; out.min.y = y; out.max.y = y + h; out.min.z = z - 0.5; out.max.z = z + 0.5; },
-    onHit: () => { hud.toast('Bram: "Oi! Put that thing away before you take my good leg too!"', 'warn', 2600); quest.state.disposition[id] = Math.max(0, quest.state.disposition[id] - 10); },
+    onHit: () => { hud.toast('Bram: "Oi! Put that thing away before you take my good leg too!"', 'warn', 2600); G.voice && G.voice.say('bram', 'Oi! Put that thing away before you take my good leg too!', { lip: npcs.lipFor('bram') }); quest.state.disposition[id] = Math.max(0, quest.state.disposition[id] - 10); },
   });
 }
 if (G.maren) {
   melee.addTarget({
     friendly: true, alive: () => !quest.flag('marenCampBurned'), aware: () => true, name: 'Maren',
     box: (out) => { const p = G.maren.root.position; out.min.x = p.x - 0.4; out.max.x = p.x + 0.4; out.min.y = p.y; out.max.y = p.y + 1.8; out.min.z = p.z - 0.4; out.max.z = p.z + 0.4; },
-    onHit: () => { hud.toast('Maren: "Touch me with that and you\'ll be drinking vitriol."', 'warn', 2600); quest.state.disposition.maren = Math.max(0, quest.state.disposition.maren - 15); },
+    onHit: () => { hud.toast('Maren: "Touch me with that and you\'ll be drinking vitriol."', 'warn', 2600); G.voice && G.voice.say('maren', "Touch me with that and you'll be drinking vitriol.", { lip: npcs.lipFor('maren') }); quest.state.disposition.maren = Math.max(0, quest.state.disposition.maren - 15); },
   });
 }
 // Two Slag Burrowers in the Foundry's warm slag (one by the hearth runnel, one by the vats).
@@ -246,6 +260,8 @@ function startGame() {
   input.lock();
   hud.hideTitle();
   G.score = G.score || new OpeningScore(audio);
+  globalThis.__deepseamScore = G.score;
+  voice.loadRecordings();
   G.score.start();
   torch.setLit(false);
   torch.root.visible = false;
@@ -287,6 +303,13 @@ for (const b of document.querySelectorAll('.nav-btn')) {
   b.addEventListener('focus', () => { titleAnchor = b.dataset.anchor || 'fire'; });
 }
 document.querySelector('.title-nav').addEventListener('pointerleave', () => { titleAnchor = 'fire'; });
+// A subtle 3D tilt of the title panel following the cursor.
+const titleWrap = document.querySelector('#title .title-wrap');
+window.addEventListener('pointermove', (e) => {
+  if (mode !== 'title') return;
+  const nx = (e.clientX / window.innerWidth - 0.5) * 2, ny = (e.clientY / window.innerHeight - 0.5) * 2;
+  titleWrap.style.transform = `perspective(900px) rotateY(${(nx * 4).toFixed(2)}deg) rotateX(${(-ny * 3).toFixed(2)}deg)`;
+});
 document.querySelector('#pause .panel').addEventListener('click', (e) => e.stopPropagation());
 document.addEventListener('click', () => {
   audio.init();
@@ -377,9 +400,9 @@ function chooseDialogue(i) {
 
 /** Voice the NPC's lines of a dialogue view (subtitles are the dialogue window itself). */
 function speakView(view) {
-  const text = view.lines.filter((l) => l.who === 'npc').map((l) => l.text).join(' ');
+  const lines = view.lines.filter((l) => l.who === 'npc').map((l) => l.text);
   const lip = view.npcId === 'garrick' ? (G.garrick && G.garrick.lip) : npcs.lipFor(view.npcId);
-  if (text) voice.speak(text, NPC_VOICE[view.npcId] || 'warden', 0, 14, lip);
+  if (lines.length) voice.speakLines(view.npcId, lines, { lip });
 }
 
 function closeDialogue() {
@@ -601,7 +624,7 @@ player.onDamage = (amount, source) => {
   if (hurtSoundCooldown <= 0) { audio.hurt(); if (amount >= 8) voice.playGrunt('human_hit'); hurtSoundCooldown = 0.6; }
   if (player.hp <= 0) die(source);
 };
-player.onLand = (speed) => audio.land(speed);
+player.onLand = (speed) => { audio.land(speed); traversal.land(speed); };
 physics.onImpact = (body, speed) => { audio.impact(body.kind, speed, body.pos); for (const h of G.impactHooks) h(body, speed); };
 props.onCooked = () => {
   hud.toast(RECIPES.find((r) => r.id === 'cook_meat').message, 'item');
@@ -697,7 +720,28 @@ function handleInput(dt) {
   }
 }
 
+// Holding a lit torch against timber sets it alight: it smokes first (a warning), then catches.
+let torchHeat = 0, torchHeatTarget = null;
+const _torchTip = new THREE.Vector3();
+function updateTorchIgnition(dt) {
+  let near = null;
+  if (torch.lit && mode === 'play' && torch.wrap) {
+    torch.wrap.getWorldPosition(_torchTip);
+    for (const f of G.flammables) {
+      if (f.burning || f.burned || f.torchable === false) continue;
+      if (_torchTip.distanceTo(f.pos) < f.radius * 0.6 + 0.55) { near = f; break; }
+    }
+  }
+  if (near !== torchHeatTarget) { torchHeatTarget = near; torchHeat = 0; }
+  if (!near) return;
+  const before = torchHeat;
+  torchHeat += dt;
+  if (before < 0.35 && torchHeat >= 0.35) hud.toast(near.warn || 'The wood starts to smoke against your torch...', 'warn', 1800);
+  if (torchHeat >= 1.2) { near.ignite(); torchHeat = 0; torchHeatTarget = null; }
+}
+
 function updateHazards(dt) {
+  updateTorchIgnition(dt);
   // Standing in the coals hurts.
   const dx = Math.abs(player.feet.x - FIREPIT_POS.x), dz = Math.abs(player.feet.z - FIREPIT_POS.z);
   fireHurtCooldown -= dt;
@@ -789,6 +833,8 @@ function frame() {
   npcs.update(dt, player.feet);
   fx.update(dt);
   torch.update(dt, player.moveAmount * (settings.viewBob ? 1 : 0.25), player.crouched);
+  traversal.update(dt, mode === 'play');
+  voice.update();
   viewmodel.update(dt);
   debugView.update();
 

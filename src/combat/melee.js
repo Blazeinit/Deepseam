@@ -43,7 +43,8 @@ const TYPES = {
 const COMBO = ['slashR', 'slashL', 'thrust'];
 const HEAVY_AFTER = 0.28;   // hybrid-action-rpg-combat: hold >= 0.28 s for a power attack
 const BASH_STAMINA = 18;
-const PARRY_WINDOW = 0.22;
+const PARRY_WINDOW = 0.18;   // hybrid-action-rpg-combat: timed parry within 0.18 s
+const HEAD_MUL = 1.75;
 
 // Scratch (no per-frame allocation in hot paths).
 const _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _up = new THREE.Vector3();
@@ -272,11 +273,14 @@ export class Melee {
     if (this.heavy) dmg *= 1.5 + 0.7 * Math.min(1, (this.held - HEAVY_AFTER) / 0.6);
     dmg *= fatigueMul(p.stamina / p.maxStamina);
     dmg *= 1 + (q.skill('blade') - 1) * 0.1;
+    // Locational: the top quarter of a target with a head is a head hit (x1.75, staggers).
+    const head = !!t.headPos && point.y > _box.max.y - (_box.max.y - _box.min.y) * 0.25;
+    if (head) { dmg *= HEAD_MUL; if (t.stagger && this.heavy) t.stagger(0.35); }
     const sneak = !t.aware() && p.crouched;
     if (sneak) { dmg *= 2.5; q.addXP('sneak', 1); G.toast('Sneak attack!', 'skill', 1400); }
     const res = t.onHit({ dmg: Math.round(dmg * 10) / 10, dir, point, sneak, heavy: this.heavy, type: this.type }) || {};
     this.bars.track(t);
-    this.bars.pop(point, res.blocked ? 'Blocked' : Math.max(1, Math.round(dmg)), res.blocked ? 'blocked' : sneak || this.heavy ? 'crit' : 'hit');
+    this.bars.pop(point, res.blocked ? 'Blocked' : head ? `Crit ${Math.max(1, Math.round(dmg))}` : Math.max(1, Math.round(dmg)), res.blocked ? 'blocked' : head || sneak || this.heavy ? 'crit' : 'hit');
     if (res.blocked) {
       this.fx.burst(point, 'spark', 12);
       G.audio.clang(point, 1);
@@ -314,7 +318,7 @@ export class Melee {
           G.quest.addXP('blade', XP_RULES.bladePerHit);
           this._hitStop(0.06);
         } else {
-          amount *= 0.2;
+          amount *= 0.3;       // a held guard stops 70 %
           p.stamina = Math.max(0, p.stamina - h.amount * 1.2);
           if (p.stamina <= 0) {
             amount = h.amount * 0.6;

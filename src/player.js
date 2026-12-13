@@ -25,6 +25,8 @@ const MANTLE_REACH = 0.5;     // airborne: pull up onto an edge at most this far
 const STEP_HEIGHT = 0.35;     // grounded: walk straight up lips and small stones
 const PUSH_SPEED = 1.3;       // crouch-push speed for a light prop
 
+const ZERO_TRAV = { drop: 0, pitch: 0, roll: 0 };
+
 export class Player {
   constructor(camera) {
     this.camera = camera;
@@ -103,7 +105,20 @@ export class Player {
 
     // --- crouch ---------------------------------------------------------------
     const solids = physics.solidsFor(null, GROUP.WORLD | GROUP.PROP | GROUP.ENTITY);
-    const wantCrouch = controlsEnabled && (input.down('ShiftLeft') || input.down('ShiftRight'));
+    // Slide (run, then C): a burst of momentum along your heading that decays over 0.65 s.
+    // Driven through velocity so walls and props still stop you. (Not Ctrl: with W held,
+    // key repeat would send Ctrl+W and close the tab.)
+    if (this.slideT > 0) this.slideT = Math.max(0, this.slideT - dt);
+    const cDown = controlsEnabled && input.down('KeyC');
+    if (cDown && !this._cWas && this.grounded && !this.climbing && !(this.slideT > 0) && !this.crouched &&
+        Math.hypot(this.vel.x, this.vel.z) > WALK_SPEED * 0.7 && this.stamina > 10) {
+      const v = Math.hypot(this.vel.x, this.vel.z);
+      this.slideT = 0.65; this.slideX = this.vel.x / v; this.slideZ = this.vel.z / v;
+      this.stamina -= 8;
+      if (this.onSlide) this.onSlide();
+    }
+    this._cWas = cDown;
+    const wantCrouch = this.slideT > 0 || (controlsEnabled && (input.down('ShiftLeft') || input.down('ShiftRight')));
     if (wantCrouch && !this.crouched) {
       this.crouched = true;
       this.height = CROUCH_HEIGHT;
@@ -118,12 +133,25 @@ export class Player {
     // --- velocity -------------------------------------------------------------
     const speed = (this.crouched ? SNEAK_SPEED : WALK_SPEED) * this.speedMul;
     const k = Math.min(1, (this.grounded ? 14 : 3.5) * dt);
-    this.vel.x += (wishX * speed - this.vel.x) * k;
-    this.vel.z += (wishZ * speed - this.vel.z) * k;
+    if (this.slideT > 0) {
+      const s = Math.max(SNEAK_SPEED, 7.5 * (this.slideT / 0.65));
+      this.vel.x = this.slideX * s; this.vel.z = this.slideZ * s;
+    } else {
+      this.vel.x += (wishX * speed - this.vel.x) * k;
+      this.vel.z += (wishZ * speed - this.vel.z) * k;
+    }
 
     let jumped = false;
     // Ladders: inside a 'ladder' sensor, W climbs, S descends, nothing = hang on.
-    this.climbing = this.zones.has('ladder') && controlsEnabled;
+    if (this.ladderOff > 0) this.ladderOff -= dt;
+    this.climbing = this.zones.has('ladder') && controlsEnabled && !(this.ladderOff > 0);
+    if (this.climbing && input.down('Space') && !this.grounded) {
+      // Quick dismount: kick back and up off the rungs.
+      this.climbing = false;
+      this.ladderOff = 0.45;
+      this.vel.y = 4.6;
+      this.vel.x = Math.sin(this.yaw) * 2.4; this.vel.z = Math.cos(this.yaw) * 2.4;
+    }
     if (this.climbing) {
       this.vel.y = fz < 0 ? 2.8 : fz > 0 ? -2.8 : 0;
       if (fz > 0 && this.grounded) this.vel.y = 0;
@@ -174,7 +202,8 @@ export class Player {
           this.vel[a] = blockedSpeed; // keep walking over the lip
         }
       } else {
-        this._tryRise(c, h, a, dir, hit, solids, MANTLE_REACH);
+        const before = c.y;
+        if (this._tryRise(c, h, a, dir, hit, solids, MANTLE_REACH) && this.onMantle) this.onMantle(c.y - before);
       }
     }
 
@@ -228,8 +257,9 @@ export class Player {
     const sh = this.shake * (this.reduceMotion ? 0.25 : 1);
     const t = performance.now() / 1000;
     const sx = sh * Math.sin(t * 37) * 0.04, sy = sh * Math.sin(t * 29 + 1.3) * 0.04;
-    this.camera.position.set(x + sx, y + this.eyeHeight + bob + sy, z);
-    this.camera.rotation.set(this.pitch + this.kick + sy * 0.3, this.yaw + sx * 0.3, this.kickRoll);
+    const tr = this.trav || ZERO_TRAV;
+    this.camera.position.set(x + sx, y + this.eyeHeight + bob + sy + tr.drop, z);
+    this.camera.rotation.set(this.pitch + this.kick + sy * 0.3 + tr.pitch, this.yaw + sx * 0.3, this.kickRoll + tr.roll);
   }
 
   forward(out = new THREE.Vector3()) {

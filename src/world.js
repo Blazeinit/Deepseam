@@ -111,6 +111,7 @@ export class World {
       : worldScaleBoxUVs(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), x1 - x0, y1 - y0, z1 - z0, 2.5)
         .translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     const mesh = new THREE.Mesh(geo, mat);
+    mesh.userData.wall = true; // render metadata: WallSnapper casts against these
     mesh.receiveShadow = true;
     mesh.castShadow = !sculpt;
     this.group.add(mesh);

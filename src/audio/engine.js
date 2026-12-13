@@ -12,6 +12,7 @@
 // crackles, pump clanks, footsteps, impacts, UI) are short one-shots.
 
 import * as THREE from 'three';
+import { SampleBank } from './samples.js';
 
 const clampVol = (v) => Math.min(0.8, Math.max(0.001, v));
 
@@ -51,6 +52,9 @@ export class AudioEngine {
     this.sfx = ctx.createGain(); this.sfx.connect(this.master);
     this.ambient = ctx.createGain(); this.ambient.gain.setValueAtTime(0.9, now); this.ambient.connect(this.master);
     this.ui = ctx.createGain(); this.ui.gain.setValueAtTime(0.8, now); this.ui.connect(this.master);
+    // Recorded clips (public/audio) load now; procedural sounds cover the first moments.
+    this.samples = new SampleBank(this);
+    this.samples.load();
     // Cavern reverb: procedural impulse response (1.9 s of decaying, darkened noise).
     this.reverb = ctx.createConvolver();
     this.reverb.buffer = this._makeIR(1.9);
@@ -163,6 +167,13 @@ export class AudioEngine {
     return true;
   }
 
+  /** Play a recorded clip if it has loaded (true), else false so the caller synthesises. */
+  _clip(set, opts) {
+    if (!this.ctx) return false;
+    if (!this.samples) { this.samples = new SampleBank(this); this.samples.load(); }
+    return this.samples.play(set, opts);
+  }
+
   // --- one-shot building blocks (pitch jitter on by default) ---------------------------------
   _noiseHit({ dur = 0.08, type = 'bandpass', freq = 1000, freqEnd = null, q = 1, vol = 0.3, attack = 0.002, pos = null, bus = null, key = null, jitter = 0.08, buffer = null }) {
     if (!this.ctx || !this._voice(key, dur)) return;
@@ -232,6 +243,7 @@ export class AudioEngine {
   /** Swing whoosh: band-passed pink noise sweeping 280 -> 950 -> 220 Hz. weight<1 = heavier. */
   swing(weight = 1, heavy = 0.3) {
     if (!this.ctx) return;
+    if (this._clip('swing', { vol: 0.45 + heavy * 0.25, rate: (heavy > 0.6 ? 0.82 : 1) * (0.9 + weight * 0.1) })) return;
     const ctx = this.ctx, now = ctx.currentTime;
     const dur = 0.16 + heavy * 0.08 + (1 - weight) * 0.06;
     const k = weight * (1 + (Math.random() * 2 - 1) * 0.08);
@@ -250,6 +262,7 @@ export class AudioEngine {
   }
   /** Blade clash / parry: detuned metallic partials + a 15 ms click. */
   clang(pos, strength = 1) {
+    if (this._clip('clang', { pos, vol: 0.35 + 0.3 * strength, rate: 1.05 })) return;
     if (!this._voice('clang', 0.45)) return;
     for (const [f, v] of [[1450, 0.16], [2380, 0.12], [3910, 0.08], [5420, 0.05]]) {
       this._tone({ type: 'triangle', f0: f, f1: f * 0.98, dur: 0.25 + strength * 0.2, vol: v * strength, pos, jitter: 0.05 });
@@ -258,6 +271,7 @@ export class AudioEngine {
   }
   /** Flesh/chitin hit: sine thud 130 -> 42 Hz + a low-passed noise burst. */
   fleshHit(pos, weaponType = 'blade') {
+    this._clip('hit', { pos, vol: 0.5, rate: weaponType === 'blunt' ? 0.8 : 1 });
     this._tone({ f0: weaponType === 'blunt' ? 110 : 130, f1: 42, dur: 0.11, vol: 0.4, pos, key: 'flesh' });
     this._noiseHit({ dur: 0.07, type: 'lowpass', freq: 600, q: 0.8, vol: 0.35, pos, key: 'fleshn' });
   }
@@ -266,15 +280,15 @@ export class AudioEngine {
     this._tone({ type: 'triangle', f0: 2600, f1: 2400, dur: 0.12, vol: 0.12, pos });
     this._noiseHit({ dur: 0.06, type: 'bandpass', freq: 1800, q: 1.5, vol: 0.3, pos });
   }
-  unsheathe() { this._noiseHit({ dur: 0.35, type: 'bandpass', freq: 2200, freqEnd: 5200, q: 4, vol: 0.12, attack: 0.03 }); this._tone({ type: 'triangle', f0: 3200, dur: 0.3, vol: 0.04, delay: 0.3 }); }
+  unsheathe() { if (this._clip('draw', { vol: 0.4 })) return; this._noiseHit({ dur: 0.35, type: 'bandpass', freq: 2200, freqEnd: 5200, q: 4, vol: 0.12, attack: 0.03 }); this._tone({ type: 'triangle', f0: 3200, dur: 0.3, vol: 0.04, delay: 0.3 }); }
   sheathe() { this._noiseHit({ dur: 0.3, type: 'bandpass', freq: 4000, freqEnd: 1600, q: 3, vol: 0.1, attack: 0.02 }); this._tone({ f0: 180, f1: 120, dur: 0.06, vol: 0.12, delay: 0.28 }); }
-  uiClick() { if (this.ctx) this._noiseHit({ dur: 0.025, type: 'bandpass', freq: 2600, q: 3, vol: 0.1, bus: this.ui, key: 'ui' }); }
+  uiClick() { if (this._clip('click', { bus: 'ui', vol: 0.32, jitter: 0.03 })) return; if (this.ctx) this._noiseHit({ dur: 0.025, type: 'bandpass', freq: 2600, q: 3, vol: 0.1, bus: this.ui, key: 'ui' }); }
   /** Title / menu: a crisp wood-and-metal tick on hover. */
-  uiHover() { this._sweep('triangle', 520, 180, 0.05, 0.06); }
+  uiHover() { if (this._clip('hover', { bus: 'ui', vol: 0.18, jitter: 0.03 })) return; this._sweep('triangle', 520, 180, 0.05, 0.06); }
   /** A deep confirm thud with a small chime above it. */
-  uiSelect() { this._sweep('sine', 140, 55, 0.38, 0.22); this._sweep('sine', 880, 760, 0.5, 0.03); }
+  uiSelect() { if (this._clip('select', { bus: 'ui', vol: 0.4, jitter: 0 })) return; this._sweep('sine', 140, 55, 0.38, 0.22); this._sweep('sine', 880, 760, 0.5, 0.03); }
   /** A parchment swoosh for tabs. */
-  uiTab() { this._sweep('sine', 260, 420, 0.14, 0.08); }
+  uiTab() { if (this._clip('tab', { bus: 'ui', vol: 0.28, jitter: 0.03 })) return; this._sweep('sine', 260, 420, 0.14, 0.08); }
   _sweep(type, f0, f1, dur, vol) {
     if (!this.ctx) return;
     const ctx = this.ctx, now = ctx.currentTime;
@@ -287,7 +301,7 @@ export class AudioEngine {
     o.connect(g).connect(this.ui);
     o.start(now); o.stop(now + dur + 0.02);
   }
-  uiOpen() { if (this.ctx) this._noiseHit({ dur: 0.14, type: 'lowpass', freq: 1400, freqEnd: 500, q: 0.7, vol: 0.12, attack: 0.01, bus: this.ui }); }
+  uiOpen() { if (this._clip('bookOpen', { bus: 'ui', vol: 0.35 })) return; if (this.ctx) this._noiseHit({ dur: 0.14, type: 'lowpass', freq: 1400, freqEnd: 500, q: 0.7, vol: 0.12, attack: 0.01, bus: this.ui }); }
   rumble(intensity = 1) {
     this._noiseHit({ dur: 2.4, type: 'lowpass', freq: 90, freqEnd: 50, q: 0.6, vol: 0.6 * intensity, attack: 0.3, buffer: this.brown, bus: this.ambient });
     this._noiseHit({ dur: 1.6, type: 'bandpass', freq: 600, freqEnd: 250, q: 0.8, vol: 0.12 * intensity, attack: 0.5, bus: this.ambient });
@@ -300,6 +314,7 @@ export class AudioEngine {
 
   // --- game sounds -----------------------------------------------------------------
   footstep({ wet = false, soft = false } = {}) {
+    if (this._clip('step', { vol: soft ? 0.18 : 0.34, rate: soft ? 0.92 : 1, jitter: 0.08 }) && !wet) return;
     const v = soft ? 0.12 : 0.26;
     this._noiseHit({ dur: 0.09, type: 'lowpass', freq: 520 + Math.random() * 200, q: 0.8, vol: v });
     this._noiseHit({ dur: 0.035, type: 'bandpass', freq: 2200 + Math.random() * 800, q: 1.2, vol: v * 0.35 });
@@ -341,7 +356,7 @@ export class AudioEngine {
     this._tone({ type: 'triangle', f0: 659, dur: 0.28, vol: 0.12, delay: 0.09 });
   }
   skillUp() { this._bell({ f: 587, vol: 0.14, dur: 0.7 }); this._bell({ f: 880, vol: 0.1, dur: 0.9, delay: 0.12 }); }
-  noteOpen() { this._noiseHit({ dur: 0.22, type: 'bandpass', freq: 3500, freqEnd: 1800, q: 0.6, vol: 0.12, attack: 0.02 }); }
+  noteOpen() { if (this._clip('page', { bus: 'ui', vol: 0.32 })) return; this._noiseHit({ dur: 0.22, type: 'bandpass', freq: 3500, freqEnd: 1800, q: 0.6, vol: 0.12, attack: 0.02 }); }
   dialogueOpen() { this._noiseHit({ dur: 0.18, type: 'lowpass', freq: 900, freqEnd: 300, q: 0.7, vol: 0.08, attack: 0.02 }); }
   choice() { this._noiseHit({ dur: 0.03, type: 'bandpass', freq: 2400, q: 3, vol: 0.12 }); }
   eat() {
@@ -360,12 +375,14 @@ export class AudioEngine {
     this.beds.drone.filter.frequency.setTargetAtTime(droneFreq, this.ctx.currentTime, 1.2);
   }
   lockOpen() {
+    if (this._clip('latch', { vol: 0.5 })) { this._clip('lock', { vol: 0.35, delay: 0.08 }); return; }
     this._tone({ type: 'square', f0: 1900, f1: 1500, dur: 0.03, vol: 0.08 });
     this._tone({ type: 'square', f0: 1300, f1: 900, dur: 0.05, vol: 0.1, delay: 0.09 });
     this._noiseHit({ dur: 0.12, type: 'bandpass', freq: 2600, q: 3, vol: 0.18, attack: 0.002 });
     this._tone({ type: 'triangle', f0: 220, f1: 140, dur: 0.18, vol: 0.12, delay: 0.12 });
   }
   lockRattle() {
+    if (this._clip('lock', { vol: 0.28, rate: 1.25 })) return;
     for (let i = 0; i < 3; i++) this._noiseHit({ dur: 0.03, type: 'bandpass', freq: 3200 + i * 300, q: 4, vol: 0.12 });
   }
   pickTick() { this._noiseHit({ dur: 0.015, type: 'bandpass', freq: 4200 + Math.random() * 1500, q: 6, vol: 0.07 }); }
@@ -412,6 +429,13 @@ export class AudioEngine {
   boltHit(pos) { this._noiseHit({ dur: 0.08, type: 'lowpass', freq: 900, q: 1, vol: 0.4, pos }); this._tone({ type: 'square', f0: 260, f1: 90, dur: 0.1, vol: 0.06, pos }); }
   boltWhiz() { this._noiseHit({ dur: 0.18, type: 'bandpass', freq: 3000, freqEnd: 900, q: 2, vol: 0.18, attack: 0.02 }); }
   alertSting() { this._tone({ type: 'sawtooth', f0: 98, dur: 0.6, vol: 0.06 }); this._tone({ type: 'sawtooth', f0: 104, dur: 0.6, vol: 0.06 }); }
+  /** Doors and hinged things: 'open' | 'close' | 'gate' (heavy, creaking) | 'lid'. */
+  door(pos, kind = 'open') {
+    if (kind === 'gate') { if (this._clip('doorOpen', { pos, vol: 0.6, rate: 0.85 })) { this._clip('creak', { pos, vol: 0.45, rate: 0.8, delay: 0.2 }); return; } return this.gateCreak(pos); }
+    if (kind === 'lid') { if (this._clip('creak', { pos, vol: 0.45 })) { this._clip('latch', { pos, vol: 0.3 }); return; } return this.lockOpen(); }
+    if (this._clip(kind === 'close' ? 'doorClose' : 'doorOpen', { pos, vol: 0.55 })) return;
+    if (kind === 'close') this.thud(pos); else this.gateCreak(pos);
+  }
   gateCreak(pos) { this._tone({ type: 'sawtooth', f0: 70, f1: 140, dur: 1.4, vol: 0.06, pos, attack: 0.2 }); this._noiseHit({ dur: 1.2, type: 'bandpass', freq: 700, freqEnd: 400, q: 6, vol: 0.12, attack: 0.2, pos }); }
   winch() {
     for (let i = 0; i < 6; i++) this._tone({ type: 'square', f0: 120, f1: 80, dur: 0.08, vol: 0.06, delay: i * 0.22 });

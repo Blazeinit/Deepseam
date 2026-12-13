@@ -1,0 +1,702 @@
+[
+ {
+  "id": "bram_318ea2be",
+  "npc": "bram",
+  "text": "Oi! Kill that flame — you're ringing a dinner bell down the whole drain!"
+ },
+ {
+  "id": "bram_a9396954",
+  "npc": "bram",
+  "text": "That torch again. You want the Skitterers sitting in our laps?"
+ },
+ {
+  "id": "bram_5ff683d5",
+  "npc": "bram",
+  "text": "They're blind, the Skitterers, but they feel heat the way a hound smells blood. Douse it, then we talk."
+ },
+ {
+  "id": "bram_0ac48a18",
+  "npc": "bram",
+  "text": "Bram. Brace-man — fourteen years setting timber in the lower shafts."
+ },
+ {
+  "id": "bram_9f1bbd9b",
+  "npc": "bram",
+  "text": "Keep that thing burning and you'll be chatting with the bugs, not me."
+ },
+ {
+  "id": "bram_4e370812",
+  "npc": "bram",
+  "text": "...Smart. Dark's the only friend we've got left down here."
+ },
+ {
+  "id": "bram_4429e5b9",
+  "npc": "bram",
+  "text": "Better. Keep it that way."
+ },
+ {
+  "id": "bram_5a2c3231",
+  "npc": "bram",
+  "text": "Name's Bram. Leg's pinned and swollen — couldn't climb a ladder if the Guild paid me double."
+ },
+ {
+  "id": "bram_9402f4ae",
+  "npc": "bram",
+  "text": "Listen close: Skitterers hate open flame up close. Shove a torch in their faces and they scatter."
+ },
+ {
+  "id": "bram_a1c5d841",
+  "npc": "bram",
+  "text": "But a light bobbing down a far tunnel? They swarm it. Carry it dark. Light it when they're on you."
+ },
+ {
+  "id": "bram_a46e3f55",
+  "npc": "bram",
+  "text": "Don't stand there gawping. What do you need?"
+ },
+ {
+  "id": "bram_307a2e5d",
+  "npc": "bram",
+  "text": "You're bleeding through your sleeve. Get some hot food in you."
+ },
+ {
+  "id": "bram_bbf3cb0d",
+  "npc": "bram",
+  "text": "Water's lapping at my log now. Whatever you're doing — do it faster."
+ },
+ {
+  "id": "bram_2337a43a",
+  "npc": "bram",
+  "text": "You found the floodgate valve. I can hear it draining off into the sump. You bought me a day."
+ },
+ {
+  "id": "bram_412a9787",
+  "npc": "bram",
+  "text": "The watch'll tell the Hold it was a gas pocket. Funny sort of gas — went off in a neat row up the main lift tunnel. Boom. Boom. Boom. Five times."
+ },
+ {
+  "id": "bram_a5df8223",
+  "npc": "bram",
+  "text": "Gas doesn't count. Charges do."
+ },
+ {
+  "id": "bram_fa8152be",
+  "npc": "bram",
+  "text": "Day before, Surveyor Vane was shouting at Captain Garrick by the lift. Something about the pillars on the lower shafts. Next night, the roof came down on all of us."
+ },
+ {
+  "id": "bram_2a356df2",
+  "npc": "bram",
+  "text": "I didn't say that. I set timber. I don't accuse captains."
+ },
+ {
+  "id": "bram_95779c8e",
+  "npc": "bram",
+  "text": "...But if I were you, I wouldn't walk up to that man with empty hands."
+ },
+ {
+  "id": "bram_995f7145",
+  "npc": "bram",
+  "text": "The old shaft on the ledge leads up toward the Foundry — if the rubble lets you through."
+ },
+ {
+  "id": "bram_c3fdfc69",
+  "npc": "bram",
+  "text": "Ledge is too high to jump. Stack a couple of those supply crates and climb. I'd do it myself if my leg weren't wrapped round a beam."
+ },
+ {
+  "id": "bram_4ba7b679",
+  "npc": "bram",
+  "text": "Watch nailed a barricade across it years back. Dry timber. Fire'd go through it like it owed you money."
+ },
+ {
+  "id": "bram_3a12ee75",
+  "npc": "bram",
+  "text": "Starved and frozen both. There's raw cave meat on the supply stone, by the sacks."
+ },
+ {
+  "id": "bram_383dfa40",
+  "npc": "bram",
+  "text": "Drop it beside the firepit and let it brown — I can't drag myself to the coals. Bring me a cooked piece and I'll make it worth your while."
+ },
+ {
+  "id": "bram_df3e00fe",
+  "npc": "bram",
+  "text": "...Hot. Gods, it's actually hot. I'd forgotten."
+ },
+ {
+  "id": "bram_3dc4982c",
+  "npc": "bram",
+  "text": "Here — my iron pick. Rusty, but it's opened every tool locker on this level. Your hands are steadier than mine."
+ },
+ {
+  "id": "bram_3191517b",
+  "npc": "bram",
+  "text": "And hear this: Surveyor Vane came through before the blast, white as chalk. He locked his waterproof ledger in a tool chest up in the Old Foundry."
+ },
+ {
+  "id": "bram_eb002f94",
+  "npc": "bram",
+  "text": "Said if anything happened to him, somebody had to read it."
+ },
+ {
+  "id": "bram_3928f762",
+  "npc": "bram",
+  "text": "Vane measured things. Pillars, cracks, how much powder went where. A man like that writes it all down."
+ },
+ {
+  "id": "bram_f39fce05",
+  "npc": "bram",
+  "text": "Whatever's in that book, somebody up top wanted it buried with us."
+ },
+ {
+  "id": "bram_d053f21f",
+  "npc": "bram",
+  "text": "Go on. Don't waste my supper."
+ },
+ {
+  "id": "bram_cb11af14",
+  "npc": "bram",
+  "text": "And eat something yourself — you look worse than me."
+ },
+ {
+  "id": "bram_c2ba56ec",
+  "npc": "bram",
+  "text": "Pump's losing. I can hear it choking. Go."
+ },
+ {
+  "id": "bram_4efc0d3c",
+  "npc": "bram",
+  "text": "Stopped? No. Slowed. There's a floodgate valve on the east wall by the pump — turns the seep into the old sump."
+ },
+ {
+  "id": "bram_d0ab8ce0",
+  "npc": "bram",
+  "text": "The Watch locked the box on it to save pump oil. Course they did. Pick it, or whatever witchery you've got."
+ },
+ {
+  "id": "bram_7ee9cec1",
+  "npc": "bram",
+  "text": "Old Foundry. Tool chest with the brass corners. It's locked — use the pick, or whatever witchery you've got in those fingers."
+ },
+ {
+  "id": "bram_31163ef2",
+  "npc": "bram",
+  "text": "Those blue scorch-marks on your fingertips. Rune-burn. My gran had the same from drawing wards on the coop door."
+ },
+ {
+  "id": "bram_8e7a70c7",
+  "npc": "bram",
+  "text": "So hear this: the Foundry's old slag-vents run straight up to the Guard Post ceiling. Iron grates on 'em, heavy as sin."
+ },
+ {
+  "id": "bram_754d68ce",
+  "npc": "bram",
+  "text": "Shove those grates loose with your tricks — or stack enough crates to pry them by hand. Either way you'd come out over the captain's head."
+ },
+ {
+  "id": "maren_27da76d3",
+  "npc": "maren",
+  "text": "Stay on that side of the boards! One more step and this poker goes through your ribs."
+ },
+ {
+  "id": "maren_69dad01b",
+  "npc": "maren",
+  "text": "You again. Still on the wrong side of my boards."
+ },
+ {
+  "id": "maren_e092cb11",
+  "npc": "maren",
+  "text": "You walk like one of Garrick's. How do I know he didn't send you down to finish the job?"
+ },
+ {
+  "id": "maren_df7b27c8",
+  "npc": "maren",
+  "text": "Anyone can say that. Garrick's men wore cistern rags when it suited them."
+ },
+ {
+  "id": "maren_f5236c2f",
+  "npc": "maren",
+  "text": "Bring me proof. Something with his name on it."
+ },
+ {
+  "id": "maren_713ccc39",
+  "npc": "maren",
+  "text": "Five, was it. I counted five too."
+ },
+ {
+  "id": "maren_be5d394a",
+  "npc": "maren",
+  "text": "...It's not enough. Counting booms won't stop a crossbow. Bring me something with his name on it."
+ },
+ {
+  "id": "maren_c78e543a",
+  "npc": "maren",
+  "text": "Try it. These boards are soaked in lamp oil, and so's the floor you're standing on."
+ },
+ {
+  "id": "maren_0bd07eb9",
+  "npc": "maren",
+  "text": "Burn me out and you'll be mixing your own poison. Alone. In the dark."
+ },
+ {
+  "id": "maren_b76d3798",
+  "npc": "maren",
+  "text": "Nice try. I heard you scraping through that flue like a coal cart."
+ },
+ {
+  "id": "maren_6d23d3fd",
+  "npc": "maren",
+  "text": "Back out where I can see you."
+ },
+ {
+  "id": "maren_ed98b49f",
+  "npc": "maren",
+  "text": "Pillar Four, three half-casks... Pillar Five... the main lift... 'by order of the Watch Command.' His seal. His own seal."
+ },
+ {
+  "id": "maren_26e0f958",
+  "npc": "maren",
+  "text": "He didn't lose the lift. He buried it. With us under it."
+ },
+ {
+  "id": "maren_aa7d98e8",
+  "npc": "maren",
+  "text": "How did you — I've watched that gap for two days straight."
+ },
+ {
+  "id": "maren_d1c148b6",
+  "npc": "maren",
+  "text": "Garrick's lot stomp around in hobnailed boots. You move like smoke."
+ },
+ {
+  "id": "maren_0d4f67ab",
+  "npc": "maren",
+  "text": "Fine. You're not one of his."
+ },
+ {
+  "id": "maren_b0528700",
+  "npc": "maren",
+  "text": "Here. Concentrated vitriol from Vat Two. Pour it on the lift-gate hinges — cheap pig-iron, it'll chew through in under a minute."
+ },
+ {
+  "id": "maren_caa722a2",
+  "npc": "maren",
+  "text": "Don't uncork it near an oil spill unless you fancy a new face."
+ },
+ {
+  "id": "maren_63108477",
+  "npc": "maren",
+  "text": "And one more thing. Garrick lost his lantern in the blast — I watched him crawl out of the smoke screaming for light. The man's terrified of the dark."
+ },
+ {
+  "id": "maren_b295c3e1",
+  "npc": "maren",
+  "text": "Snuff his brazier and he'll be shooting at his own shadow."
+ },
+ {
+  "id": "maren_6181f860",
+  "npc": "maren",
+  "text": "On these legs? I've been breathing vat fumes for three days. I'd never make the climb."
+ },
+ {
+  "id": "maren_8d25890e",
+  "npc": "maren",
+  "text": "Get out. Get that ledger to someone who can read. Then send people down for us."
+ },
+ {
+  "id": "maren_12840259",
+  "npc": "maren",
+  "text": "Keep your voice down. The vats hiss when they cool."
+ },
+ {
+  "id": "maren_a786c6ae",
+  "npc": "maren",
+  "text": "He stands by the brass brazier — the only fire left up there. While it's lit he sees everything, and he doesn't miss."
+ },
+ {
+  "id": "maren_4451643b",
+  "npc": "maren",
+  "text": "Douse that brazier and kill your own light, and he's half-blind and twice as scared. Then it's the gate: pick it, melt it, or go over it."
+ },
+ {
+  "id": "maren_35b48756",
+  "npc": "maren",
+  "text": "You found the vent run? Good. That drop lands right behind his booth."
+ },
+ {
+  "id": "maren_aecd26a5",
+  "npc": "maren",
+  "text": "That was the last of the good sulfur. Drop this one and you're brewing your own."
+ },
+ {
+  "id": "maren_963f3c5a",
+  "npc": "maren",
+  "text": "You burned my camp. My canteen, my bedroll — the last clean water on this level."
+ },
+ {
+  "id": "maren_fc5a72b1",
+  "npc": "maren",
+  "text": "Take your fire and get out. I'm not mixing anything for you."
+ },
+ {
+  "id": "maren_4ad93a27",
+  "npc": "maren",
+  "text": "Sorry won't refill a canteen."
+ },
+ {
+  "id": "garrick_f6626aa6",
+  "npc": "garrick",
+  "text": "Halt! Stay right there — hands where I can see them."
+ },
+ {
+  "id": "garrick_8a9909d5",
+  "npc": "garrick",
+  "text": "Who's there?! Show yourself — I can hear you breathing!"
+ },
+ {
+  "id": "garrick_e0cd8716",
+  "npc": "garrick",
+  "text": "The winch is jammed. Nobody goes up. Get back down to the Foundry and wait for the rescue crews like everyone else."
+ },
+ {
+  "id": "garrick_0693dcf9",
+  "npc": "garrick",
+  "text": "Watch your tongue, convict. A gas pocket blew. A tragedy. The Guild will hold a lovely service."
+ },
+ {
+  "id": "garrick_b381d7f0",
+  "npc": "garrick",
+  "text": "Now. Get. Down."
+ },
+ {
+  "id": "garrick_4a840686",
+  "npc": "garrick",
+  "text": "Where did you get that? Vane's dead. Vane is under a hundred tons of rock."
+ },
+ {
+  "id": "garrick_6e3f6b21",
+  "npc": "garrick",
+  "text": "Give it here. Give it here, and maybe I find the winch working after all."
+ },
+ {
+  "id": "garrick_43c9fe4f",
+  "npc": "garrick",
+  "text": "Wait — WAIT! Take it! Take the cursed key and go!"
+ },
+ {
+  "id": "garrick_b9510f99",
+  "npc": "garrick",
+  "text": "Then you can read it to the worms."
+ },
+ {
+  "id": "garrick_3d11ec6c",
+  "npc": "garrick",
+  "text": "Sensible. Very sensible."
+ },
+ {
+  "id": "garrick_670f03a0",
+  "npc": "garrick",
+  "text": "...The winch is still jammed, of course. Back down you go."
+ },
+ {
+  "id": "garrick_baba8c05",
+  "npc": "garrick",
+  "text": "Leave me alone! The lift's yours — take it and go!"
+ },
+ {
+  "id": "garrick_72204f6a",
+  "npc": "garrick",
+  "text": "Not one more step! I swear I'll put a bolt through you!"
+ },
+ {
+  "id": "bram_64bf6dec",
+  "npc": "bram",
+  "text": "Five booms up the lift tunnel, neat as a drill. Gas doesn't count. Captain Garrick was shouting with Surveyor Vane the day before."
+ },
+ {
+  "id": "bram_8012704d",
+  "npc": "bram",
+  "text": "Crown Trade Guild mine. Sulfur and salt, and a quota that grew teeth. They had us blasting below the safe line for a season."
+ },
+ {
+  "id": "bram_229e1a76",
+  "npc": "bram",
+  "text": "Up the ledge, through the old barricade, up the ladder shaft to the Old Foundry. Stack crates to reach the ledge."
+ },
+ {
+  "id": "bram_d8fd2083",
+  "npc": "bram",
+  "text": "The Old Foundry, then the stair to the Guard Post. The winch is the only way up."
+ },
+ {
+  "id": "bram_0e8be1c1",
+  "npc": "bram",
+  "text": "Blind beetles. They feel heat. A torch far off draws the lot of them; a torch in their faces scatters them. Go dark, and light it when they're on you."
+ },
+ {
+  "id": "bram_c1906228",
+  "npc": "bram",
+  "text": "I don't accuse captains. But I watched him walk the lift tunnel that afternoon with a satchel he never carried before."
+ },
+ {
+  "id": "bram_5eba2e24",
+  "npc": "bram",
+  "text": "Captain of the Watch. That's all I'll say about him."
+ },
+ {
+  "id": "bram_ca3b50c0",
+  "npc": "bram",
+  "text": "Vane checked every brace I set and thanked me for it. Nobody else ever did. He measured the pillars and didn't like the numbers."
+ },
+ {
+  "id": "bram_25d98ecf",
+  "npc": "bram",
+  "text": "Old Foundry. The tool chest with the brass corners. Pick it, or use whatever witchery you've got."
+ },
+ {
+  "id": "bram_7380e3db",
+  "npc": "bram",
+  "text": "Valve by the pump. Turn it and the seep runs off into the sump. Buys me hours."
+ },
+ {
+  "id": "bram_4a9e047c",
+  "npc": "bram",
+  "text": "Smelter's acid. Maren up in the Foundry knows it better than anyone. Eats iron. Eats lungs too."
+ },
+ {
+  "id": "bram_a8505c81",
+  "npc": "bram",
+  "text": "Hearths, vats, and the cage that took my shift-mates down. Someone was singing up there, before. Maren, I think."
+ },
+ {
+  "id": "bram_9c450328",
+  "npc": "bram",
+  "text": "My gran said the Upside burned. Her gran said it froze. Nobody's opened the Seal in nine generations to check, and I'm not volunteering."
+ },
+ {
+  "id": "bram_a75bd921",
+  "npc": "bram",
+  "text": "Fourteen years setting timber. Never lost a brace. Lost a mine, though."
+ },
+ {
+  "id": "bram_69dc8529",
+  "npc": "bram",
+  "text": "Smelter. Sharp tongue, sharper with acid. If she lived, she's barricaded in. She trusts nobody in Watch grey."
+ },
+ {
+  "id": "bram_541849bb",
+  "npc": "bram",
+  "text": "Slag Burrowers? They live in the warm slag up top. Fire won't touch them — they bathe in it. Steel will, if you can take the bite."
+ },
+ {
+  "id": "maren_ce89ec9d",
+  "npc": "maren",
+  "text": "I counted five blasts. Then the air went thick and the cage came down. Gas doesn't count. Charges do."
+ },
+ {
+  "id": "maren_ae3a08ac",
+  "npc": "maren",
+  "text": "You want my account? Earn it."
+ },
+ {
+  "id": "maren_66a6c3d9",
+  "npc": "maren",
+  "text": "The Guild's money pit. I refine their sulfur; they refine my patience."
+ },
+ {
+  "id": "maren_f91e2491",
+  "npc": "maren",
+  "text": "Stairwell, north wall, up to the Guard Post. Garrick and his brazier. Pick the gate, melt it, or go over it through the broken vent."
+ },
+ {
+  "id": "maren_d4a94baf",
+  "npc": "maren",
+  "text": "Out is past Garrick. And you look like you'd need help with that."
+ },
+ {
+  "id": "maren_1f59c7c1",
+  "npc": "maren",
+  "text": "He lost his lantern in the blast. Crawled out screaming for light. Put his brazier out and he's half-blind and twice as scared."
+ },
+ {
+  "id": "maren_2084f7aa",
+  "npc": "maren",
+  "text": "I'll talk about Garrick when I know you're not his."
+ },
+ {
+  "id": "maren_37322e5d",
+  "npc": "maren",
+  "text": "Vane was the only Guild man who ever came down to look. That's what got him killed."
+ },
+ {
+  "id": "maren_67f6a569",
+  "npc": "maren",
+  "text": "Show me. Now."
+ },
+ {
+  "id": "maren_e044f848",
+  "npc": "maren",
+  "text": "A ledger? If it says what I think it says, it's worth more than the mine."
+ },
+ {
+  "id": "maren_227d524c",
+  "npc": "maren",
+  "text": "One part sulfur, one part brine, warm vat. Not near oil. Never near oil."
+ },
+ {
+  "id": "maren_d81505e7",
+  "npc": "maren",
+  "text": "My trade. Not yours."
+ },
+ {
+  "id": "maren_ed6ab68b",
+  "npc": "maren",
+  "text": "They don't come up this far. Too dry. The Burrowers are worse."
+ },
+ {
+  "id": "maren_d3b5cbfa",
+  "npc": "maren",
+  "text": "Heat-lovers. They rear up before they bite — watch the glow flare, and get your blade up."
+ },
+ {
+  "id": "maren_8926dac5",
+  "npc": "maren",
+  "text": "My foundry, as far as I'm concerned. The Guild can have it back when they dig it out."
+ },
+ {
+  "id": "maren_55a7a791",
+  "npc": "maren",
+  "text": "Bram? He's alive? Gods. Tell him the singing was me."
+ },
+ {
+  "id": "maren_94a479e9",
+  "npc": "maren",
+  "text": "Never heard of him."
+ },
+ {
+  "id": "maren_c1edd3e6",
+  "npc": "maren",
+  "text": "The Guild says it's poison up there. The Guild also says the quota's fair. Funny how the Seal keeps every pair of hands down here."
+ },
+ {
+  "id": "maren_4de94cfe",
+  "npc": "maren",
+  "text": "Ask the Guild. They hold the keys to the Seal, and to everything else."
+ },
+ {
+  "id": "maren_574e0cb3",
+  "npc": "maren",
+  "text": "Maren Holloway. Vat technician. Survivor, apparently."
+ },
+ {
+  "id": "maren_cbfc3a0d",
+  "npc": "maren",
+  "text": "If the lower tier floods, nobody down there lives to testify. Turn that valve."
+ },
+ {
+  "id": "garrick_03342156",
+  "npc": "garrick",
+  "text": "A gas pocket. A tragedy. The Guild will hold a service."
+ },
+ {
+  "id": "garrick_009a2984",
+  "npc": "garrick",
+  "text": "Crown property. You are trespassing on it."
+ },
+ {
+  "id": "garrick_22851d36",
+  "npc": "garrick",
+  "text": "The winch is jammed. Nobody goes up."
+ },
+ {
+  "id": "garrick_d4b7010a",
+  "npc": "garrick",
+  "text": "Commander of the Deepseam Watch, and you will address me as such."
+ },
+ {
+  "id": "garrick_835a24a8",
+  "npc": "garrick",
+  "text": "Vane was a meddler who couldn't read a quota. He died in the collapse. Leave it there."
+ },
+ {
+  "id": "garrick_395c0d63",
+  "npc": "garrick",
+  "text": "...Where did you get that?"
+ },
+ {
+  "id": "garrick_1af9eaac",
+  "npc": "garrick",
+  "text": "I don't know what you're talking about."
+ },
+ {
+  "id": "garrick_cc022ebe",
+  "npc": "garrick",
+  "text": "Smelter's business. Not mine."
+ },
+ {
+  "id": "garrick_8ddd9470",
+  "npc": "garrick",
+  "text": "Vermin. Stay down there with them."
+ },
+ {
+  "id": "garrick_26efd073",
+  "npc": "garrick",
+  "text": "Then stay out of the slag."
+ },
+ {
+  "id": "garrick_945120dd",
+  "npc": "garrick",
+  "text": "Get back down to it."
+ },
+ {
+  "id": "garrick_2e510c0a",
+  "npc": "garrick",
+  "text": "A brace-man. Dead, I assumed."
+ },
+ {
+  "id": "garrick_1f49c4e2",
+  "npc": "garrick",
+  "text": "Above the Hold is the Seal, and above the Seal is nothing you need to think about. Get back down."
+ },
+ {
+  "id": "garrick_6760c7a5",
+  "npc": "garrick",
+  "text": "The smelter? ...Alive. Inconvenient."
+ },
+ {
+  "id": "garrick_ff20f48f",
+  "npc": "garrick",
+  "text": "Locked to save pump oil. By my order."
+ },
+ {
+  "id": "bram_ac45b2f6",
+  "npc": "bram",
+  "text": "Three nights. Nobody's coming down for us, old man. Keep it lit anyway."
+ },
+ {
+  "id": "bram_2efeed87",
+  "npc": "bram",
+  "text": "Hello? Is somebody back in that pipe? I heard you. Come toward the fire, slow. Mind the water."
+ },
+ {
+  "id": "bram_a8bf4821",
+  "npc": "bram",
+  "text": "Oi! Put that thing away before you take my good leg too!"
+ },
+ {
+  "id": "maren_e8327ef5",
+  "npc": "maren",
+  "text": "Touch me with that and you'll be drinking vitriol."
+ },
+ {
+  "id": "maren_91f4f860",
+  "npc": "maren",
+  "text": "Off my bed."
+ },
+ {
+  "id": "maren_a3ca68d9",
+  "npc": "maren",
+  "text": "Get that torch AWAY from my boards!"
+ }
+]

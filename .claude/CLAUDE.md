@@ -41,6 +41,9 @@ menu, inspect, note and paused freeze it. The pointer is released for menu/inspe
 | Story | `data/` (questState, dialogue, notes, lore, topics, recipes, campaign.json, validate.js), `dialogueRunner.js` |
 | Presentation | `cutscene.js`, `awaken.js` (wake-up + tally card), `ending.js`, `audio/score.js` |
 | Voice | `audio/voice.js` (speech synthesis profiles, grunts), `lipSync.js` (jaw on word boundaries) |
+| Wall props / caves | `WallSnapper.js` (snapToWall; walls are World.solid meshes tagged `userData.wall`), `wallProps.js`, `CaveGenerator.js` |
+| Traversal | `TraversalController.js` (presentation over player.js movement; slide via velocity) |
+| Recorded audio | `audio/samples.js` (CC0 clips in public/audio), voices in public/audio/voices (Kokoro, `tools/voices/`), `audio/voiceKey.js` |
 | Persistence | `save.js` (snapshot + per-room restorers; F5/F9) — being wired |
 
 ## Skills (.claude/skills/)
@@ -52,6 +55,11 @@ Project-specific: `fp-hands-viewmodel`, `procedural-3d-models`, `hybrid-action-r
 `rpg-voice-audio`, `aaa-menu-presentation`, `rpg-menu-builder`, plus the earlier sets
 (sword-combat, enemy-ai-combat, 3d-audio, 3d-game-ui, morrowind-*, cinematic-cutscene, ...) and
 the Three.js reference packs (`threejs-*`).
+
+## World premise
+Everyone lives underground (the Deeps; the Crown Hold uppermost). Above it, the Seal: nobody
+alive knows what happened to the world above. Never resolve that mystery in text without the
+user's say-so.
 
 ## Content rules
 Original names and art. Reference games (Morrowind, Arx Fatalis, Skyrim) are mood and mechanics

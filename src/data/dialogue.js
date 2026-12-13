@@ -93,7 +93,7 @@ export const DIALOGUE = {
 
       collapse: {
         lines: [
-          "The watch'll tell the surface it was a gas pocket. Funny sort of gas — went off in a neat row up the main lift tunnel. Boom. Boom. Boom. Five times.",
+          "The watch'll tell the Hold it was a gas pocket. Funny sort of gas — went off in a neat row up the main lift tunnel. Boom. Boom. Boom. Five times.",
           "Gas doesn't count. Charges do.",
           'Day before, Surveyor Vane was shouting at Captain Garrick by the lift. Something about the pillars on the lower shafts. Next night, the roof came down on all of us.',
         ],
@@ -378,7 +378,7 @@ export const DIALOGUE = {
         ],
         effects: [{ set: { metGarrick: true } }],
         choices: [
-          { text: 'There are no rescue crews. You told the surface we were all dead.', next: 'deny' },
+          { text: 'There are no rescue crews. You told the Hold we were all dead.', next: 'deny' },
           { text: "[Vane's Ledger] I've read the blasting orders. Your seal is on every page.", when: { item: 'vanes_ledger' }, next: 'ledger_confront' },
           { text: '(Back away)', next: null },
         ],
@@ -409,7 +409,7 @@ export const DIALOGUE = {
             check: { any: [{ skill: 'lockpicking', min: 3 }, { skill: 'magic', min: 3 }] },
             next: 'spike_callout',
           },
-          { text: 'Never. The capital will read every word.', next: 'standoff' },
+          { text: 'Never. The whole Crown Hold will read every word.', next: 'standoff' },
           { text: '[Hand over the ledger]', next: 'surrender' },
         ],
       },
@@ -417,7 +417,7 @@ export const DIALOGUE = {
       spike_callout: {
         lines: [
           { who: 'you', text: "I've seen the gears. That's a watchman's spike jammed between the teeth. You can't go up because you won't." },
-          { who: 'you', text: "(You step to the open air shaft and hold the ledger over the drop.) One more step and this lands at the surface inspectors' feet." },
+          { who: 'you', text: "(You step to the open air shaft and hold the ledger over the drop.) One more step and this lands at the Hold inspectors' feet." },
           'Wait — WAIT! Take it! Take the cursed key and go!',
           { who: 'narration', text: '(He hurls an iron key at your boots, backs into the guard closet, and slams the bolt home.)' },
         ],

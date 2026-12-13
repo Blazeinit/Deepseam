@@ -30,7 +30,7 @@ export const NOTES = {
       '  Pillar 5 — two half-casks, packed in the drill bore at its base.',
       '  Main lift tunnel — five charges at twenty-pace intervals.',
       'Signed and sealed: Captain Garrick, Commander of the Deepseam Watch.',
-      'I have told him I will carry this to the capital. If you are reading this, I did not make it.',
+      'I have told him I will carry this up to the Crown Hold. If you are reading this, I did not make it.',
     ],
     margin: 'Lift gate hinges are cheap pig-iron — one jar of yellow vitriol from Vat #2 will eat right through them.',
     signature: '— O. Vane, Chief Surveyor',

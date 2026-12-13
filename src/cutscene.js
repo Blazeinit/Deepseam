@@ -47,7 +47,7 @@ export const OPENING = [
     to: { pos: [5.2, 1.25, 5.3], look: [4.2, 1.0, 2.6] },
     caption: 'Bram, to the fire — "Three nights. Nobody\'s coming down for us, old man. Keep it lit anyway."',
     events: [[0.9, () => {
-      if (G.voice) G.voice.speak("Three nights. Nobody's coming down for us, old man. Keep it lit anyway.", 'miner', 3, 14, G.npcs.lipFor('bram'));
+      if (G.voice) G.voice.say('bram', "Three nights. Nobody's coming down for us, old man. Keep it lit anyway.", { dist: 3, lip: G.npcs.lipFor('bram') });
       if (G.score) G.score.duck(true);
     }], [4.8, () => G.score && G.score.duck(false)]],
   },

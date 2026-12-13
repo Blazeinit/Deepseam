@@ -47,11 +47,16 @@ export class NpcLipSync {
 
   stopTalking() { this.isTalking = false; this.targetOpen = 0; this.syllableBoost = 0; }
 
+  /** Drive the jaw from a recorded voice's loudness (0..1); null hands control back. */
+  drive(level) { this.level = level; }
+
   /** A spoken word boundary: kick the jaw open. */
   pulseWord() { this.syllableBoost = 0.28 + Math.random() * 0.12; }
 
   update(dt) {
-    if (this.isTalking) {
+    if (this.level != null) {
+      this.targetOpen = Math.min(0.42, this.level * 2.2);
+    } else if (this.isTalking) {
       this.cadenceTimer += dt;
       this.syllableBoost = Math.max(0, this.syllableBoost - dt * 1.9);
       const wave = Math.abs(Math.sin(this.cadenceTimer * 13.5)) * 0.16 + Math.abs(Math.sin(this.cadenceTimer * 7.2)) * 0.08;

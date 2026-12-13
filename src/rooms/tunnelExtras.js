@@ -135,7 +135,7 @@ function buildFloodgate() {
       if (G.quest.flag('floodgateOpened')) return;
       G.quest.setFlag('floodgateOpened', true);
       turning = 1.5;
-      G.audio.gateCreak(pos);
+      G.audio.door(pos, 'open');
       G.toast('Somewhere below, old water roars into the sump. The flood slows.', 'skill', 4500);
     },
   });

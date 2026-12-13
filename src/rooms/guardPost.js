@@ -20,6 +20,7 @@ import { registerLight } from '../lighting.js';
 import { makeBrazier } from './foundry.js';
 import { woodTexture } from '../textures.js';
 import { Garrick } from '../enemies/garrick.js';
+import { makeSconce, makePlaque, mountOnWall } from '../wallProps.js';
 
 export const GP = 18;
 const timber = new THREE.MeshStandardMaterial({ map: woodTexture(23, [120, 90, 60]), roughness: 0.85 });
@@ -67,19 +68,25 @@ function shell(w) {
   G.physics.addTrigger({ name: 'gate_vent', box: makeBox(3, 21.2, -75, 5, 22.4, -74), mask: GROUP.PLAYER, onEnter: () => { if (!G.liftEntry) G.liftEntry = 'vent'; } });
   // Wall map, weapons rack (inspect).
   const map = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1), new THREE.MeshStandardMaterial({ color: 0xcfc0a0, roughness: 1 }));
-  map.position.set(11.95, 20, -64);
-  map.rotation.y = -Math.PI / 2;
   map.userData.interact = { kind: 'inspect', label: 'Inspect the shift board', text: 'The watch roster. Every name on the night shift has been struck through in fresh ink — the same evening as the "gas pocket". Someone did the paperwork early.' };
-  w.add(map);
+  mountOnWall(map, new THREE.Vector3(11.2, 20, -64), new THREE.Vector3(1, 0, 0), { inset: 0.006 });
+  // Burnt-out sconces (no light: the post stays as dark as Garrick's brazier leaves it).
+  mountOnWall(makeSconce({ lit: false }), new THREE.Vector3(-5.2, GP + 2.3, -66), new THREE.Vector3(-1, 0, 0));
+  mountOnWall(makeSconce({ lit: false }), new THREE.Vector3(7.5, GP + 2.3, -58.8), new THREE.Vector3(0, 0, 1));
+  // The lift plaque: who holds the keys.
+  mountOnWall(makePlaque(['LIFT Nº 3', 'WATCH USE ONLY', 'KEYS: CAPTAIN OF THE WATCH · ONE SPARE'], {
+    label: 'Read the brass plaque',
+    text: 'LIFT Nº 3 · WATCH USE ONLY. Smaller, below: "Keys held by the Captain of the Watch. One spare, in his keeping."',
+  }), new THREE.Vector3(7.4, GP + 1.55, -73.3), new THREE.Vector3(0, 0, -1));
 }
 
 function liftShaft(w) {
-  // The lift area x[1,7], z[-80.5,-75], open to a shaft rising toward the surface.
+  // The lift area x[1,7], z[-80.5,-75], open to a shaft rising toward the Crown Hold.
   w.solid(0, GP, -81.5, 1, 42, -75, MAT.rock, { seed: 112 });
   w.solid(7, GP, -81.5, 8, 42, -75, MAT.rock, { seed: 113 });
   w.solid(1, GP, -81.5, 7, 42, -80.5, MAT.rock, { seed: 114 });
   w.solid(1, 24, -75, 7, 42, -74, MAT.rock, { seed: 115 });
-  // Faint cold light from far above: the surface.
+  // Faint cold light from far above, past the Hold: not fire. Nobody knows what it is.
   const skyTex = glowTexture([[0, 'rgba(220,235,255,1)'], [0.4, 'rgba(120,150,190,0.5)'], [1, 'rgba(0,0,0,0)']]);
   const sky = new THREE.Sprite(new THREE.SpriteMaterial({ map: skyTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   sky.scale.setScalar(6);
@@ -235,10 +242,17 @@ function furniture(w) {
   G.physics.addStatic(makeBox(10.75, GP, -72.5, 11.65, GP + 0.4, -70.5));
   for (const [x, z] of [[9.4, -66.2], [10.5, -67.4], [8.6, -68.8]]) G.props.spawnCrate(x, GP, z);
   // Weapons rack (empty pegs: the watch took their crossbows up top).
-  const rack = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.6, 2.2), timber);
-  rack.position.set(11.9, GP + 1.2, -60);
-  rack.userData.interact = { kind: 'inspect', label: 'Inspect weapons rack', text: 'Twelve pegs, eleven empty. The night watch went up the winch the evening before the collapse. All but one.' };
-  w.add(rack);
+  const rackBoard = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 0.1), timber);
+  rackBoard.position.z = 0.05;
+  rackBoard.userData.interact = { kind: 'inspect', label: 'Inspect weapons rack', text: 'Twelve pegs, eleven empty. The night watch went up the winch the evening before the collapse. All but one.' };
+  const rack = new THREE.Group();
+  rack.add(rackBoard);
+  for (let i = 0; i < 12; i++) {
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 6).rotateX(Math.PI / 2), MAT.iron);
+    peg.position.set(-0.99 + i * 0.18, 0.45, 0.16);
+    rack.add(peg);
+  }
+  mountOnWall(rack, new THREE.Vector3(11.2, GP + 1.2, -60), new THREE.Vector3(1, 0, 0), { inset: 0.002 });
 }
 
 function gate(w) {
@@ -279,7 +293,7 @@ function gate(w) {
     open = true;
     G.liftEntry = G.liftEntry || method;
     G.physics.removeStatic(collider);
-    G.audio.gateCreak(new THREE.Vector3(4, GP + 1, -74.5));
+    G.audio.door(new THREE.Vector3(4, GP + 1, -74.5), 'gate');
     G.noise && G.noise(new THREE.Vector3(4, GP + 1, -74.5), 14);
     if (how === 'fall') fall = 0.001; else swing = 0.001;
   };
@@ -371,7 +385,7 @@ function winch(w) {
     prompt: () => {
       const q = G.quest;
       if (!q.flag('spikePulled')) return { text: '[Hold E] Work the iron spike out of the gears', sub: "A watchman's spike, hammered between the teeth. The winch was never jammed." };
-      return { text: '[E] Haul on the winch — ride to the surface', sub: 'There is no coming back down.' };
+      return { text: '[E] Haul on the winch — ride up to the Crown Hold', sub: 'There is no coming back down.' };
     },
     hold: () => (G.quest.flag('spikePulled') ? 0 : 2.0),
     use: () => {

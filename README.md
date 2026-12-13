@@ -21,7 +21,8 @@ npm run validate   # checks every flag, item, note, clock and dialogue node the 
 | Key | Action |
 |---|---|
 | WASD · Mouse | move · look (click to lock the pointer) |
-| Space | jump; push into an edge mid-air to mantle (crouch-jump to fit low openings) |
+| Space | jump; push into an edge mid-air to mantle (crouch-jump to fit low openings); on a ladder, kick off backwards |
+| C (while running) | slide: a burst of speed, low and tilted, for 0.65 s |
 | Shift | crouch / sneak; crouch-walk into a crate to push it; crawl through ducts |
 | W / S on a ladder | climb / descend |
 | F | hand torch · **on an item: examine it** (turn it over, zoom; some hide a clue) |
@@ -37,6 +38,12 @@ npm run validate   # checks every flag, item, note, clock and dialogue node the 
 | Esc | pause + settings · F3 physics debug · `window.DEBUG_HANDS = true` then F4 cycles hand poses |
 
 ## The game
+
+**The world.** Everyone lives underground. The Deeps are holds and workings stacked down through
+the rock, the Crown Hold uppermost; above it the great shafts are sealed — the Seal — and no one
+alive knows what happened to the world up there. Bram thinks it burned, Maren thinks the Guild
+keeps it shut to keep labour below, Garrick won't discuss it. Every ending leaves the cold light
+at the top of the lift shaft unexplained.
 
 **The opening.** A memory of five blasts in the dark; the culvert three nights on; Bram talking
 to his fire. Then you wake in your own eyes — drips, blurred lids, a hand to your face — and a
@@ -106,6 +113,18 @@ pursues his own agenda.
 - **Voices** (audio/voice.js, lipSync.js): speech synthesis per character with jaw lip sync on
   word boundaries; procedural grunts. **Score** (audio/score.js): the opening's drone and bells.
 - **Materials** (ProceduralTextures.js): seeded canvas brick, timber and hammered iron.
+- **Wall props** (WallSnapper.js, wallProps.js): sconces, lamps, boards, notes, racks and the lift
+  plaque are raycast flush onto the real (sculpted or brick) wall surface.
+- **Caves** (CaveGenerator.js): stalactites probed onto the real ceiling, glowcap clusters; cavern
+  and tunnel shell builders for future areas with matching colliders.
+- **Traversal** (TraversalController.js): eased mantle arc with hands pushing off the lip,
+  hand-over-hand ladder climbing, run-and-C slide, landing knee-dip.
+- **Recorded sound** (audio/samples.js, public/audio/): CC0 clips (Kenney, "80 CC0 RPG SFX") for
+  swings, footsteps, doors and locks, menu clicks; procedural fallback while loading.
+- **NPC voices**: 140 lines generated offline with Kokoro-82M (`tools/voices/`), played with
+  loudness-driven jaws; speech synthesis covers any line not yet rendered.
+  Regenerate after changing dialogue: `node tools/voices/extract.mjs` then
+  `python tools/voices/generate.py --models <dir with kokoro-v1.0.int8.onnx + voices-v1.0.bin>`.
 - **Story data** (data/): dialogue trees, notes, quest flags/skills/clocks/endings, world bible
   (lore.js: factions, timeline, NPC agendas/voices/knowledge, objectives), recipes, validator.
 

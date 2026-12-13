@@ -15,7 +15,9 @@
 // Anchor: the moment play begins.
 export const ANCHOR = {
   date: 'Third night after the collapse, late in the Ash Moon',
-  summary: 'Deepseam lower works, sealed from the surface since the main lift tunnel came down. Four people are alive below. One of them caused it.',
+  summary: 'Deepseam lower works, cut off from the Crown Hold since the main lift tunnel came down. Four people are alive below. One of them caused it.',
+  // The world: everyone lives underground. Nobody alive knows what happened above.
+  world: 'Every living person was born in the Deeps: holds and workings stacked down through the rock, the Crown Hold uppermost. Above the Crown Hold the great shafts are sealed — the Seal — and have been for longer than anyone can count. What happened to the world up there, and whether there is still a world at all, no one alive knows. The Guild says the Upside is poison. Grandmothers say it burned. Some say it froze. Nobody has opened the Seal to look.',
 };
 
 // ---------------------------------------------------------------------------
@@ -24,7 +26,7 @@ export const GEOGRAPHY = {
   flooded_tunnel: {
     name: 'Flooded Tunnel',
     tier: 'bottom',
-    depth: '~140 m below the surface',
+    depth: '~140 m below the Crown Hold',
     description: 'The lowest drainage gallery and cistern access. Seep-water collects along the south wall; the one working drainage pump is losing the fight. Glowcap colonies feed on the wet stone.',
     hazards: ['rising flood water', 'Skitterers (blind, heat-sensing beetles) in the side drains'],
     exits: ['upward shaft from the north ledge (rubble-choked) -> Old Foundry'],
@@ -41,9 +43,9 @@ export const GEOGRAPHY = {
     name: 'Guard Post',
     tier: 'top',
     depth: '~50 m',
-    description: 'The Watch post at the foot of the surface winch. A brass brazier is the only light. The Exit Lift Gate is iron with cheap pig-iron hinges.',
+    description: 'The Watch post at the foot of the Crown Hold winch. A brass brazier is the only light. The Exit Lift Gate is iron with cheap pig-iron hinges.',
     hazards: ['Captain Garrick and his crossbow'],
-    exits: ['Exit Lift Gate -> surface winch'],
+    exits: ['Exit Lift Gate -> the winch up to the Crown Hold'],
   },
 };
 
@@ -64,7 +66,7 @@ export const RESOURCES = {
 export const FACTIONS = {
   crown_trade_guild: {
     name: 'Crown Trade Guild',
-    role: 'Owns the Deepseam charter. Sets quarterly quotas from the capital.',
+    role: 'Owns the Deepseam charter. Sets quarterly quotas from the Crown Hold.',
     reactive_profile: {
       strategic_priorities: ['protect the royal charter', 'meet quota', 'avoid scandal'],
       resource_constraints: { abundant: ['money', 'lawyers'], scarce: ['honest reports from the field'] },
@@ -75,13 +77,13 @@ export const FACTIONS = {
     },
   },
   governors_office: {
-    name: "The Surface Governor's Office",
+    name: "The Hold-Governor's Office",
     role: 'Runs the mine town. Ordered the illegal deep-vein blasting to hit quota.',
     reactive_profile: {
       strategic_priorities: ['keep the blasting orders secret', 'keep the Guild pleased'],
       decision_tendencies: { aggression: 'moderate', risk_tolerance: 'high', notes: 'Already accepted the gas-pocket story because it suits him.' },
       breaking_points: [
-        { condition: 'Any survivor reaches the surface', response: 'Tries to buy silence first, then discredit. A debt-labourer is easy to call a liar.' },
+        { condition: 'Any survivor reaches the Crown Hold', response: 'Tries to buy silence first, then discredit. A debt-labourer is easy to call a liar.' },
       ],
     },
   },
@@ -110,11 +112,11 @@ export const FACTIONS = {
 export const TIMELINE = [
   { when: 'Two seasons ago', event: 'Quota raised by the Guild. The Governor quietly authorises deep-vein blasting below the safe line.' },
   { when: 'Third week of the Ash Moon', event: 'Chief Surveyor Oren Vane measures Pillars 4 and 5 at under a third of rated bearing. Records the charges in his ledger.' },
-  { when: 'Day -1', event: 'Vane confronts Garrick at the lift and threatens to carry his ledger to the capital. Bram witnesses the shouting, not the words.' },
+  { when: 'Day -1', event: 'Vane confronts Garrick at the lift and threatens to carry his ledger up to the Crown Hold. Bram witnesses the shouting, not the words.' },
   { when: 'Day -1, night', event: 'Vane locks his ledger in the Foundry tool chest. Tells Bram, in passing, that "somebody has to read it".' },
   { when: 'Day 0, second bell', event: 'Garrick fires five charges up the main lift tunnel. Pillars 4 and 5 fail. Vane dies in the lower shaft. The night shift is sealed in.' },
   { when: 'Day 0, dawn', event: 'Garrick, trapped below himself by bad timing, reaches the Guard Post. He drives an iron spike into the winch gears so no one else can leave first.' },
-  { when: 'Day 1', event: 'The surface is told a gas pocket blew and all hands were lost. The Governor accepts the report.' },
+  { when: 'Day 1', event: 'The Crown Hold is told a gas pocket blew and all hands were lost. The Governor accepts the report.' },
   { when: 'Day 3 (now)', event: 'You crawl out of the drainage culvert.' },
 ];
 
@@ -172,7 +174,7 @@ export const NPCS = {
     current_agenda: {
       immediate: 'Keep the fire alive and the bugs away.',
       next: 'Find someone who can climb and give them what he knows.',
-      goal: 'Get word to the surface so someone comes for him.',
+      goal: 'Get word up to the Hold so someone comes down for him.',
       obstacles: ['his leg', 'the flood', 'distrust of strangers'],
       contingencies: 'If no one helps, he will try to crawl to the ledge — and fail.',
     },
@@ -237,7 +239,7 @@ export const NPCS = {
     knowledge: {
       firsthand: ['the vitriol recipe', 'Garrick lost his lantern and crawled out screaming for light', 'she counted five blasts'],
       trusted: [],
-      wrong: ['She believes rescue crews will come if word reaches the surface — true only if someone carries proof.'],
+      wrong: ['She believes rescue crews will come if word reaches the Crown Hold — true only if someone carries proof.'],
     },
     reactive_profile: {
       breaking_points: [
@@ -261,7 +263,7 @@ export const NPCS = {
       mannerisms: 'Gives orders as questions he answers himself. Keeps glancing at the brazier.',
       wants: 'To outlast everyone below and go up alone.',
       needs: 'The ledger destroyed.',
-      fears: 'Darkness; the capital; Vane\'s ledger.',
+      fears: 'Darkness; the Crown Hold magistrates; Vane\'s ledger.',
     },
     position: { official_role: 'Watch commander', real_power: 'controls the only way out', power_source: 'military' },
     relationships: [
@@ -309,6 +311,7 @@ export const PLAYER_START = {
 // Knowledge map -> the journal. Each entry unlocks when its flag is set, and
 // carries the quality of the information (firsthand / trusted / hearsay).
 export const KNOWLEDGE = [
+  { id: 'the_seal', when: null, quality: 'hearsay', title: 'The Seal', text: 'Above the Crown Hold the great shafts are sealed. Nobody you have ever met has been past the Seal or knows what happened up there. The Guild says poison. Your grandmother said fire.' },
   { id: 'culvert', when: null, quality: 'firsthand', title: 'The culvert', text: 'You survived the blast inside the reinforced drainage culvert. Everyone else on your gang is under the rubble.' },
   { id: 'vitriol_lore', when: null, quality: 'firsthand', title: 'Yellow vitriol', text: "From your apprentice days: vitriol eats iron — and lungs. Never near open flame or oil." },
   { id: 'runes', when: null, quality: 'firsthand', title: 'Rune-marks', text: 'Your master taught you three marks, drawn in the air with intent (hold right mouse): a triangle for Spark, a line for Shove (draw away to push, toward you to pull), a circle for Unbind. Each one costs Focus.' },
@@ -332,7 +335,7 @@ export const KNOWLEDGE = [
 /** Journal objective for the current state (first match wins). */
 export const OBJECTIVES = [
   { when: { flag: 'escaped' }, text: 'You are out.' },
-  { when: { flag: 'spikePulled' }, text: 'Haul on the winch and ride to the surface.' },
+  { when: { flag: 'spikePulled' }, text: 'Haul on the winch and ride up to the Crown Hold.' },
   { when: { any: [{ flag: 'gateUnlocked' }, { flag: 'gateHingesMelted' }] }, text: "Work Garrick's spike out of the winch gears." },
   { when: { item: 'gate_key' }, text: 'Open the Exit Lift Gate with the key.' },
   { when: { flag: 'guardPostReached' }, text: 'Get past Captain Garrick: pick the gate, melt its hinges, or slip through the vent above it.' },

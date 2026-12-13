@@ -220,7 +220,7 @@ export class Awakening {
       this.spoke = true;
       const line = 'Hello? Is somebody back in that pipe? I heard you. Come toward the fire, slow. Mind the water.';
       G.hud.setSubtitle('A voice, far off', line);
-      if (G.voice) G.voice.speak(line, 'miner', 7, 16);
+      if (G.voice) G.voice.say('bram', line, { dist: 7, maxRange: 16 });
       if (G.score) G.score.duck(true);
       this.captionUntil = t + 5.2;
     }

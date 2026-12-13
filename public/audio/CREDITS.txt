@@ -1,0 +1,12 @@
+Deepseam sound clips (all CC0 / public domain — credit appreciated, not required)
+
+  ui/      Kenney "UI Audio" (kenney.nl) — click, rollover, switch
+  steps/   Kenney "RPG Audio" (kenney.nl) — footstep00-09
+  doors/   Kenney "RPG Audio" — doorOpen, doorClose, creak, metalLatch
+           "80 CC0 RPG SFX" — lock_01-03
+  sword/   "80 CC0 RPG SFX" — blade_01-03 (swings), metal_01-03 (clangs)
+           Kenney "RPG Audio" — drawKnife1-3, chop, knifeSlice
+  ui/book_*, ui/page  Kenney "RPG Audio" — bookOpen, bookClose, bookFlip1
+
+Converted from .ogg/.wav to mono 96 kbps MP3 for universal browser decoding.
+License: Creative Commons Zero 1.0 — http://creativecommons.org/publicdomain/zero/1.0/

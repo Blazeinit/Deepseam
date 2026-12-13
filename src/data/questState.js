@@ -335,9 +335,10 @@ export function resolveEnding(s = quest.state) {
       id: 'A',
       title: 'The Reckoning',
       sentences: [
-        `${how}, and you rode the winch into daylight with Vane's ledger buttoned inside your coat.`,
-        f.garrickKilled ? 'Surface magistrates read the blasting orders and quietly bury the captain you cut down in the dark.' : 'Surface magistrates read the blasting orders, and Captain Garrick is in irons within the hour.',
+        `${how}, and you rode the winch up into the lamp-markets of the Crown Hold with Vane's ledger buttoned inside your coat.`,
+        f.garrickKilled ? 'Hold magistrates read the blasting orders and quietly bury the captain you cut down in the dark.' : 'Hold magistrates read the blasting orders, and Captain Garrick is in irons within the hour.',
         'Rescue crews follow your directions down the shaft and pull Bram and Maren out before the lower tunnel floods completely.',
+        'High above the Hold, past the Seal, the cold light at the top of the lift shaft is still there. It is not fire, and nobody you ask can tell you what it is.',
       ],
     };
   }
@@ -353,9 +354,10 @@ export function resolveEnding(s = quest.state) {
       id: 'C',
       title: 'Cold Survival',
       sentences: [
-        `${how}, and you hauled yourself onto the surface with ${f.seenByGarrick ? 'crossbow bolts' : 'nothing'} chasing you.`,
+        `${how}, and you hauled yourself up into the Crown Hold with ${f.seenByGarrick ? 'crossbow bolts' : 'nothing'} chasing you.`,
         `${harm}.`,
-        'You breathe fresh surface air at last, haunted by the echoes of the three people still trapped below.',
+        'You breathe the Hold\'s warm, crowded air at last, haunted by the echoes of the three people still trapped below.',
+        'High above the Hold, past the Seal, the cold light at the top of the lift shaft is still there. It is not fire, and nobody you ask can tell you what it is.',
       ],
     };
   }
@@ -365,14 +367,15 @@ export function resolveEnding(s = quest.state) {
     ? 'Garrick never tells his gas-pocket story. They find only his body below, and no one ever learns why the Watch captain died in the dark.'
     : hasLedger
     ? 'Vane\'s ledger stays wrapped in your coat — with no witness at your side to back it up, you never find a magistrate who will listen, and Garrick\'s gas-pocket story becomes the official one.'
-    : 'Garrick tells the surface a gas pocket blew, the Guild files the report, and the truth stays buried with Pillars Four and Five.';
+    : 'Garrick tells the Hold a gas pocket blew, the Guild files the report, and the truth stays buried with Pillars Four and Five.';
   return {
     id: 'B',
     title: 'Quiet Ghost',
     sentences: [
       `${how}, ${f.seenByGarrick ? 'his bolts snapping blind into the dark behind you' : 'without Garrick ever seeing your face'}.`,
-      'You reach the surface alive, a shadow nobody remembers sending down.',
+      'You reach the Crown Hold alive, a shadow nobody remembers sending down.',
       truth,
+      'High above the Hold, past the Seal, the cold light at the top of the lift shaft is still there. It is not fire, and nobody you ask can tell you what it is.',
     ],
   };
 }

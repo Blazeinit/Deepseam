@@ -21,6 +21,7 @@ import { registerLight, flicker } from '../lighting.js';
 import { boulderGeometry } from '../rock.js';
 import { woodTexture } from '../textures.js';
 import { rng } from '../noise.js';
+import { makeSconce, makeWallLamp, mountOnWall } from '../wallProps.js';
 
 export const F = 9; // foundry floor height
 
@@ -37,6 +38,9 @@ export function buildFoundry() {
   sulfurCage(w);
   brineTrough(w);
   chalkboard(w);
+  // Torch sconces on the brick walls (lit: Maren keeps the hall's torches going).
+  mountOnWall(makeSconce({ lit: true }), new THREE.Vector3(3.2, F + 2.3, -37.5), new THREE.Vector3(1, 0, 0));
+  mountOnWall(makeSconce({ lit: true }), new THREE.Vector3(-2.4, F + 2.3, -41.2), new THREE.Vector3(0, 0, -1));
   crateAlcoveAndVent(w);
   marenEnclosure(w);
   sideFlue(w);
@@ -341,6 +345,7 @@ function toolChest(w) {
     name: 'Brass-cornered tool chest', level: 2, pos: pos.clone().setY(F + 0.5),
     onOpen: () => {
       lid.rotation.x = -1.9;
+      G.audio.door(pos, 'lid');
       ledger.visible = true;
       G.quest.setFlag('toolChestOpened', true);
     },
@@ -396,6 +401,7 @@ function sulfurCage(w) {
       G.physics.removeStatic(doorCollider);
       g.children.filter((c) => Math.abs(c.position.x - x1) < 0.01).forEach((c) => (c.visible = false));
       padlock.visible = false;
+      G.audio.door(new THREE.Vector3(x1, F + 1.1, (z0 + z1) / 2), 'open');
       G.quest.setFlag('supplyCageOpened', true);
     },
   });
@@ -445,12 +451,13 @@ function chalkboard(w) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const board = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.3, 0.06), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
-  board.position.set(-7.2, F + 1.9, -41.95);
+  board.position.z = 0.03;
   const frame = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.45, 0.04), plankMat);
-  frame.position.set(-7.2, F + 1.9, -41.99);
+  frame.position.z = 0.02;
   board.userData.interact = { kind: 'note', id: 'chalkboard' };
-  w.add(frame);
-  w.add(board);
+  const chalk = new THREE.Group();
+  chalk.add(frame, board);
+  mountOnWall(chalk, new THREE.Vector3(-7.2, F + 1.9, -41.2), new THREE.Vector3(0, 0, -1), { inset: 0.002 });
 }
 
 // ---------------------------------------------------------------------------
@@ -467,9 +474,8 @@ function crateAlcoveAndVent(w) {
   const tex = new THREE.CanvasTexture(bp);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.5), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 }));
-  sheet.position.set(-14.4, F + 0.55, -41.94);
   sheet.userData.interact = { kind: 'note', id: 'blueprint' };
-  w.add(sheet);
+  mountOnWall(sheet, new THREE.Vector3(-14.4, F + 0.55, -41.2), new THREE.Vector3(0, 0, -1), { inset: 0.006 });
 
   // The vent: x=-16, z[-41.4,-39.6], y[12.2,13.4], behind an iron grate.
   const grate = new THREE.Group();
@@ -618,6 +624,7 @@ function marenEnclosure(w) {
       }
     },
   });
+  doorFlam.warn = 'Maren: "Get that torch AWAY from my boards!"';
   const spillMesh = new THREE.Mesh(new THREE.CircleGeometry(1.4, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x14110c, roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.85 }));
   spillMesh.scale.set(1, 1, 1.4);
   spillMesh.position.set(-3.4, F + 0.02, -24.5);
@@ -625,6 +632,7 @@ function marenEnclosure(w) {
   spillMesh.userData.interact = { kind: 'inspect', label: 'Inspect oil spill', text: 'Lamp oil, spread thick in front of the boards. Whoever is behind them wants fire to be your last mistake.' };
   w.add(spillMesh);
   const spill = makeFlammable({ pos: new THREE.Vector3(-3.4, F + 0.1, -24.5), radius: 1.5, burnTime: 7, meshes: [spillMesh], size: 1.1 });
+  spill.torchable = false; // oil on the floor: Spark lights it, walking past with a torch doesn't
   oilSpills.push(spill);
   void doorFlam;
 
@@ -731,21 +739,11 @@ function stairwell(w) {
   }
   w.solid(-1, 21.4, zTop - 2.2, 4, 22.2, zTop, MAT.rockDark, { sculpt: false });
   // A guttering wall lamp halfway up (motivated light on the climb).
-  const lampPos = new THREE.Vector3(0.12, 16.2, -49);
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffd090, emissive: 0xff9a40, emissiveIntensity: 1.8 }));
-  lamp.position.copy(lampPos);
-  w.add(lamp);
-  const lampLight = new THREE.PointLight(0xffa050, 2.5, 6, 1.8);
-  lampLight.position.copy(lampPos).add(new THREE.Vector3(0.3, 0, 0));
-  G.scene.add(lampLight);
-  registerLight(lampLight, 0.7);
-  G.updaters.push(() => { lampLight.intensity = 2.5 * flicker(performance.now() / 1000, 9.1, 0.6); });
+  mountOnWall(makeWallLamp(), new THREE.Vector3(0.9, 16.2, -49), new THREE.Vector3(-1, 0, 0), { light: 2.5, range: 6 });
   // The watchman's torn memo, nailed to the wall on the landing below the lamp.
   const memo = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.4), new THREE.MeshStandardMaterial({ color: 0xe0d2b0, roughness: 1, side: THREE.DoubleSide }));
-  memo.position.set(0.04, 15.6, -50.2);
-  memo.rotation.y = Math.PI / 2;
   memo.userData.interact = { kind: 'note', id: 'memo' };
-  w.add(memo);
+  mountOnWall(memo, new THREE.Vector3(0.9, 15.6, -50.2), new THREE.Vector3(-1, 0, 0), { inset: 0.005 });
 }
 
 function workLamp(w, x, z, h = 2.6) {
