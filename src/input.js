@@ -1,0 +1,86 @@
+// Deepseam — keyboard / mouse state and pointer lock.
+
+export class Input {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.keys = new Set();
+    this.pressed = new Set();   // keys pressed since last frame
+    this.mouseDX = 0;
+    this.mouseDY = 0;
+    this.leftClicked = false;
+    this.leftDown = false;
+    this.leftReleased = false;
+    this.rightDown = false;
+    this.rightPressed = false;
+    this.rightReleased = false;
+    this.locked = false;
+    this.onLockChange = null;
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (this.fallback && this.locked && e.code === 'Escape') { this.locked = false; if (this.onLockChange) this.onLockChange(false); }
+      this.keys.add(e.code);
+      this.pressed.add(e.code);
+      if (e.code === 'Tab') e.preventDefault(); // Tab opens the journal, never moves focus
+      if (this.locked && (e.code === 'Space' || e.code.startsWith('Arrow'))) e.preventDefault();
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => this.keys.clear());
+
+    document.addEventListener('mousemove', (e) => {
+      if (!this.locked) return;
+      this.mouseDX += e.movementX;
+      this.mouseDY += e.movementY;
+    });
+    document.addEventListener('mousedown', (e) => {
+      if (this.locked && e.button === 0) { this.leftClicked = true; this.leftDown = true; }
+      if (this.locked && e.button === 2) { this.rightDown = true; this.rightPressed = true; }
+    });
+    document.addEventListener('mouseup', (e) => {
+      if (e.button === 0 && this.leftDown) { this.leftDown = false; this.leftReleased = true; }
+      if (e.button === 2 && this.rightDown) { this.rightDown = false; this.rightReleased = true; }
+    });
+    // Right mouse draws runes (spells.js).
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    document.addEventListener('pointerlockchange', () => {
+      this.locked = document.pointerLockElement === this.canvas;
+      if (!this.locked) { this.keys.clear(); this.rightDown = false; this.leftDown = false; }
+      if (this.onLockChange) this.onLockChange(this.locked);
+    });
+  }
+
+  lock() {
+    // Some embedded pages refuse pointer lock: fall back to plain mouse-look
+    // (movementX/Y still arrive) rather than leaving the player stuck on pause.
+    const fallback = () => {
+      if (this.locked) return;
+      this.fallback = true;
+      this.locked = true;
+      if (this.onLockChange) this.onLockChange(true);
+    };
+    try {
+      const p = this.canvas.requestPointerLock();
+      if (p && p.catch) p.catch(fallback);
+    } catch { fallback(); }
+  }
+
+  unlock() {
+    if (this.fallback && this.locked) { this.locked = false; if (this.onLockChange) this.onLockChange(false); return; }
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  down(code) { return this.keys.has(code); }
+  wasPressed(code) { return this.pressed.has(code); }
+
+  /** Call at the end of every frame. */
+  endFrame() {
+    this.pressed.clear();
+    this.mouseDX = 0;
+    this.mouseDY = 0;
+    this.leftClicked = false;
+    this.leftReleased = false;
+    this.rightPressed = false;
+    this.rightReleased = false;
+  }
+}

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deepseam</title>
+  <meta name="claude:search" content="Deepseam is a first-person underground immersive-sim RPG in the browser. You climb out of a collapsed sulfur mine through three torch-lit tiers, drawing runes with the mouse, fighting cave beetles and slag crawlers with a sword, solving physics puzzles with crates, and talking a guilty watch captain down or slipping past him. Dark stone caverns, firelight, iron-and-brass interface; a dungeon crawler in the spirit of classic first-person RPGs.">
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- ===== HUD =====
+       One primary cluster (bottom-left), one objective chip (top-left) that fades
+       when it hasn't changed. The torch is diegetic (the flame in your hand). -->
+  <div id="hud" class="hidden">
+    <div id="damage"></div>
+    <div id="crosshair"><i></i><i></i><i></i><i></i></div>
+    <div id="prompt" aria-live="polite"></div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="detect"><b>?</b><span><i></i></span></div>
+    <div id="roomcard"><div class="rc-rule"></div><h2 id="rc-title"></h2><p id="rc-sub"></p><div class="rc-rule"></div></div>
+    <canvas id="runes"></canvas>
+    <div id="rune-hint"></div>
+
+    <div class="safe">
+      <div id="objective" class="objective">
+        <span class="objective-label">Objective</span>
+        <span id="objective-text"></span>
+      </div>
+
+      <div id="vitals" class="plate">
+        <div id="pack"></div>
+        <div class="vital-main">
+          <div id="vis" class="medallion lit-vis" title="How visible you are">
+            <svg viewBox="0 0 40 40" aria-hidden="true">
+              <g class="eye-open"><path d="M5 20 Q20 7 35 20 Q20 33 5 20Z" /><circle cx="20" cy="20" r="5.5" /></g>
+              <g class="eye-half"><path d="M5 20 Q20 13 35 20 Q20 31 5 20Z" /><path d="M5 20 Q20 13 35 20" class="lid" /><circle cx="20" cy="22" r="4" /></g>
+              <g class="eye-closed"><path d="M5 18 Q20 30 35 18" class="lid" /><path d="M11 24 l-2 4 M20 26 v4.5 M29 24 l2 4" class="lash" /></g>
+            </svg>
+          </div>
+          <div class="hp-block">
+            <div class="hp-label"><span>Vitality</span><span id="hp-text">55</span></div>
+            <div class="bar" role="meter" aria-label="Health"><div id="hp-ghost"></div><div id="hp-fill"></div></div>
+            <div class="focus-row"><span>Focus</span><div class="fbar" role="meter" aria-label="Focus"><div id="focus-fill"></div></div></div>
+            <div class="status-line"><b id="vis-text">Lit</b><span class="dot">·</span><span id="torch-state">torch lit</span><span class="spacer"></span><kbd>Tab</kbd><span class="muted">journal</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Cutscene layer (letterbox + captions) ===== -->
+  <div id="cinema" class="hidden">
+    <div class="bar top"></div><div class="bar bottom"></div>
+    <div id="caption"></div>
+    <div class="skip"><kbd>Space</kbd> skip</div>
+  </div>
+  <div id="fade"></div>
+
+  <!-- ===== Overlays ===== -->
+  <div id="title" class="overlay">
+    <div class="title-wrap">
+      <div class="title-mark">
+        <span class="rule"></span><span class="sigil">⛏</span><span class="rule"></span>
+      </div>
+      <h1>Deepseam</h1>
+      <p class="sub">The lower cisterns &middot; night shift &middot; day three</p>
+      <p class="intro">
+        Six months of debt-labour in the lower cisterns. Then a roar, a wall of dust, and silence.
+        You were inside the drainage culvert when the tunnels came down.
+      </p>
+      <button id="start-btn" class="btn">Wake up</button>
+      <div class="controls">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</div>
+        <div><kbd>Space</kbd> jump</div>
+        <div><kbd>Shift</kbd> crouch · sneak</div>
+        <div><kbd>F</kbd> torch</div>
+        <div><kbd>E</kbd> grab · talk · read</div>
+        <div><kbd>LMB</kbd> hold to throw</div>
+        <div><kbd>RMB</kbd> hold &amp; draw a rune</div>
+        <div><kbd>F3</kbd> physics debug</div>
+        <div><kbd>Q</kbd> pocket food · <kbd>H</kbd> eat</div>
+        <div><kbd>Tab</kbd> journal · <kbd>Esc</kbd> settings</div>
+      </div>
+      <p class="hint">Headphones recommended.</p>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="plate panel pause-panel">
+      <h2>Paused</h2>
+      <div class="settings">
+        <label><span>Mouse sensitivity</span><input type="range" id="set-sens" min="0.4" max="2.5" step="0.05" /></label>
+        <label><span>Field of view</span><input type="range" id="set-fov" min="60" max="95" step="1" /></label>
+        <label><span>Volume</span><input type="range" id="set-vol" min="0" max="1" step="0.05" /></label>
+        <label><span>Text size</span>
+          <select id="set-text"><option value="0.9">Small</option><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Larger</option></select>
+        </label>
+        <label><span>HUD safe zone</span><input type="range" id="set-safe" min="0" max="10" step="1" /></label>
+        <label class="check"><input type="checkbox" id="set-bob" /><span>View bob</span></label>
+        <label class="check"><input type="checkbox" id="set-motion" /><span>Reduce motion</span></label>
+      </div>
+      <button id="resume-btn" class="btn">Resume</button>
+    </div>
+  </div>
+
+  <div id="journal" class="overlay hidden">
+    <div class="book">
+      <div class="page left">
+        <h2>Journal</h2>
+        <h3>Objective</h3><p id="j-objective" class="objective-ink"></p>
+        <h3>Skills</h3><div id="j-skills"></div>
+        <h3>Pack</h3><div id="j-pack"></div>
+      </div>
+      <div class="page right">
+        <h3>What I know</h3><div id="j-knowledge"></div>
+        <div class="two-col">
+          <div><h3>Notes</h3><div id="j-notes"></div></div>
+          <div><h3>The mine</h3><div id="j-clocks"></div></div>
+        </div>
+      </div>
+      <div class="book-foot"><kbd>Tab</kbd> <kbd>J</kbd> <kbd>Esc</kbd> close · click a note title to re-read it</div>
+    </div>
+  </div>
+
+  <div id="dialogue" class="plate hidden">
+    <div class="dlg-head"><span id="dlg-name"></span><span id="dlg-role"></span></div>
+    <div id="dlg-lines"></div>
+    <ol id="dlg-choices"></ol>
+  </div>
+
+  <div id="note" class="overlay hidden">
+    <div id="note-card">
+      <h3 id="note-title"></h3>
+      <div id="note-body"></div>
+      <div id="note-sig"></div>
+      <div class="note-close"><kbd>E</kbd> put it down</div>
+    </div>
+  </div>
+
+  <div id="message" class="overlay hidden">
+    <div class="plate panel">
+      <h2 id="message-title"></h2>
+      <p id="message-text"></p>
+      <p class="hint" id="message-hint"></p>
+    </div>
+  </div>
+
+  <div id="ending" class="overlay hidden">
+    <div class="ending-wrap">
+      <div class="ending-tag" id="ending-tag"></div>
+      <h1 id="ending-title"></h1>
+      <div id="ending-text"></div>
+      <p class="hint">Refresh the page to play again.</p>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

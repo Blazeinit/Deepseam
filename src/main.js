@@ -1,0 +1,819 @@
+// Deepseam — entry point. Owns the renderer, the single requestAnimationFrame
+// loop, game modes, and the glue between systems. Gameplay rules live in the
+// modules; story rules live in src/data/.
+
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+import { Input } from './input.js';
+import { PhysicsWorld } from './physics.js';
+import { World, PLAYER_SPAWN, FIREPIT_POS, LEDGE_HEIGHT } from './world.js';
+import { Player } from './player.js';
+import { HandTorch } from './torch.js';
+import { PropManager, COOKED_MEAT_HEAL, COOK_TIME } from './props.js';
+import { NPCManager } from './npc.js';
+import { AmbientFX } from './fx.js';
+import { AudioEngine } from './audio/engine.js';
+import { Interaction } from './interaction.js';
+import { HUD, currentObjective } from './hud.js';
+import { DialogueRunner } from './dialogueRunner.js';
+import { Cutscene, OPENING } from './cutscene.js';
+import { PhysicsDebug } from './debug.js';
+import { shaderUniforms, GradeShader, buildCaveReflection } from './shaders.js';
+import { registerLight, getLightLevelAt, visibilityLabel, initLightPool, updateLightPool } from './lighting.js';
+import { settings, loadSettings, bindSettingsUI, applyCssSettings } from './settings.js';
+import { quest, resolveEnding, ITEMS, SKILL_NAMES, XP_RULES } from './data/questState.js';
+import { NOTES } from './data/notes.js';
+import { KNOWLEDGE } from './data/lore.js';
+import { RECIPES } from './data/recipes.js';
+import { G } from './game.js';
+import { RoomManager } from './rooms/rooms.js';
+import { buildTunnelExtras } from './rooms/tunnelExtras.js';
+import { buildFoundry } from './rooms/foundry.js';
+import { buildGuardPost } from './rooms/guardPost.js';
+import { SpellSystem } from './spells/spells.js';
+import { Skitterers } from './enemies/skitterers.js';
+import { EndingSequence } from './ending.js';
+import { Melee } from './combat/melee.js';
+import { inventory } from './inventory.js';
+import { placeLoot } from './rooms/loot.js';
+import { spawnBurrowers } from './ai/burrower.js';
+import { ITEMS as ITEM_DEFS } from './data/items.js';
+import { initProgression, applyDerived, rest as restAndRecover } from './progression.js';
+import { Menu, drawMap } from './ui/menu.js';
+import { Viewmodel } from './viewmodel/viewmodel.js';
+import { ItemInspector } from './ItemInspector.js';
+import { VoiceActing, NPC_VOICE } from './audio/voice.js';
+import { buildModel } from './models.js';
+
+// ---------------------------------------------------------------------------
+// Renderer, scene, post-processing
+const canvas = document.getElementById('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x030202);
+scene.fog = new THREE.FogExp2(0x060403, 0.06);
+
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.03, 80);
+scene.add(camera); // the torch view-model is parented to the camera
+
+// Soft bloom so flames, embers and glowcaps glow; then tone map; then the grade.
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.55, 0.6, 0.82));
+composer.addPass(new OutputPass());
+const grade = new ShaderPass(GradeShader);
+composer.addPass(grade);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------------------------------------------------------------------------
+// Systems
+initLightPool(scene); // fixed set of real lights shared by all minor emitters
+const input = new Input(canvas);
+const physics = new PhysicsWorld();
+const world = new World(scene, physics);
+world.water.material.envMap = buildCaveReflection(renderer);
+world.water.material.envMapIntensity = 1.0;
+const player = new Player(camera);
+const torch = new HandTorch(camera);
+registerLight(torch.light, 2.5);
+const props = new PropManager(scene, physics);
+const npcs = new NPCManager(scene, physics);
+const fx = new AmbientFX(scene, FIREPIT_POS);
+const audio = new AudioEngine();
+const hud = new HUD();
+const dialogue = new DialogueRunner();
+const interaction = new Interaction(camera, [world.group, props.group, npcs.group]);
+const debugView = new PhysicsDebug(scene, physics, player);
+const cutscene = new Cutscene(camera, hud, OPENING);
+
+const DRIP_POINTS = [{ x: 8.55, y: 0.1, z: 7.25 }, { x: -7, y: 0.1, z: 8.1 }, { x: 2.4, y: 0.1, z: 8.4 }, { x: -2.6, y: 0.1, z: 7.0 }, { x: -6, y: 0.2, z: -6 }];
+const PUMP_POS = { x: 9.0, y: 1.0, z: 7.6 };
+
+physics.extraSolids.push(player.box);
+player.spawn(PLAYER_SPAWN);
+
+// ---------------------------------------------------------------------------
+// Shared context for room / spell / enemy modules (see game.js).
+Object.assign(G, { scene, camera, renderer, physics, world, player, torch, props, npcs, hud, audio, input, quest, fx });
+G.toast = (text, kind = '', ms) => hud.toast(text, kind, ms);
+G.mode = () => mode;
+G.setTorch = (lit) => setTorch(lit);
+G.die = (source) => die(source);
+G.openDialogue = (id) => openDialogue(id);
+G.lightLevel = () => lightLevel;
+G.setMode = (m) => setMode(m);
+G.readNote = (id) => openNote(id);
+initProgression();
+applyDerived();
+const melee = new Melee(); // before rooms/enemies: they register hurtboxes with it
+const viewmodel = new Viewmodel(camera); // hands: torch in the left, sword/runes in the right
+G.viewmodel = viewmodel;
+const inspector = new ItemInspector(renderer);
+G.inspector = inspector;
+G.inspectItem = (id, mesh) => inspectItem(id, mesh);
+const voice = new VoiceActing(audio);
+G.voice = voice;
+const menu = new Menu();
+G.menu = menu;
+G.closeMenu = () => closeMenu();
+const rooms = new RoomManager();
+G.rooms = rooms;
+rooms.addShadowLight('flooded_tunnel', world.fireLight);
+rooms.onEnter = (room) => {
+  const hint = {
+    shaft: 'A ladder ahead. Walk into it and hold W to climb, S to descend.',
+    duct: 'Low iron duct. Hold Shift to crawl; climb ladders crouched.',
+    guard_post: null,
+  }[room.id];
+  if (hint && !hintsShown.has(room.id)) { hintsShown.add(room.id); setTimeout(() => hud.toast(hint, '', 5000), 600); }
+};
+const spells = new SpellSystem();
+G.spells = spells;
+buildTunnelExtras();
+buildFoundry();
+buildGuardPost();
+const skitterers = new Skitterers();
+G.enemies = skitterers;
+const ending = new EndingSequence();
+G.ending = ending;
+G.inventory = inventory;
+placeLoot();
+// Friendly NPCs: a swing stops short of them; they object and think less of you.
+for (const [id, x, z, y, h] of [['bram', 4.4, 2.7, 0, 1.3]]) {
+  melee.addTarget({
+    friendly: true, alive: () => true, aware: () => true, name: 'Bram',
+    box: (out) => { out.min.x = x - 0.5; out.max.x = x + 0.5; out.min.y = y; out.max.y = y + h; out.min.z = z - 0.5; out.max.z = z + 0.5; },
+    onHit: () => { hud.toast('Bram: "Oi! Put that thing away before you take my good leg too!"', 'warn', 2600); quest.state.disposition[id] = Math.max(0, quest.state.disposition[id] - 10); },
+  });
+}
+if (G.maren) {
+  melee.addTarget({
+    friendly: true, alive: () => !quest.flag('marenCampBurned'), aware: () => true, name: 'Maren',
+    box: (out) => { const p = G.maren.root.position; out.min.x = p.x - 0.4; out.max.x = p.x + 0.4; out.min.y = p.y; out.max.y = p.y + 1.8; out.min.z = p.z - 0.4; out.max.z = p.z + 0.4; },
+    onHit: () => { hud.toast('Maren: "Touch me with that and you\'ll be drinking vitriol."', 'warn', 2600); quest.state.disposition.maren = Math.max(0, quest.state.disposition.maren - 15); },
+  });
+}
+// Two Slag Burrowers in the Foundry's warm slag (one by the hearth runnel, one by the vats).
+spawnBurrowers([[-12.2, -29.5, 9], [-3.2, -39.2, 9]]);
+// Heal-over-time (bandages): a small list of active effects.
+const regenEffects = [];
+G.healOverTime = (amount, seconds) => regenEffects.push({ rate: amount / seconds, left: seconds });
+
+// --- Session 1 content ----------------------------------------------------------
+// Crates: four around the cavern. Stack two against the ledge and mantle up.
+props.spawnCrate(-2.0, 0, -2.6);
+props.spawnCrate(-5.6, 0, 3.0);
+props.spawnCrate(5.2, 0, -3.2);
+props.spawnCrate(0.6, 0, 5.4);
+// Raw meat: two on the supply stone, one on the ledge as a reward for climbing.
+props.spawnMeat(6.5, 0.5, 4.4);
+props.spawnMeat(7.0, 0.5, 4.8);
+props.spawnMeat(-1.2, LEDGE_HEIGHT, -7.4);
+// Bram sits on a log on the far side of the firepit, facing the flames.
+const BRAM_POS = { x: 4.4, z: 2.7 };
+npcs.spawnBram(BRAM_POS.x, BRAM_POS.z, Math.atan2(FIREPIT_POS.x - BRAM_POS.x, FIREPIT_POS.z - BRAM_POS.z));
+
+let sackMeatLeft = 3; // the supply sacks can be searched for a few more pieces
+
+// ---------------------------------------------------------------------------
+// Settings
+loadSettings();
+bindSettingsUI((s) => {
+  player.sensitivity = s.sensitivity;
+  player.viewBob = s.viewBob;
+  camera.fov = s.fov;
+  camera.updateProjectionMatrix();
+  audio.setVolume(s.volume);
+  applyCssSettings(s);
+});
+
+// ---------------------------------------------------------------------------
+// Game modes:
+//   title -> cutscene -> play <-> (dialogue | note | journal | paused) ; dead ; ending
+// The world simulates in play, dialogue and cutscene. Journal, notes and pause
+// freeze it (the scene stays visible behind a translucent frame).
+let mode = 'title';
+const SIMULATING = new Set(['play', 'dialogue', 'cutscene', 'title']);
+let fireHurtCooldown = 0;
+let hurtSoundCooldown = 0;
+let throwCharge = 0;
+let lightLevel = 0;
+let holdTarget = null, holdT = 0, holdLatch = false;
+const hintsShown = new Set();
+
+function setMode(m) {
+  mode = m;
+  document.body.dataset.mode = m; // CSS hides the HUD cluster under modal surfaces
+  hud.setPaused(m === 'paused');
+}
+
+function startGame() {
+  if (mode !== 'title') return;
+  audio.init();
+  input.lock();
+  hud.hideTitle();
+  torch.setLit(false);
+  torch.root.visible = false;
+  setMode('cutscene');
+  cutscene.start();
+}
+
+cutscene.onFinish = () => {
+  torch.root.visible = true;
+  setTorch(true);
+  audio.torchOn();
+  hud.show();
+  player.updateCamera();
+  setMode(input.locked ? 'play' : 'paused');
+  hud.toast('You strike your torch and crawl out of the culvert.', '', 4500);
+};
+
+document.getElementById('start-btn').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+document.getElementById('resume-btn').addEventListener('click', (e) => { e.stopPropagation(); audio.init(); input.lock(); });
+document.querySelector('#pause .panel').addEventListener('click', (e) => e.stopPropagation());
+document.addEventListener('click', () => {
+  audio.init();
+  if (mode === 'paused') input.lock();
+});
+window.addEventListener('keydown', () => audio.init(), { once: true });
+
+input.onLockChange = (locked) => {
+  if (locked) {
+    if (mode === 'paused') setMode('play');
+    if (mode === 'journal') closeJournal();
+    if (mode === 'menu') closeMenu();
+    return;
+  }
+  // Pointer released. The journal releases it on purpose (so notes are clickable).
+  if (mode === 'journal' || mode === 'inspect' || mode === 'menu' || mode === 'title' || mode === 'cutscene' || mode === 'ending' || mode === 'dead') return;
+  closeDialogue();
+  closeNote();
+  setMode('paused');
+};
+
+// Pause the simulation while the tab is hidden, so nothing explodes on return.
+document.addEventListener('visibilitychange', () => { clock.getDelta(); acc = 0; });
+
+// ---------------------------------------------------------------------------
+// Quest events -> HUD / audio / world reactions
+quest.on((type, p) => {
+  if (type === 'item') {
+    if (p.delta > 0) audio.pickup();
+    const name = (ITEMS[p.id] || { name: p.id }).name;
+    if (p.delta > 0) hud.toast(`Received: ${name}`, 'item');
+    else if (p.id !== 'cooked_meat') hud.toast(`Lost: ${name}`, 'warn');
+    hud.renderPack(quest);
+  } else if (type === 'skillUp') {
+    audio.skillUp();
+    hud.toast(`Your ${SKILL_NAMES[p.name]} skill increased to ${p.level}`, 'skill');
+  } else if (type === 'flag') {
+    logNewKnowledge();
+  } else if (type === 'event') {
+    handleQuestEvent(p.name);
+  }
+});
+
+function logNewKnowledge() {
+  let any = false;
+  for (const k of KNOWLEDGE) if (quest.check(k.when) && quest.logEntry(k.id)) any = true;
+  if (any && mode !== 'title') hud.toast('Journal updated  ·  Tab', 'skill', 2600);
+}
+
+function handleQuestEvent(name) {
+  switch (name) {
+    case 'torchOff':
+      if (torch.lit) audio.torchOff();
+      setTorch(false);
+      break;
+    // Later sessions hook their world reactions here (Garrick flees, turns hostile...).
+    default:
+      console.info(`[deepseam] quest event: ${name}`);
+  }
+}
+
+function setTorch(lit) {
+  torch.setLit(lit);
+  quest.state.torchLit = lit;
+  hud.setTorch(lit);
+}
+
+// ---------------------------------------------------------------------------
+// Dialogue, notes, journal
+function openDialogue(npcId) {
+  const view = dialogue.start(npcId);
+  if (!view) return;
+  hud.showDialogue(view);
+  speakView(view);
+  hud.setPrompt(null);
+  audio.dialogueOpen();
+  npcs.talkingTo = npcId;
+  setMode('dialogue');
+}
+
+function chooseDialogue(i) {
+  audio.choice();
+  const view = dialogue.choose(i);
+  if (view) { hud.showDialogue(view); speakView(view); }
+  else closeDialogue();
+}
+
+/** Voice the NPC's lines of a dialogue view (subtitles are the dialogue window itself). */
+function speakView(view) {
+  const text = view.lines.filter((l) => l.who === 'npc').map((l) => l.text).join(' ');
+  const lip = view.npcId === 'garrick' ? (G.garrick && G.garrick.lip) : npcs.lipFor(view.npcId);
+  if (text) voice.speak(text, NPC_VOICE[view.npcId] || 'warden', 0, 14, lip);
+}
+
+function closeDialogue() {
+  voice.stop();
+  dialogue.end();
+  hud.hideDialogue();
+  npcs.talkingTo = null;
+  if (mode === 'dialogue') setMode('play');
+}
+
+let noteReturnMode = 'play';
+function openNote(id) {
+  const note = NOTES[id];
+  if (!note) return;
+  noteReturnMode = mode === 'journal' ? 'journal' : mode === 'menu' ? 'menu' : 'play';
+  if (mode === 'journal') hud.hideJournal();
+  if (mode === 'menu') menu.hide();
+  hud.showNote(note);
+  hud.setPrompt(null);
+  audio.noteOpen();
+  setMode('note');
+  if (quest.markNoteRead(id)) {
+    quest.apply(note.onRead);
+    if (note.hint) setTimeout(() => hud.toast(note.hint, 'skill', 6000), 300);
+  }
+}
+
+function closeNote() {
+  hud.hideNote();
+  if (mode !== 'note') return;
+  if (noteReturnMode === 'journal') { hud.showJournal(quest); setMode('journal'); }
+  else if (noteReturnMode === 'menu') { menu.show('journal'); setMode('menu'); }
+  else setMode('play');
+}
+
+function openJournal() {
+  hud.showJournal(quest);
+  hud.setPrompt(null);
+  audio.noteOpen();
+  setMode('journal');
+  input.unlock(); // free the cursor so notes can be clicked
+}
+
+function closeJournal() {
+  hud.hideJournal();
+  if (mode === 'journal') setMode('play');
+  if (!input.locked) {
+    input.lock();
+    // Some keys (Esc) don't count as a user gesture, so the lock can be refused:
+    // fall back to the pause screen, where a click resumes.
+    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
+  }
+}
+hud.onNoteClick = (id) => openNote(id);
+
+// --- The windowed menu (Character / Inventory / Map / Runes / Journal) -------------------------
+function openMenu(focus = 'inventory') {
+  if (props.held) props.drop();
+  menu.show(focus);
+  hud.setPrompt(null);
+  setMode('menu');
+  input.unlock(); // free the cursor for the windows
+}
+function closeMenu() {
+  menu.hide();
+  if (mode !== 'menu') return;
+  setMode('play');
+  if (!input.locked) {
+    input.lock();
+    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
+  }
+}
+let menuDirty = false;
+quest.on(() => { if (menu.open && !menuDirty) { menuDirty = true; requestAnimationFrame(() => { menuDirty = false; menu.render(); }); } });
+
+/** Rest on a bedroll: heal, recover, let the clocks run on, and level up if earned. */
+G.rest = () => {
+  const threat = skitterers.enemyNear(10) || (G.guardNear && G.guardNear()) ||
+    (G.burrowers || []).some((b) => b.state !== 'buried' && b.state !== 'dead' && Math.hypot(b.pos.x - player.feet.x, b.pos.z - player.feet.z) < 14);
+  if (threat) { hud.toast('You cannot rest with something hunting you.', 'warn', 2200); return; }
+  hud.setFade(1);
+  setTimeout(() => hud.setFade(0), 900);
+  regenEffects.length = 0;
+  if (restAndRecover()) setTimeout(() => { openMenu('character'); menu.showLevelUp(); }, 950);
+};
+
+// --- Item inspection ([F] on a world item, right-click in the inventory) ---------------------
+let inspectReturn = 'play';
+function inspectItem(id, mesh = null) {
+  const def = ITEM_DEFS[id];
+  if (!def) return;
+  inspectReturn = mode === 'menu' ? 'menu' : 'play';
+  if (inspectReturn === 'menu' && G.menu) G.menu.hide();
+  const clue = def.clue;
+  inspector.open(mesh || buildModel(def.model), {
+    name: def.name, kind: def.kind, description: def.desc,
+    hiddenClue: clue ? clue.text : null, clueFound: clue ? quest.flag(clue.flag) : false,
+  }, () => {
+    quest.setFlag(clue.flag, true);
+    audio.skillUp();
+    hud.toast('You found something. Journal updated.', 'skill', 2600);
+  });
+  hud.setPrompt(null);
+  audio.uiOpen();
+  setMode('inspect');
+  input.unlock();
+}
+inspector.onClose = () => {
+  if (mode !== 'inspect') return;
+  if (inspectReturn === 'menu' && G.menu) { G.menu.show(); setMode('menu'); return; }
+  setMode('play');
+  if (!input.locked) {
+    input.lock();
+    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Interaction
+function promptFor(target) {
+  if (props.held) {
+    const what = props.held.type === 'crate' ? 'crate' : props.held.cooked ? 'cooked meat' : 'raw meat';
+    const sub = throwCharge > 0 ? `Throw power ${'▮'.repeat(Math.ceil(throwCharge * 5))}${'▯'.repeat(5 - Math.ceil(throwCharge * 5))}` : 'Hold left mouse to throw harder';
+    return { text: `[E] Drop ${what}   [LMB] Throw`, sub };
+  }
+  if (!target) return null;
+  switch (target.kind) {
+    case 'prop': {
+      const p = target.prop;
+      if (p.type === 'item') {
+        const d = ITEM_DEFS[p.itemId];
+        const stat = d.weapon ? `${d.weapon.type === 'blade' ? 'Blade' : 'Blunt'} ${d.weapon.dmg[0]}-${d.weapon.dmg[1]} · reach ${d.weapon.reach} m` : d.armor ? `Armor ${d.armor}` : d.use ? d.desc : '';
+        return { text: `[E] Take ${d.name}   [Q] Carry   [F] Examine`, sub: `${stat}${stat ? ' · ' : ''}${d.weight} kg` };
+      }
+      if (p.type === 'crate') return { text: '[E] Grab crate', sub: player.crouched ? 'Crouch-walk into it to push' : '' };
+      if (p.cooked) return { text: '[E] Eat cooked meat   [Q] Pocket it', sub: `Restores ${COOKED_MEAT_HEAL} HP` };
+      if (props.isNearFire(p)) return { text: '[E] Grab raw meat', sub: `Cooking... ${Math.round((p.cook / COOK_TIME) * 100)}%` };
+      return { text: '[E] Grab raw meat', sub: p.cook > 0 ? 'Half-cooked. Put it back by the fire.' : 'Drop it beside the firepit to cook it' };
+    }
+    case 'note': return { text: `[E] Read ${NOTES[target.id].title}` };
+    case 'npc': {
+      const name = { bram: 'Bram', maren: 'Maren', garrick: 'Captain Garrick' }[target.id] || target.id;
+      const sub = target.id === 'bram' && quest.state.torchLit && !quest.flag('bramFed') ? 'He is glaring at your torch.' : '';
+      return { text: `[E] Talk to ${name}`, sub };
+    }
+    case 'sack': return { text: '[E] Search supply sack', sub: sackMeatLeft > 0 ? '' : 'Empty' };
+    case 'inspect': return { text: `[E] ${target.label}` };
+    case 'use': return target.prompt ? target.prompt() : null;
+    default: return null;
+  }
+}
+
+/** Hold time (s) for a usable target; 0 = tap. */
+function holdTimeOf(target) {
+  if (!target || target.kind !== 'use' || !target.hold) return 0;
+  return typeof target.hold === 'function' ? target.hold() : target.hold;
+}
+
+function interact(target) {
+  if (props.held) { props.drop(); return; }
+  if (!target) return;
+  viewmodel.interact();
+  switch (target.kind) {
+    case 'prop': {
+      const p = target.prop;
+      if (p.type === 'meat' && p.cooked) {
+        if (player.hp >= player.maxHp) { hud.toast("You're not hungry. Maybe someone else is.", ''); return; }
+        player.heal(COOKED_MEAT_HEAL);
+        props.remove(p);
+        audio.eat();
+        hud.toast(`You eat the cooked meat. +${COOKED_MEAT_HEAL} HP`, 'item');
+        return;
+      }
+      if (p.type === 'item') { inventory.run(inventory.pickup(p)); hud.renderPack(quest); return; }
+      if (melee.drawn) melee.toggleDrawn();
+      const reason = props.grab(p, player);
+      if (reason) hud.toast(reason, 'warn', 1800);
+      else audio.grab();
+      return;
+    }
+    case 'note': openNote(target.id); return;
+    case 'npc': openDialogue(target.id); return;
+    case 'sack':
+      if (sackMeatLeft > 0) {
+        sackMeatLeft--;
+        props.spawnMeat(6.4 + Math.random() * 0.8, 0.55, 4.3 + Math.random() * 0.6);
+        audio.grab();
+        hud.toast('You find a strip of raw cave meat and set it on the stone.', 'item');
+      } else hud.toast('The sack is empty except for damp grit.', '');
+      return;
+    case 'inspect': hud.toast(target.text, '', 6000); return;
+    case 'use': if (target.use) target.use(); return;
+  }
+}
+
+function pocket(target) {
+  if (props.held || !target || target.kind !== 'prop') return;
+  const p = target.prop;
+  if (p.type === 'item') { if (melee.drawn) melee.toggleDrawn(); const r = props.grab(p, player); if (r) hud.toast(r, 'warn', 1600); else audio.grab(); return; }
+  if (p.type === 'meat' && p.cooked) {
+    props.remove(p);
+    quest.giveItem('cooked_meat');
+  }
+}
+
+function eatPocketed() {
+  if (!quest.hasItem('cooked_meat')) return;
+  if (player.hp >= player.maxHp) { hud.toast("You're not hungry.", ''); return; }
+  quest.takeItem('cooked_meat');
+  player.heal(COOKED_MEAT_HEAL);
+  audio.eat();
+  hud.toast(`You eat the cooked meat. +${COOKED_MEAT_HEAL} HP`, 'item');
+}
+
+// ---------------------------------------------------------------------------
+// Damage, death and respawn
+player.onDamage = (amount, source) => {
+  hud.flashDamage();
+  if (hurtSoundCooldown <= 0) { audio.hurt(); if (amount >= 8) voice.playGrunt('human_hit'); hurtSoundCooldown = 0.6; }
+  if (player.hp <= 0) die(source);
+};
+player.onLand = (speed) => audio.land(speed);
+physics.onImpact = (body, speed) => { audio.impact(body.kind, speed, body.pos); for (const h of G.impactHooks) h(body, speed); };
+props.onCooked = () => {
+  hud.toast(RECIPES.find((r) => r.id === 'cook_meat').message, 'item');
+  audio.cooked();
+};
+
+function die(source) {
+  props.drop();
+  closeDialogue();
+  setMode('dead');
+  const why = {
+    fire: 'The flames took you.', fall: 'The fall knocked the air out of you.', bite: 'The Skitterers swarm over you in the dark.',
+    bolt: "Garrick's bolt finds you. He doesn't come to look.", air: 'The air is too thin. Your torch and your thoughts go blue, then out.',
+  }[source] || 'Your strength gives out.';
+  hud.showMessage('You collapse in the dark', why, 'Press E to try again from the last safe place.');
+}
+
+function respawn() {
+  hud.hideMessage();
+  player.hp = 40;
+  player.spawn(rooms.checkpoint);
+  if (G.onRespawn) G.onRespawn();
+  setMode('play');
+}
+
+// ---------------------------------------------------------------------------
+// Main loop: one requestAnimationFrame, fixed 120 Hz physics with an
+// accumulator, render interpolation between steps.
+const STEP = 1 / 120;
+const clock = new THREE.Clock();
+let acc = 0;
+const _fwd = new THREE.Vector3();
+const _chest = new THREE.Vector3();
+
+function handleInput(dt) {
+  if (input.wasPressed('F3')) hud.toast(debugView.toggle() ? 'Physics debug ON (F3)' : 'Physics debug OFF', '', 1500);
+
+  if (mode === 'play') {
+    // Weapon readied: LMB/RMB belong to the sword. Sheathed: RMB draws runes, LMB throws.
+    const armed = melee.handleInput(dt);
+    if (!armed) spells.handleInput(dt);
+    if (!spells.drawing) player.look(input);
+    const look = interaction.current;
+    if (input.wasPressed('KeyF') && look && look.kind === 'prop' && look.prop.type === 'item' && !props.held) {
+      inspectItem(look.prop.itemId, look.prop.mesh.children[0]);
+    } else if (input.wasPressed('KeyF')) {
+      setTorch(torch.toggle());
+      if (torch.lit) audio.torchOn(); else audio.torchOff();
+    }
+    // E: tap to interact; usable targets with a hold time fill a progress bar instead.
+    const cur = interaction.current;
+    const need = props.held ? 0 : holdTimeOf(cur);
+    if (need > 0) {
+      if (input.down('KeyE') && !holdLatch) {
+        if (!holdTarget || holdTarget.object !== cur.object) { holdTarget = cur; holdT = 0; }
+        holdT += dt;
+        if (Math.random() < dt * 8) audio.pickTick();
+        if (holdT >= need) { holdLatch = true; holdTarget = null; holdT = 0; cur.use(); }
+      } else { holdTarget = null; holdT = 0; }
+    } else if (input.wasPressed('KeyE')) interact(cur);
+    if (!input.down('KeyE')) { holdLatch = false; if (need === 0) { holdTarget = null; holdT = 0; } }
+    if (input.wasPressed('KeyQ')) pocket(interaction.current);
+    if (input.wasPressed('KeyH')) eatPocketed();
+    if (input.wasPressed('Tab') || input.wasPressed('KeyI')) { openMenu('inventory'); return; }
+    if (input.wasPressed('KeyJ')) { openMenu('journal'); return; }
+    for (let n = 1; n <= 4; n++) if (input.wasPressed(`Digit${n}`)) menu.useQuick(n);
+    // Charged throw: hold LMB, release to throw.
+    if (props.held && input.leftDown) throwCharge = Math.min(1, throwCharge + dt / 0.8);
+    if (input.leftReleased && !melee.drawn) {
+      if (props.held) { props.throw(player.forward(_fwd), player.vel, throwCharge); audio.throwWhoosh(); }
+      throwCharge = 0;
+    }
+    if (!props.held) throwCharge = 0;
+  } else if (mode === 'dialogue') {
+    for (let i = 0; i < 6; i++) {
+      if (input.wasPressed(`Digit${i + 1}`) || input.wasPressed(`Numpad${i + 1}`)) { chooseDialogue(i); return; }
+    }
+    if (input.wasPressed('KeyE') && dialogue.view && dialogue.view.choices.length === 1) chooseDialogue(0);
+  } else if (mode === 'note') {
+    if (input.wasPressed('KeyE') || input.wasPressed('Escape')) closeNote();
+  } else if (mode === 'journal') {
+    if (input.wasPressed('Tab') || input.wasPressed('KeyJ') || input.wasPressed('Escape')) closeJournal();
+  } else if (mode === 'menu') {
+    if (input.wasPressed('Tab') || input.wasPressed('KeyI') || input.wasPressed('KeyJ') || input.wasPressed('Escape')) closeMenu();
+  } else if (mode === 'inspect') {
+    if (input.wasPressed('Escape') || input.wasPressed('KeyE') || input.wasPressed('KeyF')) inspector.close();
+  } else if (mode === 'cutscene') {
+    if (input.wasPressed('Space') || input.wasPressed('KeyE') || input.wasPressed('Enter') || input.leftClicked) cutscene.skip();
+  } else if (mode === 'dead') {
+    if (input.wasPressed('KeyE')) respawn();
+  }
+}
+
+function updateHazards(dt) {
+  // Standing in the coals hurts.
+  const dx = Math.abs(player.feet.x - FIREPIT_POS.x), dz = Math.abs(player.feet.z - FIREPIT_POS.z);
+  fireHurtCooldown -= dt;
+  if (dx < 0.62 && dz < 0.62 && player.feet.y < 0.6 && mode === 'play') {
+    player.damage(14 * dt, 'fire');
+    if (fireHurtCooldown <= 0) { hud.toast('The coals sear your boots!', 'warn', 1200); fireHurtCooldown = 1.5; }
+  }
+  if (player.feet.y < -10) player.spawn(rooms.checkpoint);
+  // The air clock: thin air dims your torch, then starts to suffocate you.
+  const air = quest.clock('air');
+  torch.airDim = 1 - Math.max(0, air - 0.6) * 1.4;
+  if (air >= 0.6 && !hintsShown.has('air')) { hintsShown.add('air'); hud.toast('The air tastes thin. Your torch burns low and blue.', 'warn', 5000); }
+  if (air >= 0.85 && mode === 'play') player.damage((air - 0.85) * 6 * dt, 'air');
+}
+
+/** Learn-by-doing Sneak: moving crouched, unlit, while an awake enemy is near. */
+function updateSneakXP(dt) {
+  const enemyNearby = skitterers.enemyNear(8) || (G.guardNear && G.guardNear()) || (G.burrowers || []).some((b) => b.state === 'buried' && Math.hypot(b.pos.x - player.feet.x, b.pos.z - player.feet.z) < 8);
+  if (enemyNearby && player.crouched && player.moveAmount > 0.1 && !torch.lit && lightLevel < 0.12) {
+    quest.addXP('sneak', XP_RULES.sneakPerSecond * dt);
+  }
+}
+
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  handleInput(dt);
+
+  const simulate = SIMULATING.has(mode) && !document.hidden;
+  // Drawing a rune slows the world (not the UI) so you can draw under pressure.
+  // Hit-stop freezes the simulation for a few frames on a solid hit (camera stays live).
+  let simDt = dt * (spells.drawing ? 0.3 : 1);
+  if (G.hitStop > 0) { G.hitStop -= dt; simDt *= 0.05; }
+  if (simulate) {
+    // Carrying a crate or an overloaded pack slows you down.
+    player.speedMul = quest.encumbrance() * (props.held && props.held.type === 'crate' ? 0.8 : 1);
+    props.updateHold(camera);
+    acc += simDt;
+    while (acc >= STEP) {
+      player.step(STEP, input, physics, mode === 'play');
+      physics.step(STEP);
+      acc -= STEP;
+    }
+    if (mode === 'play' || mode === 'dialogue') quest.tick(simDt);
+    updateHazards(simDt);
+    for (const u of G.updaters) u(simDt);
+    skitterers.update(simDt);
+    melee.update(simDt);
+    for (let i = regenEffects.length - 1; i >= 0; i--) {
+      const e = regenEffects[i]; const k = Math.min(simDt, e.left);
+      player.heal(e.rate * k); e.left -= k; if (e.left <= 0) regenEffects.splice(i, 1);
+    }
+    spells.update(simDt);
+  }
+  rooms.update(dt, player.feet);
+  hud.setFocus(quest.state.focus);
+  const alpha = simulate ? acc / STEP : 1;
+  physics.interpolate(alpha);
+  if (mode === 'cutscene') cutscene.update(dt);
+  else if (mode === 'ending') ending.update(dt);
+  else player.updateCamera(dt, alpha);
+
+  // World clocks: the flood rises whether or not you're ready.
+  const flood = world.setFlood(quest.clock('flood'));
+  shaderUniforms.uFloodLevel.value = flood.y;
+  shaderUniforms.uFloodEdgeZ.value = flood.edge;
+
+  world.update(simDt);
+  props.update(simulate ? simDt : 0);
+  npcs.update(dt, player.feet);
+  fx.update(dt);
+  torch.update(dt, player.moveAmount * (settings.viewBob ? 1 : 0.25), player.crouched);
+  viewmodel.update(dt);
+  debugView.update();
+
+  // How visible are you? (drives stealth now and guard perception later)
+  _chest.set(player.feet.x, player.feet.y + 1.0, player.feet.z);
+  lightLevel = getLightLevelAt(_chest);
+  quest.state.torchLit = torch.lit;
+  quest.state.hp = player.hp;
+  updateSneakXP(dt);
+
+  // Footsteps every ~1.9 m (shorter, softer strides while sneaking; splashy in the flood).
+  hurtSoundCooldown -= dt;
+  if (player.stepDistance >= (player.crouched ? 1.1 : 1.9)) {
+    player.stepDistance = 0;
+    audio.footstep({ wet: player.zones.has('flood'), soft: player.crouched });
+  }
+  audio.update(dt, {
+    camera, firePos: FIREPIT_POS, pumpPos: PUMP_POS, drips: DRIP_POINTS,
+    pumpSurge: Math.max(0, Math.sin(world.time * 1.3)) ** 3,
+    torchLit: torch.lit && mode !== 'cutscene',
+    cookingCount: props.props.filter((p) => p.type === 'meat' && !p.cooked && !p.body.held && props.isNearFire(p)).length,
+  });
+
+  if (mode === 'play') {
+    const target = interaction.update(props.held ? props.held.mesh : null);
+    const pr = spells.drawing ? null : promptFor(target);
+    const need = holdTimeOf(target);
+    hud.setPrompt(pr ? pr.text : null, pr ? pr.sub : '', need > 0 && holdTarget ? Math.min(1, holdT / need) : -1);
+  } else hud.setPrompt(null);
+  hud.setHP(player.hp, player.maxHp);
+  hud.setTorch(torch.lit);
+  hud.setObjective(currentObjective(quest));
+  hud.setVisibility(visibilityLabel(lightLevel));
+  hud.tick(dt);
+
+  updateLightPool(camera.position);
+  shaderUniforms.uTime.value += dt;
+  grade.uniforms.uFrame.value = (grade.uniforms.uFrame.value + 1) % 65536;
+  composer.render(dt);
+  inspector.render(dt);
+  input.endFrame();
+  requestAnimationFrame(frame);
+}
+
+logNewKnowledge(); // starting knowledge (who you are)
+hud.renderPack(quest);
+requestAnimationFrame(frame);
+
+// ---------------------------------------------------------------------------
+// Dev helpers (only in `npm run dev`): poke at quest state from the console.
+//   deepseam.quest.giveItem('cooked_meat')     deepseam.quest.addXP('magic', 10)
+//   deepseam.ending('vent')                    deepseam.validate()
+if (import.meta.env.DEV) {
+  import('./data/validate.js').then(({ validateContent }) => {
+    const errors = validateContent();
+    if (errors.length) console.error('[deepseam] content errors:\n' + errors.join('\n'));
+    window.deepseam.validate = validateContent;
+  });
+  window.deepseam = {
+    quest, player, props, physics, scene, camera, world, audio,
+    talk: openDialogue,
+    read: openNote,
+    journal: () => openMenu('journal'),
+    menu: openMenu,
+    lightLevel: () => lightLevel,
+    mode: () => mode,
+    target: () => interaction.current,
+    ending(method = 'vent') {
+      quest.setFlag('escapeMethod', method);
+      quest.setFlag('escaped', true);
+      setMode('ending');
+      input.unlock();
+      hud.showEnding(resolveEnding());
+    },
+    // Test helper: start playing without pointer lock or the cutscene.
+    play() {
+      hud.hideTitle(); hud.show();
+      if (mode === 'cutscene') cutscene.skip();
+      setMode('play');
+    },
+    cutscene() { mode = 'title'; startGame(); },
+    alwaysCast(on = true) { G.alwaysCast = on; },
+    G,
+    tp(x, y, z, yaw = player.yaw, pitch = 0) { const p = player; p.feet.x = p.prevFeet.x = x; p.feet.y = p.prevFeet.y = y; p.feet.z = p.prevFeet.z = z; p.vel.x = p.vel.y = p.vel.z = 0; p.yaw = yaw; p.pitch = pitch; },
+    look(tx, ty, tz) { const p = player; const dx = tx - p.feet.x, dz = tz - p.feet.z, dy = ty - (p.feet.y + p.eyeHeight); p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(dy, Math.hypot(dx, dz)); },
+    async cast(shape) { const { sampleShape } = await import('./spells/recognizer.js'); return spells.release(sampleShape(shape, window.innerWidth / 2, window.innerHeight / 2)); },
+    room: () => rooms.current && rooms.current.id,
+    inspect: (id) => inspectItem(id),
+  };
+}

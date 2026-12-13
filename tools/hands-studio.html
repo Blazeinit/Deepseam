@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Deepseam — hands studio</title>
+<style>body{margin:0;background:#222;color:#ddd;font:14px sans-serif}canvas{display:block}#ui{position:fixed;top:8px;left:8px}</style></head>
+<body><div id="ui"></div>
+<script type="module">
+// Dev-only: renders the articulated hand from four angles with a rod in its grip socket.
+// Open http://localhost:5173/tools/hands-studio.html?pose=grip&side=right
+import * as THREE from 'three';
+import { Hand, POSES } from '/src/viewmodel/hands.js';
+const q = new URLSearchParams(location.search);
+const pose = q.get('pose') || 'grip', side = q.get('side') || 'right';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(1200, 800); renderer.setScissorTest(true);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x30343a);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 1.6));
+const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(1, 2, 3); scene.add(d);
+const hand = new Hand(side);
+hand.apply(POSES[pose], true);
+scene.add(hand.root);
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.24, 16), new THREE.MeshStandardMaterial({ color: 0x3366ff, transparent: true, opacity: 0.75 }));
+hand.gripSocket.add(rod);
+hand.gripSocket.add(new THREE.AxesHelper(0.06));
+scene.add(new THREE.AxesHelper(0.04));
+const views = [[0, 0.05, 0.35, 'front (back of hand)'], [0.35, 0.05, 0, 'side +X'], [-0.35, 0.05, 0, 'side -X'], [0.2, 0.3, -0.25, 'palm/top']];
+views.forEach(([x, y, z], i) => {
+  const cam = new THREE.PerspectiveCamera(35, 600 / 400, 0.01, 10);
+  cam.position.set(x, y + 0.04, z); cam.lookAt(0, 0.05, 0);
+  const vx = (i % 2) * 600, vy = (1 - Math.floor(i / 2)) * 400;
+  renderer.setViewport(vx, vy, 600, 400); renderer.setScissor(vx, vy, 600, 400);
+  renderer.render(scene, cam);
+});
+document.getElementById('ui').textContent = `${side} ${pose}: ` + views.map((v) => v[3]).join(' | ');
+window.ready = true;
+</script></body></html>
