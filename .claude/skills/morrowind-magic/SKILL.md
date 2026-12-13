@@ -19,6 +19,3 @@ description: Morrowind-style spellcasting success formulas, Magicka pools, spell
 ## 3. Enchanted Weapons & Cast-on-Use Items
 - **Charge Pool**: Enchanted swords/rings hold `currentCharge / maxCharge` that slowly recharges over time (or instantly via filled Soul Gems).
 - **Trigger Modes**: `Cast When Strikes` (applies fire/paralyze on sword hit), `Cast When Used` (equips like a spell), and `Constant Effect` (for high-tier soul gems).
-
-This is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.
-</system-reminder>

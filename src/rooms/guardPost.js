@@ -41,22 +41,22 @@ function shell(w) {
   w.solid(-7, GP - 1, -81.5, 13, GP, -57, MAT.floor, { sculpt: S.GROUND, seed: 100 });
   w.solid(-7, 24, -75, 13, 25, -57, MAT.rockDark, { sculpt: S.CEIL, seed: 101 });
   // West wall: duct mouth at z[-74,-72.5], y[22,23.2].
-  w.solid(-7, GP, -75, -6, 22, -57, MAT.rock, { seed: 102 });
-  w.solid(-7, 22, -72.5, -6, 24, -57, MAT.rock, { seed: 103 });
-  w.solid(-7, 23.2, -75, -6, 24, -72.5, MAT.rock, { seed: 104 });
+  w.solid(-7, GP, -75, -6, 22, -57, MAT.brick, { sculpt: false });
+  w.solid(-7, 22, -72.5, -6, 24, -57, MAT.brick, { sculpt: false });
+  w.solid(-7, 23.2, -75, -6, 24, -72.5, MAT.brick, { sculpt: false });
   // East wall.
-  w.solid(12, GP, -75, 13, 24, -57, MAT.rock, { seed: 105 });
+  w.solid(12, GP, -75, 13, 24, -57, MAT.brick, { sculpt: false });
   // South wall: stair opening x[0,3], y[18,21.2].
-  w.solid(-6, GP, -58, 0, 24, -57, MAT.rock, { seed: 106 });
-  w.solid(3, GP, -58, 12, 24, -57, MAT.rock, { seed: 107 });
-  w.solid(0, 21.2, -58, 3, 24, -57, MAT.rock, { seed: 108 });
+  w.solid(-6, GP, -58, 0, 24, -57, MAT.brick, { sculpt: false });
+  w.solid(3, GP, -58, 12, 24, -57, MAT.brick, { sculpt: false });
+  w.solid(0, 21.2, -58, 3, 24, -57, MAT.brick, { sculpt: false });
   // North wall: gate x[2,6] y[18,21], lintel, vent x[3,5] y[21.2,22.4].
-  w.solid(-6, GP, -75, 2, 24, -74, MAT.rock, { seed: 109 });
-  w.solid(6, GP, -75, 12, 24, -74, MAT.rock, { seed: 110 });
+  w.solid(-6, GP, -75, 2, 24, -74, MAT.brick, { sculpt: false });
+  w.solid(6, GP, -75, 12, 24, -74, MAT.brick, { sculpt: false });
   w.solid(2, 21, -75, 6, 21.2, -74, MAT.iron, { sculpt: false });        // lintel
-  w.solid(2, 21.2, -75, 3, 22.4, -74, MAT.rock, { sculpt: false });
-  w.solid(5, 21.2, -75, 6, 22.4, -74, MAT.rock, { sculpt: false });
-  w.solid(2, 22.4, -75, 6, 24, -74, MAT.rock, { seed: 111 });
+  w.solid(2, 21.2, -75, 3, 22.4, -74, MAT.brick, { sculpt: false });
+  w.solid(5, 21.2, -75, 6, 22.4, -74, MAT.brick, { sculpt: false });
+  w.solid(2, 22.4, -75, 6, 24, -74, MAT.brick, { sculpt: false });
   // The broken vent: a bent grille hanging off one corner.
   const grille = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 0.04), new THREE.MeshStandardMaterial({ color: 0x3a3a3a, metalness: 0.7, roughness: 0.5, wireframe: true }));
   grille.position.set(3.4, 21.5, -73.9);
@@ -231,6 +231,7 @@ function furniture(w) {
   const cot = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.4, 2.0), new THREE.MeshStandardMaterial({ color: 0x3a3a44, roughness: 1 }));
   cot.position.set(11.2, GP + 0.2, -71.5);
   w.add(cot);
+  usable(cot, { id: 'watch_cot', prompt: () => ({ text: '[E] Rest on the watch cot', sub: 'Ten minutes pass.' }), use: () => G.rest() });
   G.physics.addStatic(makeBox(10.75, GP, -72.5, 11.65, GP + 0.4, -70.5));
   for (const [x, z] of [[9.4, -66.2], [10.5, -67.4], [8.6, -68.8]]) G.props.spawnCrate(x, GP, z);
   // Weapons rack (empty pegs: the watch took their crossbows up top).

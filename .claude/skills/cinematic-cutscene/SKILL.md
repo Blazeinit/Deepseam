@@ -260,6 +260,3 @@ No Summer MCP tools in this session? Run each one as a command; when `summer --v
 | `jobs.wait`, `summer_jobs_wait` | `summer jobs wait` |
 | `summer_search` | `summer ops search "<what you want>"` |
 <!-- /shell-commands -->
-
-This is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.
-</system-reminder>

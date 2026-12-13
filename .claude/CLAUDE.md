@@ -1,0 +1,58 @@
+# Deepseam RPG — Master Architecture & Skill Index
+
+First-person underground RPG. Vanilla ES modules + Three.js + Vite. No React. Every mesh,
+texture and sound is procedural unless the user supplies a local `.glb` / `.mp3`.
+
+## Non-negotiable code rules
+1. **Zero per-frame GC pressure.** Never `new THREE.Vector3/Quaternion/Matrix4/Raycaster` inside
+   `update()` / `render()`. Borrow from `src/utils/scratch.js` or module-level scratch objects.
+2. **Coordinates:** 1 unit = 1 m, +Y up, −Z forward. Weapon roots sit at the grip `(0,0,0)`, blade +Y.
+3. **No external binary assets** (see above).
+4. **Decoupled simulation:** HP, stamina, AI state and inventory live in plain JS objects/classes,
+   never in `mesh.userData` (userData may carry interaction/render metadata only).
+5. **Clean console:** no unhandled rejections from `requestPointerLock()` or `AudioContext.resume()`.
+6. **One AudioContext** (`src/audio/engine.js`); new sounds route through its buses.
+7. **Lights:** minor emitters go through the light pool (`registerLight` in `src/lighting.js`);
+   adding raw lights at runtime recompiles every shader.
+8. **Verify:** `npm run build` and `npm run validate` must pass before finishing.
+9. **Publish:** after each round of changes, rebuild `dist/` and republish the playable artifact
+   (slug `149961d7-1a85-45cf-92d0-f6be7890f430`).
+
+## Modes (src/main.js)
+`title -> cutscene -> waking -> register -> play` and from play: `menu`, `inspect`, `dialogue`,
+`note`, `paused`, `dead`, `ending`. Simulation runs in play/dialogue/cutscene/title/waking/register;
+menu, inspect, note and paused freeze it. The pointer is released for menu/inspect/register.
+
+## Module map (src/)
+| Concern | Module(s) |
+|---|---|
+| Entry, loop, modes, glue | `main.js`, `game.js` (shared context `G` + registries) |
+| Physics + controller | `physics.js`, `player.js`, `interaction.js`, `input.js` |
+| World + rooms | `world.js`, `dressing.js`, `rock.js`, `rooms/` (rooms, tunnelExtras, foundry, guardPost, loot) |
+| Materials | `ProceduralTextures.js` (`textureLibrary()`: brick, timber, hammered iron), `textures.js`, `shaders.js` |
+| Lighting / FX | `lighting.js` (pool), `fx.js`, `fire.js` (flammables, spread), `torch.js` |
+| Viewmodel hands | `viewmodel/hands.js` (articulated, grip socket), `viewmodel/viewmodel.js` (poses, sway, depth clear) |
+| Combat | `combat/melee.js` (swings, parry, power, bash, burns), `combat/hitfx.js`, `ui/healthBars.js` |
+| Enemies / AI | `enemies/skitterers.js`, `enemies/garrick.js`, `ai/burrower.js`, `ai/tokens.js`, `ai/steering.js` |
+| Magic | `spells/recognizer.js`, `spells/spells.js` (cast chance via `progression.js`) |
+| Progression | `progression.js` (attributes, level-up at bedrolls) |
+| Items | `data/items.js`, `inventory.js`, `props.js`, `models.js`, `swords.js`, `icons.js`, `ItemInspector.js` |
+| UI | `hud.js`, `ui/menu.js` (windowed Character/Inventory/Map/Runes/Journal), `style.css`, `settings.js` |
+| Story | `data/` (questState, dialogue, notes, lore, topics, recipes, campaign.json, validate.js), `dialogueRunner.js` |
+| Presentation | `cutscene.js`, `awaken.js` (wake-up + tally card), `ending.js`, `audio/score.js` |
+| Voice | `audio/voice.js` (speech synthesis profiles, grunts), `lipSync.js` (jaw on word boundaries) |
+| Persistence | `save.js` (snapshot + per-room restorers; F5/F9) — being wired |
+
+## Skills (.claude/skills/)
+Project-specific: `fp-hands-viewmodel`, `procedural-3d-models`, `hybrid-action-rpg-combat`,
+`arx-gesture-spellcasting`, `arx-tactile-crafting`, `arx-destructible-environment`,
+`morrowind-enchanting-soultrap`, `morrowind-factions-barter`, `npc-schedules-ai`,
+`status-effects-alchemy`, `save-load-persistence`, `corpse-looting-hitboxes`,
+`dungeon-scene-builder`, `rpg-story-quest-writer`, `rpg-campaign-builder`, `3d-item-inspection`,
+`rpg-voice-audio`, `aaa-menu-presentation`, `rpg-menu-builder`, plus the earlier sets
+(sword-combat, enemy-ai-combat, 3d-audio, 3d-game-ui, morrowind-*, cinematic-cutscene, ...) and
+the Three.js reference packs (`threejs-*`).
+
+## Content rules
+Original names and art. Reference games (Morrowind, Arx Fatalis, Skyrim) are mood and mechanics
+only — never their names, characters, lines, art or UI copied.

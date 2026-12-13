@@ -153,7 +153,7 @@ export class Menu {
     }).join('');
     const d = derived();
     this.wins.character.body.innerHTML = `
-      <div class="who"><b>Night-shift apprentice</b><span>Debt-labourer · former apothecary's apprentice</span></div>
+      <div class="who"><b>${esc(s.playerName || 'Night-shift labourer')}</b><span>Debt-labourer Nº 0417 · ${esc(s.background ? `${s.background.tradeName} · born under ${s.background.omenName}` : "former apothecary's apprentice")}</span></div>
       ${bar('Health', p.hp, p.maxHp, 'hp')}${bar('Focus', q.state.focus, 100, 'focus')}${bar('Stamina', p.stamina, p.maxStamina, 'stam')}
       <div class="split">
         <div class="col"><h4>Level ${s.level}</h4>${attrs}<p class="fine">Carry ${d.carry} kg · melee ×${d.meleeMul.toFixed(2)}</p></div>
@@ -195,7 +195,7 @@ export class Menu {
         <div class="grid">${tiles}</div>
       </div>`;
     const body = this.wins.inventory.body;
-    body.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { this.tab = b.dataset.tab; G.audio.uiClick(); this._inventory(); }));
+    body.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { this.tab = b.dataset.tab; G.audio.uiTab(); this._inventory(); }));
     body.querySelectorAll('.tile[data-id]').forEach((t) => {
       const id = t.dataset.id;
       t.addEventListener('pointerenter', (e) => { this.hover = id; this._showTip(id, e); });
@@ -225,6 +225,7 @@ export class Menu {
       if (inventory.isEquipped(id)) inventory.unequip(def.slot); else inventory.run(inventory.equip(id));
     } else if (def.use) inventory.run(inventory.consume(id));
     else if (def.note) { this.hide(); G.readNote(def.note, true); return; }
+    else if (def.kind === 'readable' || def.clue) { G.inspectItem(id); return; }
     else G.toast(def.desc, '', 2500);
     this.render();
   }
@@ -312,7 +313,7 @@ export class Menu {
     }).join('');
     this.wins.journal.body.innerHTML = `<p class="objective-ink">${esc(currentObjective(q))}</p>${tabs}<div class="jscroll">${body || '<p class="empty">Nothing yet.</p>'}</div><div class="two-col"><div><h4>Notes</h4>${notes}</div><div><h4>The mine</h4>${clocks}</div></div>`;
     const b = this.wins.journal.body;
-    b.querySelectorAll('[data-j]').forEach((t) => t.addEventListener('click', () => { this.journalTab = t.dataset.j; G.audio.uiClick(); this._journal(); }));
+    b.querySelectorAll('[data-j]').forEach((t) => t.addEventListener('click', () => { this.journalTab = t.dataset.j; G.audio.uiTab(); this._journal(); }));
     b.querySelectorAll('.note-link').forEach((n) => n.addEventListener('click', () => { this.hide(); G.readNote(n.dataset.note, true); }));
   }
 }

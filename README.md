@@ -24,16 +24,27 @@ npm run validate   # checks every flag, item, note, clock and dialogue node the 
 | Space | jump; push into an edge mid-air to mantle (crouch-jump to fit low openings) |
 | Shift | crouch / sneak; crouch-walk into a crate to push it; crawl through ducts |
 | W / S on a ladder | climb / descend |
-| F | hand torch |
-| E | grab / drop · talk · read · use; **hold E** for locks, valves, spikes, vitriol |
-| Left mouse | hold to charge, release to throw what you hold |
-| **Right mouse** | hold and draw a rune: ▲ Spark · ─ Shove (draw up = push, down = pull) · ◯ Unbind |
-| Q / H | pocket cooked meat / eat from your pack |
-| Tab or J | journal: objective, skills, pack, what you know, notes, the mine's clocks |
-| 1–6 | dialogue choices |
-| Esc | pause + settings · F3 physics debug |
+| F | hand torch · **on an item: examine it** (turn it over, zoom; some hide a clue) |
+| E | take · talk · read · use; **hold E** for locks, valves, spikes, vitriol; rest on bedrolls |
+| Q | carry an item in hand · Left mouse (hold) to throw it harder |
+| R | draw / sheathe your weapon |
+| Left mouse (weapon drawn) | light swing (combo R→L→thrust; A/D/W choose the cut) · hold ≥ 0.28 s for a power attack |
+| Right mouse (weapon drawn) | guard; raise it just before a hit to **parry** · Left mouse while guarding: **bash** (torch bash sets them alight) |
+| **Right mouse** (sheathed) | hold and draw a rune: ▲ Spark · ─ Shove (draw up = push, down = pull) · ◯ Unbind |
+| 1–4 | quick slots (hover an item in the inventory and press 1–4 to assign) · H eat |
+| Tab / I · J | the windowed menu: Character, Inventory, Map, Runes, Journal · J opens on the Journal |
+| 1–6 (in dialogue) | dialogue choices |
+| Esc | pause + settings · F3 physics debug · `window.DEBUG_HANDS = true` then F4 cycles hand poses |
 
 ## The game
+
+**The opening.** A memory of five blasts in the dark; the culvert three nights on; Bram talking
+to his fire. Then you wake in your own eyes — drips, blurred lids, a hand to your face — and a
+voice calls from down the tunnel. You remember who you were on the Guild's damp **tally card**:
+your name, your trade before the debt (apothecary · lock-smith · brawler) and the lamp you were
+born under (Lantern · Pick · Rat), each shaping your starting skills and attributes. Sign it,
+strike your flint, and the torch catches. Keep the card: turn it over in the inspector.
+
 
 **The Flooded Tunnel.** Bram by the fire won't talk while your torch burns; douse it and he
 explains the Skitterers (they swarm distant light and flee flame up close). Cook cave meat at
@@ -81,8 +92,20 @@ pursues his own agenda.
   lamps are added), per-room shadow refresh, per-room fog/ambient/drone blending.
 - **Audio** (audio.js): procedural beds and one-shots for everything (footsteps, drips, pump,
   runes, fire, beetles, crossbow, locks, gate, winch).
-- **UI**: one HUD cluster (vitality, Focus, visibility eye, pack), objective chip, Garrick's
-  awareness meter, room title cards, parchment journal with sourced knowledge, settings.
+- **UI**: HUD cluster (vitality, Focus, Stamina, visibility eye), round minimap, objective chip,
+  Garrick's awareness meter, room title cards, world-space enemy health bars and damage numbers.
+  **Windowed menu** (ui/menu.js): draggable Character / Inventory (paper doll, quick slots,
+  3D-rendered icons, tooltips with stat comparison) / Map / Runes (cast chance) / Journal.
+- **Progression** (progression.js): attributes, skill-ups toward a level, rest on a bedroll to
+  level up (pick three attributes), cast chance from Magic × Willpower × fatigue.
+- **Combat** (combat/melee.js): four-phase swings swept along the blade, parry window, guard
+  break, power attacks, bashes, torch burns, hit-stop, armour mitigation, sneak attacks.
+- **Viewmodel** (viewmodel/): articulated hands — 15 finger joints each, grip/pinch/cast/claw
+  poses with damping, a grip socket fitted to the fist, depth-cleared so they never clip walls.
+- **Inspection** (ItemInspector.js): studio-lit 360° item viewer with hidden back-side clues.
+- **Voices** (audio/voice.js, lipSync.js): speech synthesis per character with jaw lip sync on
+  word boundaries; procedural grunts. **Score** (audio/score.js): the opening's drone and bells.
+- **Materials** (ProceduralTextures.js): seeded canvas brick, timber and hammered iron.
 - **Story data** (data/): dialogue trees, notes, quest flags/skills/clocks/endings, world bible
   (lore.js: factions, timeline, NPC agendas/voices/knowledge, objectives), recipes, validator.
 
@@ -117,4 +140,5 @@ Guard Post `tp(1.5, 18, -59.5)` · lift `tp(5, 18, -77)`.
 - Original names and content throughout; reference images were mood only.
 - Deliberately not adopted: a single flat gameplay plane (the design is about climbing),
   topic-keyword dialogue (the trees were specified), fatigue (out of scope).
+- Campaign world graph: `src/data/campaign.json` (acts, cells, quests with their paths, endings).
 - Known limits: no save/load yet; keyboard + mouse only; pointer lock is required to draw runes.

@@ -23,3 +23,7 @@ description: Implement a 50/50 hybrid combat system blending Skyrim's real-time 
 * **Locational Hitboxes:** Headshots deal `1.75x` damage and stagger unhelmeted foes; hitting shields without a Power Attack or Bash deflects with sparks; hitting legs slows fast creatures.
 * **Elemental Combos:** Dousing enemies or floors in oil/water amplifies Fire (`2.0x` burn) or Frost/Shock damage.
 * **Visceral Juice:** Trigger `55ms` **hit-stop** frames, camera micro-shake, directional blood/spark particles, and `3.0x–6.0x` **Sneak Attack** criticals when striking from darkness.
+
+## Revision (latest)
+* `FinalDamage = BaseWeaponDmg * (0.65 + WeaponSkill * 0.008) * (0.55 + 0.45 * StaminaRatio) * ZoneMultiplier`
+* `Right-Click` = guard/block, **Timed Parry within 0.18 s**, Shield/Torch Bash = `Right-Click + Left-Click`.

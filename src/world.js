@@ -12,6 +12,7 @@ import { sculptedBoxGeometry, boulderGeometry } from './rock.js';
 import { rng } from './noise.js';
 import { buildDressing } from './dressing.js';
 import { makeWaterMaterial, addWetness } from './shaders.js';
+import { textureLibrary } from './ProceduralTextures.js';
 
 // ---------------------------------------------------------------------------
 // Layout constants (metres). Interior of the cavern spans x[-10,10], z[-9,9].
@@ -32,9 +33,11 @@ export const MAT = {
   ledge: new THREE.MeshStandardMaterial({ map: STONE.map, bumpMap: STONE.bump, bumpScale: 3, color: 0xd9ccb8, roughness: 0.9 }),
   boulder: new THREE.MeshStandardMaterial({ map: STONE.map, bumpMap: STONE.bump, bumpScale: 2, color: 0xbab0a4, roughness: 0.93 }),
   boulderDark: new THREE.MeshStandardMaterial({ map: STONE_DARK.map, bumpMap: STONE_DARK.bump, bumpScale: 2, roughness: 0.95 }),
-  timber: new THREE.MeshStandardMaterial({ map: WOOD, color: 0x9a8270, roughness: 0.85 }),
-  iron: new THREE.MeshStandardMaterial({ color: 0x45464a, roughness: 0.5, metalness: 0.75 }),
-  rust: new THREE.MeshStandardMaterial({ color: 0x5e3a24, roughness: 0.8, metalness: 0.45 }),
+  timber: textureLibrary().timber,
+  iron: textureLibrary().iron,
+  rust: textureLibrary().rustIron,
+  brick: textureLibrary().brick,
+  brickWarm: textureLibrary().brickWarm,
   water: makeWaterMaterial(),
   void: new THREE.MeshBasicMaterial({ color: 0x020202 }),
   slate: new THREE.MeshStandardMaterial({ color: 0x2c3136, roughness: 0.7, flatShading: true }),

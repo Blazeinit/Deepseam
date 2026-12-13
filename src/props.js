@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Body } from './physics.js';
 import { recipeFor } from './data/recipes.js';
+import { textureLibrary } from './ProceduralTextures.js';
 import { buildModel } from './models.js';
 import { ITEMS } from './data/items.js';
 import { addHitbox } from './interactables.js';
@@ -40,8 +41,8 @@ function buildCrateGeometry() {
 }
 
 const CRATE_GEO = buildCrateGeometry();
-const CRATE_MAT = new THREE.MeshStandardMaterial({ map: woodTexture(9, [150, 116, 76]), roughness: 0.85 });
-const CRATE_FRAME_MAT = new THREE.MeshStandardMaterial({ color: 0x5b3f22, roughness: 0.9 });
+const CRATE_MAT = textureLibrary().timber;
+const CRATE_FRAME_MAT = textureLibrary().iron; // iron-strapped edges
 const MEAT_GEO = new THREE.SphereGeometry(1, 10, 8);
 const BONE_GEO = new THREE.CylinderGeometry(0.018, 0.018, 0.2, 6).rotateZ(Math.PI / 2);
 const BONE_END_GEO = new THREE.SphereGeometry(0.03, 6, 5);

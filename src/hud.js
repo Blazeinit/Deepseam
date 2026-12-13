@@ -65,6 +65,16 @@ export class HUD {
     this.el.vitals.classList.toggle('low-focus', pct < 25);
   }
 
+  setStamina(v, max) {
+    const pct = Math.round((v / max) * 100);
+    if (pct === this._stam) return;
+    if (this._stam !== undefined && pct < this._stam - 3) this._vitalsQuiet = 0;
+    this._stam = pct;
+    this.el.stamFill = this.el.stamFill || $('stam-fill');
+    this.el.stamFill.style.width = `${pct}%`;
+    this.el.vitals.classList.toggle('low-stam', pct < 20);
+  }
+
   /** Big carved title card for a room's first visit. */
   roomCard(title, sub = '') {
     const card = $('roomcard');
@@ -263,6 +273,13 @@ export class HUD {
     const c = this.el.caption;
     if (text) c.textContent = text;
     c.classList.toggle('show', !!text);
+  }
+  /** Subtitle with the speaker's name (rpg-voice-audio: subtitles always on). */
+  setSubtitle(name, text = '') {
+    const c = this.el.caption;
+    if (!name) { c.classList.remove('show'); return; }
+    c.innerHTML = `<b class="speaker">${esc(name)}</b> ${esc(text)}`;
+    c.classList.add('show');
   }
   setFade(alpha, white = false) {
     this.el.fade.style.opacity = String(alpha);

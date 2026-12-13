@@ -9,6 +9,7 @@
 // loot and the equipped view-model share GPU buffers. ~400-700 triangles each.
 
 import * as THREE from 'three';
+import { textureLibrary } from './ProceduralTextures.js';
 
 export const SWORD_TYPES = {
   // Pitted night-shift shortsword: 0.70 m overall.
@@ -19,11 +20,11 @@ export const SWORD_TYPES = {
 
 const MATS = {
   bright: () => new THREE.MeshStandardMaterial({ color: 0xc9cdd3, metalness: 0.92, roughness: 0.26 }),
-  rusted: () => new THREE.MeshStandardMaterial({ color: 0x8a6a52, metalness: 0.7, roughness: 0.6 }),
+  rusted: () => { const m = textureLibrary().rustIron.clone(); m.color.setHex(0xc8a088); return m; }, // pitted
   edge: () => new THREE.MeshStandardMaterial({ color: 0xe6e9ee, metalness: 0.95, roughness: 0.15 }),
   fuller: () => new THREE.MeshStandardMaterial({ color: 0x5a5e66, metalness: 0.9, roughness: 0.35 }),
-  brass: () => new THREE.MeshStandardMaterial({ color: 0xb8904a, metalness: 0.85, roughness: 0.38 }),
-  iron: () => new THREE.MeshStandardMaterial({ color: 0x3e3f44, metalness: 0.85, roughness: 0.45 }),
+  brass: () => textureLibrary().brassHammered,
+  iron: () => textureLibrary().iron,
   leather: () => new THREE.MeshStandardMaterial({ color: 0x3e2818, metalness: 0, roughness: 0.82 }),
   wire: () => new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.8, roughness: 0.4 }),
 };
@@ -62,6 +63,10 @@ function bladeGeometry(p) {
   for (let i = 1; i < 5; i++) pos.push(...base[0], ...base[i + 1], ...base[i]);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  // Planar UVs (x across, y along) so hammered/pitted maps sit on the steel.
+  const uv = [];
+  for (let i = 0; i < pos.length; i += 3) uv.push(pos[i] / (W * 6) + 0.5, pos[i + 1] / (L * 0.5));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals(); // non-indexed: faceted, crisp bevels
   return g;
 }

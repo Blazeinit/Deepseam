@@ -29,6 +29,8 @@ const LEFT = {
   lit: [-0.22, -0.21, -0.52, 0.18, -0.12, 0.16],
   low: [-0.25, -0.36, -0.48, 0.5, -0.2, 0.3],
 };
+const LEFT_JAB_BACK = [-0.24, -0.27, -0.45, 0.3, -0.2, 0.25];
+const LEFT_JAB = [-0.1, -0.18, -0.78, -0.25, 0.05, 0.1];
 const RIGHT = {
   hidden: [0.34, -0.78, -0.42, 0.9, 0.1, -0.2],
   cast: [0.17, -0.2, -0.46, 1.45, 0.25, -0.35],
@@ -120,6 +122,8 @@ export class Viewmodel {
     this.swordMounted = false;
     this.debugIndex = 0;
     this.hidden = false;
+    this.scriptLeft = null;   // same, for the left hand
+    this.script = null;       // { anchor: [x,y,z,rx,ry,rz], pose } — scripted right hand (awakening)
   }
 
   setScorched(on) {
@@ -129,13 +133,19 @@ export class Viewmodel {
 
   /** E pressed on something: a quick reach-and-press with the free hand. */
   interact() { if (!this.swordMounted) this.press = 0; }
+  /** Bash: the left hand jabs (torch first when lit). */
+  jab() { this.jabT = 0.32; }
+
   /** A rune was released: curled recoil. */
   castRelease() { this.recoil = 0.32; }
 
   update(dt) {
     const melee = G.combat, spells = G.spells, player = G.player, input = G.input;
     this.t += dt;
-    this.root.visible = G.torch.root.visible && !this.hidden;
+    // Cutscenes hide everything; while the torch is put away (waking, the ending) only a
+    // scripted right hand may show.
+    this.root.visible = !this.hidden && (G.torch.root.visible || !!this.script || !!this.scriptLeft);
+    this.left.root.visible = G.torch.root.visible || !!this.scriptLeft;
     if (!this.root.visible) return;
 
     // ---- right hand: which job? ----------------------------------------------------------
@@ -158,7 +168,8 @@ export class Viewmodel {
 
     let rTarget = RIGHT.hidden, rPose = 'idle';
     if (!this.swordMounted) {
-      if (debug) { rTarget = RIGHT.cast; rPose = DEBUG_POSES[this.debugIndex]; }
+      if (this.script) { rTarget = this.script.anchor; rPose = this.script.pose; }
+      else if (debug) { rTarget = RIGHT.cast; rPose = DEBUG_POSES[this.debugIndex]; }
       else if (spells && spells.drawing) { rTarget = RIGHT.cast; rPose = 'cast'; }
       else if (this.recoil > 0) { rTarget = RIGHT.cast; rPose = 'fist'; }
       else if (G.props.held) { rTarget = RIGHT.carry; rPose = G.props.held.type === 'crate' ? 'claw' : 'pinch'; }
@@ -183,7 +194,10 @@ export class Viewmodel {
     this.right.update(dt, rPose === 'fist' ? 30 : 14);
 
     // ---- left hand: the torch -------------------------------------------------------------
-    dampPose(this.lp, G.torch.lit ? LEFT.lit : LEFT.low, 1 - Math.exp(-8 * dt));
+    let lt = this.scriptLeft ? this.scriptLeft.anchor : G.torch.lit ? LEFT.lit : LEFT.low;
+    if (this.jabT > 0) { this.jabT -= dt; lt = this.jabT > 0.2 ? LEFT_JAB_BACK : LEFT_JAB; }
+    this.left.setPose(this.scriptLeft ? this.scriptLeft.pose : 'grip');
+    dampPose(this.lp, lt, 1 - Math.exp(-(this.jabT > 0 ? 30 : this.scriptLeft ? 10 : 8) * dt));
     setAnchor(this.leftAnchor, this.lp);
     this.left.update(dt);
 

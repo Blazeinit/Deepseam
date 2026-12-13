@@ -44,6 +44,3 @@ Build every sword as a named `THREE.Group` with distinct sub-meshes so parts can
 ## 6. Performance Rules
 - Keep procedural sword triangle counts between **300 and 1,200 triangles**.
 - Cache shared `BufferGeometry` and `Material` instances per weapon archetype so dropped loot and equipped weapons reuse GPU buffers.
-
-This is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.
-</system-reminder>

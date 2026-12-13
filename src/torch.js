@@ -35,8 +35,10 @@ export class HandTorch {
 
     const grain = woodTexture(11, [96, 66, 40]);
     grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
-    grain.repeat.set(0.25, 1.6);
-    const wood = new THREE.MeshStandardMaterial({ map: grain, bumpMap: grain, bumpScale: 0.6, roughness: 0.88 });
+    grain.center.set(0.5, 0.5);
+    grain.rotation = Math.PI / 2; // grain runs along the stick, not around it
+    grain.repeat.set(0.6, 0.35);
+    const wood = new THREE.MeshStandardMaterial({ map: grain, bumpMap: grain, bumpScale: 0.25, roughness: 0.88 });
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.46, 7), wood);
     stick.position.y = -0.08;
     const wrap = new THREE.Mesh(
@@ -45,6 +47,7 @@ export class HandTorch {
     );
     wrap.position.y = 0.16;
     this.wrapMat = wrap.material;
+    this.wrap = wrap;
     // Iron collar and two straps holding the pitch-soaked rag to the stick.
     const iron = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, metalness: 0.8, roughness: 0.38 });
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.021, 0.03, 10), iron);

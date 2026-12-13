@@ -34,6 +34,3 @@ description: Diegetic 3D game HUD, pointer-lock safe menus, stamina/health bars,
 ## 5. Audio & Visual Polish
 - Wire every button hover, tab switch, item equip, and inventory open/close event to soft procedural `uiBus` clicks (`3d-audio` skill).
 - Keep transitions snappy (`100ms–150ms` ease-out); never block player input behind slow menu animations.
-
-This is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.
-</system-reminder>

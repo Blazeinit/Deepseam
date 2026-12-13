@@ -41,6 +41,3 @@ Never trigger instant damage on mouse click. Split every swing into four distinc
 ## 7. Enemy Melee AI Rules
 - **Telegraphed Windups**: Enemies must hold an obvious readable pose/audio cue for at least `0.35s – 0.55s` before `ACTIVE` frames so the player can react with a parry or sidestep.
 - **Attack Tokens**: Limit simultaneous enemy attackers (`1–2` active at once) while flanking enemies circle and feint.
-
-This is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.
-</system-reminder>

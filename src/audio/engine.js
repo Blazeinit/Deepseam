@@ -269,6 +269,24 @@ export class AudioEngine {
   unsheathe() { this._noiseHit({ dur: 0.35, type: 'bandpass', freq: 2200, freqEnd: 5200, q: 4, vol: 0.12, attack: 0.03 }); this._tone({ type: 'triangle', f0: 3200, dur: 0.3, vol: 0.04, delay: 0.3 }); }
   sheathe() { this._noiseHit({ dur: 0.3, type: 'bandpass', freq: 4000, freqEnd: 1600, q: 3, vol: 0.1, attack: 0.02 }); this._tone({ f0: 180, f1: 120, dur: 0.06, vol: 0.12, delay: 0.28 }); }
   uiClick() { if (this.ctx) this._noiseHit({ dur: 0.025, type: 'bandpass', freq: 2600, q: 3, vol: 0.1, bus: this.ui, key: 'ui' }); }
+  /** Title / menu: a crisp wood-and-metal tick on hover. */
+  uiHover() { this._sweep('triangle', 520, 180, 0.05, 0.06); }
+  /** A deep confirm thud with a small chime above it. */
+  uiSelect() { this._sweep('sine', 140, 55, 0.38, 0.22); this._sweep('sine', 880, 760, 0.5, 0.03); }
+  /** A parchment swoosh for tabs. */
+  uiTab() { this._sweep('sine', 260, 420, 0.14, 0.08); }
+  _sweep(type, f0, f1, dur, vol) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, now = ctx.currentTime;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, now);
+    o.frequency.exponentialRampToValueAtTime(f1, now + dur * 0.9);
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    o.connect(g).connect(this.ui);
+    o.start(now); o.stop(now + dur + 0.02);
+  }
   uiOpen() { if (this.ctx) this._noiseHit({ dur: 0.14, type: 'lowpass', freq: 1400, freqEnd: 500, q: 0.7, vol: 0.12, attack: 0.01, bus: this.ui }); }
   rumble(intensity = 1) {
     this._noiseHit({ dur: 2.4, type: 'lowpass', freq: 90, freqEnd: 50, q: 0.6, vol: 0.6 * intensity, attack: 0.3, buffer: this.brown, bus: this.ambient });

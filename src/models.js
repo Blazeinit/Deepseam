@@ -51,7 +51,60 @@ function blade({ len = 0.5, width = 0.045, curve = 0, mat = M.steel, guard = M.i
   return g;
 }
 
+// --- the debt-labour tally card (front printed, back scrawled) ------------------------------
+let tallyName = 'Ash';
+export function setTallyName(name) { tallyName = name; }
+function cardFace(draw) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 320;
+  const x = c.getContext('2d');
+  // Damp pasteboard: base, mottling, a water tide-mark, soft corners of grime.
+  x.fillStyle = '#d9c9a0'; x.fillRect(0, 0, 512, 320);
+  for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${90 + Math.random() * 40},${70 + Math.random() * 30},40,${Math.random() * 0.06})`; x.fillRect(Math.random() * 512, Math.random() * 320, 3 + Math.random() * 6, 2 + Math.random() * 4); }
+  x.strokeStyle = 'rgba(110,80,40,0.35)'; x.lineWidth = 6;
+  x.beginPath(); x.moveTo(0, 250); x.bezierCurveTo(140, 220, 260, 300, 512, 240); x.stroke();
+  const g = x.createRadialGradient(256, 160, 120, 256, 160, 330); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(60,40,15,0.45)');
+  x.fillStyle = g; x.fillRect(0, 0, 512, 320);
+  draw(x);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function tallyFront(x) {
+  x.fillStyle = '#3a2614'; x.textAlign = 'center';
+  x.font = 'bold 22px Georgia, serif'; x.fillText('CROWN TRADE GUILD · DEEPSEAM WORKS', 256, 44);
+  x.font = 'italic 18px Georgia, serif'; x.fillText('Debt-Labour Tally', 256, 70);
+  x.fillRect(40, 84, 432, 2);
+  x.textAlign = 'left'; x.font = '18px Georgia, serif';
+  const rows = [['Nº', '0417'], ['Name', tallyName], ['Shift', 'Night · Lower Cisterns'], ['Crew', '4 (Hollis, foreman)'], ['Owed', '214 scrip']];
+  rows.forEach(([k, v], i) => { x.fillStyle = '#5a4028'; x.fillText(k, 56, 118 + i * 34); x.fillStyle = '#1e140b'; x.font = 'italic 21px Georgia, serif'; x.fillText(v, 150, 118 + i * 34); x.font = '18px Georgia, serif'; });
+  // Punched shifts and a thumbprint signature.
+  for (let i = 0; i < 9; i++) { x.fillStyle = '#2a1c10'; x.beginPath(); x.arc(330 + (i % 3) * 34, 130 + Math.floor(i / 3) * 34, 7, 0, Math.PI * 2); x.fill(); }
+  x.strokeStyle = 'rgba(120,40,30,0.55)'; x.lineWidth = 1.5;
+  for (let r = 4; r < 26; r += 3) { x.beginPath(); x.ellipse(420, 270, r, r * 1.25, 0.3, 0.3, Math.PI * 2.1); x.stroke(); }
+}
+function tallyBack(x) {
+  x.save(); x.translate(256, 160); x.rotate(-0.06);
+  x.fillStyle = 'rgba(25,22,30,0.85)'; x.textAlign = 'center';
+  x.font = 'bold 30px "Courier New", monospace'; x.fillText('CREW 4 → CULVERT 3', 0, -40);
+  x.font = 'bold 24px "Courier New", monospace'; x.fillText('NIGHT OF THE 14th', 0, 0);
+  x.fillText('KEEP THEM THERE.', 0, 40);
+  x.font = 'italic bold 28px Georgia, serif'; x.fillText('— R.G.', 120, 92);
+  x.restore();
+}
+
 export const MODELS = {
+  tallycard() {
+    const g = new THREE.Group();
+    const edge = new THREE.MeshStandardMaterial({ color: 0xbfae86, roughness: 1 });
+    const front = new THREE.MeshStandardMaterial({ map: cardFace(tallyFront), roughness: 0.95 });
+    const back = new THREE.MeshStandardMaterial({ map: cardFace(tallyBack), roughness: 0.95 });
+    // Box faces: +x, -x, +y, -y, +z, -z. Stand it up so the front faces +Z.
+    const card = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.0025), [edge, edge, edge, edge, front, back]);
+    card.castShadow = true;
+    g.add(card);
+    return g;
+  },
   // Swords come from the parametric sword factory (swords.js); flat on the ground here.
   shortblade: () => makeSwordProp('shortblade'),
   saber: () => makeSwordProp('saber'),

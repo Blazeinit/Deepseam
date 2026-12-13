@@ -325,6 +325,7 @@ export const KNOWLEDGE = [
   { id: 'vent_route', when: { flag: 'knowsVentRoute' }, quality: 'firsthand', title: 'Vent Run C', text: 'From the Foundry crate alcove, about 3 m up, a crawlway drops behind the guard booth.' },
   { id: 'hollis', when: { flag: 'clueHollis' }, quality: 'firsthand', title: 'Tom Hollis', text: "The shortblade by the culvert was Tom Hollis's, from your own gang. He was right behind you when the roof came down." },
   { id: 'five_marks', when: { flag: 'clueSaber' }, quality: 'firsthand', title: 'Five marks', text: "Garrick's own saber carries five fresh scratches under his name. Five, like the five blasts Bram counted." },
+  { id: 'tally_back', when: { flag: 'clueTally' }, quality: 'firsthand', title: 'Crew 4 → Culvert 3', text: 'The back of your own tally card: your crew was posted to the culvert on the night of the blasts, initialled R.G. Someone wanted Crew 4 kept below.' },
   { id: 'spare_key', when: { flag: 'clueSpareKey' }, quality: 'firsthand', title: 'WINCH 3 · SPARE', text: 'The gate key is a spare. The Watch could have opened the lift for the trapped crews at any time.' },
 ];
 

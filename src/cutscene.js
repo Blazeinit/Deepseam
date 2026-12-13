@@ -7,11 +7,34 @@
 //   * gameplay paused underneath; always skippable
 
 import * as THREE from 'three';
+import { G } from './game.js';
 
 const ease = (t) => t * t * (3 - 2 * t);
 
-/** Opening: wake in the culvert -> the fire and Bram -> the way up. */
+// One of the five blasts: a white flash, a body-blow of sound, the camera thrown.
+function blast(i) {
+  return () => {
+    G.audio.rumble && G.audio.rumble(0.9 - i * 0.08);
+    G.audio.impact && G.audio.impact('crate', 9 - i, { x: -7, y: 2, z: 4 });
+    G.cutsceneKick = 1;
+    G.hud.setFade(0.15, true);
+  };
+}
+
+/**
+ * Opening: a memory of the five blasts -> the culvert three nights on -> the fire and
+ * Bram -> the way up. Each shot <= 10 s, one camera move, fades at the edges
+ * (cinematic-cutscene skill). `events` fire once at their time; `dim` keeps a shot
+ * mostly dark (memory); `shake` scales the camera kick from blasts.
+ */
 export const OPENING = [
+  {
+    dur: 7.5, move: 'push-in', dim: 0.72, shake: 1,
+    from: { pos: [-6.9, 1.0, 9.2], look: [-6.5, 1.0, 2] },
+    to: { pos: [-6.9, 1.0, 8.6], look: [-6.3, 1.4, 2] },
+    caption: 'Night shift, the lower cisterns. Then the roof spoke: five times, in a row.',
+    events: [[1.2, blast(0)], [2.1, blast(1)], [2.9, blast(2)], [3.6, blast(3)], [4.2, blast(4)]],
+  },
   {
     dur: 5.5, move: 'dolly',
     from: { pos: [-7, 0.9, 8.35], look: [-1, 0.7, 1.5] },
@@ -19,10 +42,14 @@ export const OPENING = [
     caption: 'Three nights since the roof came down.',
   },
   {
-    dur: 5.0, move: 'truck',
+    dur: 6.5, move: 'truck',
     from: { pos: [6.6, 1.35, 4.9], look: [4.4, 1.0, 2.7] },
     to: { pos: [5.2, 1.25, 5.3], look: [4.2, 1.0, 2.6] },
-    caption: 'Someone has kept a fire alive down here.',
+    caption: 'Bram, to the fire — "Three nights. Nobody\'s coming down for us, old man. Keep it lit anyway."',
+    events: [[0.9, () => {
+      if (G.voice) G.voice.speak("Three nights. Nobody's coming down for us, old man. Keep it lit anyway.", 'miner', 3, 14, G.npcs.lipFor('bram'));
+      if (G.score) G.score.duck(true);
+    }], [4.8, () => G.score && G.score.duck(false)]],
   },
   {
     dur: 5.0, move: 'tilt',
@@ -49,6 +76,7 @@ export class Cutscene {
 
   start() {
     this.t = 0; this.index = 0; this.done = false;
+    for (const sh of this.shots) if (sh.events) for (const ev of sh.events) ev.done = false;
     this.hud.setCinema(true);
     this.hud.setFade(1);
   }
@@ -66,10 +94,21 @@ export class Cutscene {
     this.camera.position.lerpVectors(this._a, this._b, e);
     this.camera.lookAt(this._la.lerp(this._lb, e));
 
-    // Fade: in over the first 0.8 s of each shot, out over the last 0.5 s.
+    // Timed events (once each).
+    if (shot.events) for (const ev of shot.events) if (!ev.done && this.t >= ev[0]) { ev.done = true; ev[1](); }
+    // Blast kick: a decaying shake on top of the authored move.
+    if (shot.shake && G.cutsceneKick > 0) {
+      const k = G.cutsceneKick * shot.shake;
+      this.camera.position.x += (Math.random() - 0.5) * 0.12 * k;
+      this.camera.position.y += (Math.random() - 0.5) * 0.1 * k;
+      this.camera.rotation.z += (Math.random() - 0.5) * 0.06 * k;
+      G.cutsceneKick = Math.max(0, G.cutsceneKick - dt * 2.4);
+    }
+    // Fade: in over the first 0.8 s of each shot, out over the last 0.5 s; memories stay dim.
     const fadeIn = Math.min(1, this.t / 0.8);
     const fadeOut = Math.min(1, (shot.dur - this.t) / 0.5);
-    this.hud.setFade(1 - Math.min(fadeIn, fadeOut));
+    const flash = G.cutsceneKick > 0.6;
+    this.hud.setFade(flash ? (G.cutsceneKick - 0.6) * 1.2 : Math.max(shot.dim || 0, 1 - Math.min(fadeIn, fadeOut)), flash);
     this.hud.setCaption(this.t > 0.6 && this.t < shot.dur - 0.6 ? shot.caption : '');
 
     if (this.t >= shot.dur) {

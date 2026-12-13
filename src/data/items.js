@@ -50,6 +50,9 @@ export const ITEMS = {
   vitriol_flask: { name: 'Concentrated Vitriol', kind: 'tool', weight: 1, value: 15, model: 'vitriol', desc: 'Yellow, fuming. Eats through pig-iron hinges.' },
   sulfur_powder: { name: 'Sulfur Powder', kind: 'ingredient', weight: 1, value: 1, stackable: true, model: 'sulfur', desc: 'From the yellow bin. Half of the vitriol recipe.' },
   brine_jar: { name: 'Brine Jar', kind: 'ingredient', weight: 1.5, value: 1, stackable: true, model: 'brine', desc: 'From the cooling trough. Half of the vitriol recipe.' },
+  tally_card: { name: 'Tally Card Nº 0417', kind: 'readable', weight: 0, value: 0, model: 'tallycard',
+    desc: 'Your debt-labour tally, soft with damp. Someone has chalked on the back.',
+    clue: { flag: 'clueTally', text: 'In a hard grease-pencil hand: CREW 4 → CULVERT 3, NIGHT OF THE 14th. KEEP THEM THERE. — R.G. Your gang was posted to the culvert on purpose, the night the charges went off.' } },
   gate_key: { name: 'Gate Key', kind: 'key', weight: 0.2, value: 0, model: 'key', desc: 'Heavy iron key to the Exit Lift Gate.',
     clue: { flag: 'clueSpareKey', text: 'The bow is stamped WINCH 3 · SPARE. A spare. Someone else in the Watch could have opened this gate all along.' } },
 };

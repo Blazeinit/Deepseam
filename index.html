@@ -24,6 +24,7 @@
     <div id="rune-hint"></div>
 
     <div class="safe">
+      <div id="minimap" class="plate" aria-hidden="true"><canvas></canvas></div>
       <div id="objective" class="objective">
         <span class="objective-label">Objective</span>
         <span id="objective-text"></span>
@@ -43,7 +44,8 @@
             <div class="hp-label"><span>Vitality</span><span id="hp-text">55</span></div>
             <div class="bar" role="meter" aria-label="Health"><div id="hp-ghost"></div><div id="hp-fill"></div></div>
             <div class="focus-row"><span>Focus</span><div class="fbar" role="meter" aria-label="Focus"><div id="focus-fill"></div></div></div>
-            <div class="status-line"><b id="vis-text">Lit</b><span class="dot">·</span><span id="torch-state">torch lit</span><span class="spacer"></span><kbd>Tab</kbd><span class="muted">journal</span></div>
+            <div class="focus-row stam-row"><span>Stamina</span><div class="fbar" role="meter" aria-label="Stamina"><div id="stam-fill"></div></div></div>
+            <div class="status-line"><b id="vis-text">Lit</b><span class="dot">·</span><span id="torch-state">torch lit</span><span class="spacer"></span><kbd>Tab</kbd><span class="muted">menu</span></div>
           </div>
         </div>
       </div>
@@ -58,6 +60,27 @@
   </div>
   <div id="fade"></div>
 
+  <!-- ===== Waking: eyelids (opened by --open, 0..1) ===== -->
+  <div id="eyelids" class="hidden" aria-hidden="true"><div class="lid top"></div><div class="lid bot"></div></div>
+
+  <!-- ===== The tally card: who you were before the debt (character creation) ===== -->
+  <div id="register" class="overlay hidden">
+    <form class="tally" autocomplete="off">
+      <header>
+        <span class="guild">Crown Trade Guild · Deepseam Works</span>
+        <h2>Debt-Labour Tally <span>Nº 0417</span></h2>
+        <p class="stain">Night shift · Lower Cisterns · Crew 4 · Owed 214 scrip</p>
+      </header>
+      <label class="reg-name"><span>Name, as signed</span><input id="reg-name" name="name" maxlength="24" placeholder="Ash" value=""></label>
+      <div class="reg-cols">
+        <fieldset><legend>Trade before the debt</legend><div class="reg-trades"></div></fieldset>
+        <fieldset><legend>Born under</legend><div class="reg-omens"></div></fieldset>
+      </div>
+      <footer><p>“I, <b class="reg-echo">Ash</b>, accept the Guild's terms of labour until the debt is cleared.”</p>
+        <button id="reg-sign" class="btn" type="submit">Press your thumb to it</button></footer>
+    </form>
+  </div>
+
   <!-- ===== Overlays ===== -->
   <div id="title" class="overlay">
     <div class="title-wrap">
@@ -70,18 +93,24 @@
         Six months of debt-labour in the lower cisterns. Then a roar, a wall of dust, and silence.
         You were inside the drainage culvert when the tunnels came down.
       </p>
-      <button id="start-btn" class="btn">Wake up</button>
-      <div class="controls">
+      <nav class="title-nav" aria-label="Main menu">
+        <button id="start-btn" class="nav-btn" data-anchor="culvert">New Expedition</button>
+        <button id="continue-btn" class="nav-btn" data-anchor="bram" disabled title="No saved expedition yet">Continue</button>
+        <button id="title-controls" class="nav-btn" data-anchor="shaft" type="button">Controls</button>
+        <button id="title-settings" class="nav-btn" data-anchor="fire" type="button">Settings</button>
+      </nav>
+      <div class="controls hidden" id="title-controls-card">
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</div>
         <div><kbd>Space</kbd> jump</div>
         <div><kbd>Shift</kbd> crouch · sneak</div>
         <div><kbd>F</kbd> torch</div>
         <div><kbd>E</kbd> grab · talk · read</div>
-        <div><kbd>LMB</kbd> hold to throw</div>
-        <div><kbd>RMB</kbd> hold &amp; draw a rune</div>
-        <div><kbd>F3</kbd> physics debug</div>
-        <div><kbd>Q</kbd> pocket food · <kbd>H</kbd> eat</div>
-        <div><kbd>Tab</kbd> journal · <kbd>Esc</kbd> settings</div>
+        <div><kbd>R</kbd> draw sword · <kbd>LMB</kbd> swing / hold heavy</div>
+        <div><kbd>RMB</kbd> guard (sword) · draw a rune (sheathed)</div>
+        <div><kbd>F</kbd> on an item: examine it</div>
+        <div><kbd>Q</kbd> carry · <kbd>LMB</kbd> hold to throw</div>
+        <div><kbd>1</kbd>–<kbd>4</kbd> quick slots · <kbd>H</kbd> eat</div>
+        <div><kbd>Tab</kbd> <kbd>I</kbd> menu · <kbd>J</kbd> journal · <kbd>Esc</kbd> settings</div>
       </div>
       <p class="hint">Headphones recommended.</p>
     </div>

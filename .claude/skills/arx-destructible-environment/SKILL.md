@@ -27,3 +27,6 @@ Every non-structural dungeon obstacle must respond to physical or elemental stim
 
 ## 2. Collider & NavMesh Cleanup
 * When any obstacle breaks or burns away, immediately remove or disable its Rapier/proxy physics collider and mark its grid cell walkable so enemies can path through newly opened breaches.
+
+## Revision (latest)
+* Holding a lit torch within `1.15m` (or hitting with fire) ignites planks/crates; they char, spread fire within `1.6m`, and shatter into splinters after `4.5s`.

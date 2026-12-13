@@ -38,6 +38,3 @@ Assign strict bitmask groups so systems never interfere with each other:
 ## 6. Debugging & Performance
 - Always include a toggleable wireframe debug renderer (`F3` or dev flag) displaying exact physics colliders overlaid on visual meshes.
 - Put resting dynamic bodies to sleep (`canSleep = true`) when linear and angular velocities stay near zero so large dungeons/caverns maintain 60 FPS.
-
-This is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.
-</system-reminder>

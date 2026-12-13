@@ -78,6 +78,7 @@ function freshState() {
       clueHollis: false,
       clueSaber: false,
       clueSpareKey: false,
+      clueTally: false,
       // World / rooms (Sessions 2-4)
       shaftBarricadeBurned: false, // Spark burns the timber barricade in the shaft
       floodgateOpened: false,    // the lower floodgate valve slows the flood
@@ -193,11 +194,11 @@ export const quest = {
     const xp = this.state.skills[name].xp;
     return (xp - LEVEL_XP[lvl]) / (LEVEL_XP[lvl + 1] - LEVEL_XP[lvl]);
   },
-  addXP(name, amount) {
+  addXP(name, amount, { silent = false } = {}) {
     const before = this.baseSkill(name);
     this.state.skills[name].xp += amount;
     const after = this.baseSkill(name);
-    if (after > before) emit('skillUp', { name, level: this.skill(name) });
+    if (after > before && !silent) emit('skillUp', { name, level: this.skill(name) });
   },
 
   // --- notes -------------------------------------------------------------------

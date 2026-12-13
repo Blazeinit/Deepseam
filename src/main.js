@@ -45,6 +45,8 @@ import { spawnBurrowers } from './ai/burrower.js';
 import { ITEMS as ITEM_DEFS } from './data/items.js';
 import { initProgression, applyDerived, rest as restAndRecover } from './progression.js';
 import { Menu, drawMap } from './ui/menu.js';
+import { Awakening } from './awaken.js';
+import { OpeningScore } from './audio/score.js';
 import { Viewmodel } from './viewmodel/viewmodel.js';
 import { ItemInspector } from './ItemInspector.js';
 import { VoiceActing, NPC_VOICE } from './audio/voice.js';
@@ -126,6 +128,7 @@ applyDerived();
 const melee = new Melee(); // before rooms/enemies: they register hurtboxes with it
 const viewmodel = new Viewmodel(camera); // hands: torch in the left, sword/runes in the right
 G.viewmodel = viewmodel;
+viewmodel.hidden = true; // no hands on the title screen
 const inspector = new ItemInspector(renderer);
 G.inspector = inspector;
 G.inspectItem = (id, mesh) => inspectItem(id, mesh);
@@ -211,12 +214,24 @@ bindSettingsUI((s) => {
 // The world simulates in play, dialogue and cutscene. Journal, notes and pause
 // freeze it (the scene stays visible behind a translucent frame).
 let mode = 'title';
-const SIMULATING = new Set(['play', 'dialogue', 'cutscene', 'title']);
+const SIMULATING = new Set(['play', 'dialogue', 'cutscene', 'title', 'waking', 'register']);
 let fireHurtCooldown = 0;
 let hurtSoundCooldown = 0;
 let throwCharge = 0;
 let lightLevel = 0;
 let holdTarget = null, holdT = 0, holdLatch = false;
+let minimapT = 0;
+let titleT = 0;
+// Title camera anchors (world space): the hovered menu item chooses where the camera drifts.
+const TITLE_ANCHORS = {
+  fire: { orbit: true },
+  culvert: { pos: [-3.6, 1.5, 4.6], look: [-7, 0.5, 8.2] },
+  bram: { pos: [6.4, 1.35, 4.9], look: [4.4, 1.0, 2.7] },
+  shaft: { pos: [-1.5, 1.7, -3.5], look: [-6.4, 4.6, -20.5] },
+};
+let titleAnchor = 'fire';
+const _tPos = new THREE.Vector3(), _tLook = new THREE.Vector3(), _tLookCur = new THREE.Vector3(2, 0.7, 1);
+const minimapCanvas = document.querySelector('#minimap canvas');
 const hintsShown = new Set();
 
 function setMode(m) {
@@ -230,24 +245,48 @@ function startGame() {
   audio.init();
   input.lock();
   hud.hideTitle();
+  G.score = G.score || new OpeningScore(audio);
+  G.score.start();
   torch.setLit(false);
   torch.root.visible = false;
+  viewmodel.hidden = true;
   setMode('cutscene');
   cutscene.start();
 }
 
+const awakening = new Awakening();
+G.applyDerived = applyDerived;
 cutscene.onFinish = () => {
+  // From the establishing shots into your own eyes: wake, remember, sign the tally card.
+  torch.root.visible = false;
+  player.spawn(PLAYER_SPAWN);
+  setMode('waking');
+  awakening.start();
+};
+awakening.onFinish = () => {
   torch.root.visible = true;
-  setTorch(true);
-  audio.torchOn();
   hud.show();
   player.updateCamera();
   setMode(input.locked ? 'play' : 'paused');
-  hud.toast('You strike your torch and crawl out of the culvert.', '', 4500);
+  hud.toast('Bram\'s voice came from beyond the culvert. Follow the firelight.', '', 4500);
 };
 
-document.getElementById('start-btn').addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
-document.getElementById('resume-btn').addEventListener('click', (e) => { e.stopPropagation(); audio.init(); input.lock(); });
+document.getElementById('start-btn').addEventListener('click', (e) => { e.stopPropagation(); audio.init(); audio.uiSelect(); startGame(); });
+document.getElementById('resume-btn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (mode === 'title') { hud.setPaused(false); return; } // settings opened from the title
+  audio.init(); input.lock();
+});
+document.getElementById('title-settings').addEventListener('click', (e) => { e.stopPropagation(); audio.init(); audio.uiSelect(); hud.setPaused(true); });
+document.getElementById('title-controls').addEventListener('click', (e) => {
+  e.stopPropagation(); audio.init(); audio.uiTab();
+  document.getElementById('title-controls-card').classList.toggle('hidden');
+});
+for (const b of document.querySelectorAll('.nav-btn')) {
+  b.addEventListener('pointerenter', () => { if (b.disabled) return; titleAnchor = b.dataset.anchor || 'fire'; audio.uiHover(); });
+  b.addEventListener('focus', () => { titleAnchor = b.dataset.anchor || 'fire'; });
+}
+document.querySelector('.title-nav').addEventListener('pointerleave', () => { titleAnchor = 'fire'; });
 document.querySelector('#pause .panel').addEventListener('click', (e) => e.stopPropagation());
 document.addEventListener('click', () => {
   audio.init();
@@ -258,12 +297,13 @@ window.addEventListener('keydown', () => audio.init(), { once: true });
 input.onLockChange = (locked) => {
   if (locked) {
     if (mode === 'paused') setMode('play');
+    if (mode === 'waking' || mode === 'register') return;
     if (mode === 'journal') closeJournal();
     if (mode === 'menu') closeMenu();
     return;
   }
   // Pointer released. The journal releases it on purpose (so notes are clickable).
-  if (mode === 'journal' || mode === 'inspect' || mode === 'menu' || mode === 'title' || mode === 'cutscene' || mode === 'ending' || mode === 'dead') return;
+  if (mode === 'journal' || mode === 'inspect' || mode === 'menu' || mode === 'waking' || mode === 'register' || mode === 'title' || mode === 'cutscene' || mode === 'ending' || mode === 'dead') return;
   closeDialogue();
   closeNote();
   setMode('paused');
@@ -417,9 +457,9 @@ quest.on(() => { if (menu.open && !menuDirty) { menuDirty = true; requestAnimati
 
 /** Rest on a bedroll: heal, recover, let the clocks run on, and level up if earned. */
 G.rest = () => {
-  const threat = skitterers.enemyNear(10) || (G.guardNear && G.guardNear()) ||
+  const threat = skitterers.threatNear(10) || (G.garrick && ['hostile', 'confront'].includes(G.garrick.state)) ||
     (G.burrowers || []).some((b) => b.state !== 'buried' && b.state !== 'dead' && Math.hypot(b.pos.x - player.feet.x, b.pos.z - player.feet.z) < 14);
-  if (threat) { hud.toast('You cannot rest with something hunting you.', 'warn', 2200); return; }
+  if (threat) { hud.toast(skitterers.threatNear(10) && torch.lit ? 'Skitterers are coming for your light. Douse the torch (F) or drive them off first.' : 'You cannot rest with something hunting you.', 'warn', 2600); return; }
   hud.setFade(1);
   setTimeout(() => hud.setFade(0), 900);
   regenEffects.length = 0;
@@ -648,6 +688,8 @@ function handleInput(dt) {
     if (input.wasPressed('Tab') || input.wasPressed('KeyI') || input.wasPressed('KeyJ') || input.wasPressed('Escape')) closeMenu();
   } else if (mode === 'inspect') {
     if (input.wasPressed('Escape') || input.wasPressed('KeyE') || input.wasPressed('KeyF')) inspector.close();
+  } else if (mode === 'waking') {
+    if (input.wasPressed('Space') || input.wasPressed('Enter')) awakening.skip();
   } else if (mode === 'cutscene') {
     if (input.wasPressed('Space') || input.wasPressed('KeyE') || input.wasPressed('Enter') || input.leftClicked) cutscene.skip();
   } else if (mode === 'dead') {
@@ -711,9 +753,29 @@ function frame() {
   }
   rooms.update(dt, player.feet);
   hud.setFocus(quest.state.focus);
+  hud.setStamina(player.stamina, player.maxStamina);
+  minimapT -= dt;
+  if (minimapT <= 0 && mode === 'play') { minimapT = 0.2; drawMap(minimapCanvas, 'mini'); }
   const alpha = simulate ? acc / STEP : 1;
   physics.interpolate(alpha);
-  if (mode === 'cutscene') cutscene.update(dt);
+  if (mode === 'title') {
+    // A slow orbit around the firepit behind the title (rpg-menu-builder: live title scene).
+    titleT += dt;
+    const an = TITLE_ANCHORS[titleAnchor];
+    if (an.orbit) {
+      const a = titleT * 0.06 + 2.2;
+      _tPos.set(FIREPIT_POS.x + Math.cos(a) * 5.2, 1.7 + Math.sin(titleT * 0.13) * 0.15, FIREPIT_POS.z + Math.sin(a) * 5.2);
+      _tLook.set(FIREPIT_POS.x, 0.7, FIREPIT_POS.z);
+    } else {
+      _tPos.fromArray(an.pos); _tPos.y += Math.sin(titleT * 0.4) * 0.04;
+      _tLook.fromArray(an.look);
+    }
+    const k = 1 - Math.exp(-dt * 1.6); // a slow, weighty glide between anchors
+    camera.position.lerp(_tPos, k);
+    _tLookCur.lerp(_tLook, k);
+    camera.lookAt(_tLookCur);
+  } else if (mode === 'cutscene') cutscene.update(dt);
+  else if (mode === 'waking' || mode === 'register') awakening.update(dt);
   else if (mode === 'ending') ending.update(dt);
   else player.updateCamera(dt, alpha);
 
@@ -805,6 +867,8 @@ if (import.meta.env.DEV) {
     play() {
       hud.hideTitle(); hud.show();
       if (mode === 'cutscene') cutscene.skip();
+      if (awakening.active) awakening.autoSign();
+      viewmodel.hidden = false; torch.root.visible = true;
       setMode('play');
     },
     cutscene() { mode = 'title'; startGame(); },
@@ -815,5 +879,7 @@ if (import.meta.env.DEV) {
     async cast(shape) { const { sampleShape } = await import('./spells/recognizer.js'); return spells.release(sampleShape(shape, window.innerWidth / 2, window.innerHeight / 2)); },
     room: () => rooms.current && rooms.current.id,
     inspect: (id) => inspectItem(id),
+    awakening,
+    wake() { hud.hideTitle(); audio.init(); torch.root.visible = false; setMode('waking'); awakening.start(); },
   };
 }

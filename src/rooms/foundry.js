@@ -62,22 +62,22 @@ function shell(w) {
   // Ceiling: a tall industrial hall.
   w.solid(-17, 17, -43, 5, 18, -19, MAT.rockDark, { sculpt: S.CEIL, seed: 64 });
   // West wall with the vent opening x=-16, z[-41.4,-39.6], y[12.2,13.4].
-  w.solid(-17, F, -43, -16, 12.2, -19, MAT.rock, { seed: 65 });
-  w.solid(-17, 12.2, -39.6, -16, 17, -19, MAT.rock, { seed: 66 });
-  w.solid(-17, 12.2, -43, -16, 17, -41.4, MAT.rock, { seed: 67 });
-  w.solid(-17, 13.4, -41.4, -16, 17, -39.6, MAT.rock, { seed: 68 });
+  w.solid(-17, F, -43, -16, 12.2, -19, MAT.brick, { sculpt: false });
+  w.solid(-17, 12.2, -39.6, -16, 17, -19, MAT.brick, { sculpt: false });
+  w.solid(-17, 12.2, -43, -16, 17, -41.4, MAT.brick, { sculpt: false });
+  w.solid(-17, 13.4, -41.4, -16, 17, -39.6, MAT.brick, { sculpt: false });
   // East wall.
-  w.solid(4, F, -43, 5, 17, -19, MAT.rock, { seed: 69 });
+  w.solid(4, F, -43, 5, 17, -19, MAT.brick, { sculpt: false });
   // North wall with the stairwell opening x[0,3], y[9,12.4].
-  w.solid(-16, F, -43, 0, 17, -42, MAT.rock, { seed: 70 });
-  w.solid(3, F, -43, 4, 17, -42, MAT.rock, { seed: 71 });
-  w.solid(0, 12.4, -43, 3, 17, -42, MAT.rock, { seed: 72 });
+  w.solid(-16, F, -43, 0, 17, -42, MAT.brick, { sculpt: false });
+  w.solid(3, F, -43, 4, 17, -42, MAT.brick, { sculpt: false });
+  w.solid(0, 12.4, -43, 3, 17, -42, MAT.brick, { sculpt: false });
   // South wall with two low flue mouths: x[-4.6,-3.6] and x[2.4,3.4], y[9,10.15].
-  w.solid(-16, F, -20, -4.6, 17, -19, MAT.rock, { seed: 73 });
-  w.solid(-4.6, 10.15, -20, -3.6, 17, -19, MAT.rock, { seed: 74 });
-  w.solid(-3.6, F, -20, 2.4, 17, -19, MAT.rock, { seed: 75 });
-  w.solid(2.4, 10.15, -20, 3.4, 17, -19, MAT.rock, { seed: 76 });
-  w.solid(3.4, F, -20, 4, 17, -19, MAT.rock, { seed: 77 });
+  w.solid(-16, F, -20, -4.6, 17, -19, MAT.brick, { sculpt: false });
+  w.solid(-4.6, 10.15, -20, -3.6, 17, -19, MAT.brick, { sculpt: false });
+  w.solid(-3.6, F, -20, 2.4, 17, -19, MAT.brick, { sculpt: false });
+  w.solid(2.4, 10.15, -20, 3.4, 17, -19, MAT.brick, { sculpt: false });
+  w.solid(3.4, F, -20, 4, 17, -19, MAT.brick, { sculpt: false });
   // Iron roof trusses (decor) and the old smelting-crane rail.
   for (let z = -40; z <= -22; z += 6) {
     const truss = new THREE.Mesh(new THREE.BoxGeometry(20, 0.3, 0.25), MAT.iron);
@@ -91,9 +91,9 @@ function shell(w) {
 
 // ---------------------------------------------------------------------------
 function hearthsAndBrazier(w) {
-  const brick = new THREE.MeshStandardMaterial({ color: 0x5a3a2c, roughness: 0.9 });
+  const brick = MAT.brickWarm;
   for (const [z0, z1] of [[-32.5, -29.5], [-26.5, -23.5]]) {
-    w.solid(-16, F, z0, -13.8, F + 3.2, z1, MAT.rockDark, { sculpt: SCULPT.SMALL, seed: Math.round(-z0) });
+    w.solid(-16, F, z0, -13.8, F + 3.2, z1, MAT.brickWarm, { sculpt: false });
     const mouth = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.2), new THREE.MeshBasicMaterial({ color: 0x0a0605 }));
     mouth.position.set(-13.78, F + 0.8, (z0 + z1) / 2);
     mouth.rotation.y = Math.PI / 2;
@@ -586,6 +586,11 @@ function marenEnclosure(w) {
   const cot = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 1.9), new THREE.MeshStandardMaterial({ color: 0x4a3a30, roughness: 1 }));
   cot.position.set(3.4, F + 0.18, -23.5);
   w.add(cot);
+  usable(cot, {
+    id: 'maren_cot',
+    prompt: () => G.quest.flag('marenAllied') ? { text: '[E] Rest on Maren\'s cot', sub: 'Ten minutes pass. The water does not wait.' } : { text: "Maren's bedroll", sub: 'She would gut you for touching it.' },
+    use: () => { if (G.quest.flag('marenAllied')) G.rest(); else G.toast('Maren: "Off my bed."', 'warn', 1800); },
+  });
   const canteen = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 14).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5a5d58, metalness: 0.6, roughness: 0.45 }));
   canteen.position.set(3.2, F + 0.4, -23.2);
   w.add(canteen);

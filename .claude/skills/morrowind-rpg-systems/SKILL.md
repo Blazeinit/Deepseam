@@ -31,6 +31,3 @@ description: Build Morrowind-style clue-driven journal quests, world state flags
 ## 3. NPC Routines & Perception
 - Give NPCs simple time-of-day or state routines (`PATROL`, `WORK_FORGE`, `GUARD_POST`, `SLEEP`, `INVESTIGATE`, `COMBAT`).
 - Drive enemy/guard awareness with three checks: **Vision Cone** (modulated by target `Sneak` skill and `getLightLevelAt(target)`), **Sound Radius** (running vs. crouching), and **Alert State** (`Unaware -> Suspicious -> Hostile`).
-
-This is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.
-</system-reminder>

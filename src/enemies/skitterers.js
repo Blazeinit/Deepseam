@@ -159,6 +159,11 @@ export class Skitterers {
 
   /** For Sneak XP: is an unaware beetle within `r` of the player? */
   enemyNear(r = 8) { return this.nearestDist < r; }
+  /** Any beetle actively coming for you within r metres (resting is refused). */
+  threatNear(r = 10) {
+    const p = G.player.feet;
+    return this.list.some((b) => !b.dead && (b.state === 'seek' || b.state === 'hunt') && Math.hypot(b.pos.x - p.x, b.pos.z - p.z) < r);
+  }
 
   update(dt) {
     const player = G.player.feet;

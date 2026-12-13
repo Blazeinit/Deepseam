@@ -27,6 +27,7 @@ import { XP_RULES } from '../data/questState.js';
 import { GROUP } from '../physics.js';
 import { HitFX } from './hitfx.js';
 import { prepViewmodelMesh } from '../viewmodel/viewmodel.js';
+import { HealthBars } from '../ui/healthBars.js';
 
 export const ARMOR_K = 10;
 export const mitigate = (dmg, armor) => (dmg * ARMOR_K) / (ARMOR_K + Math.max(0, armor));
@@ -40,7 +41,8 @@ const TYPES = {
   thrust: { windup: 0.16, active: 0.1,  follow: 0.12, recover: 0.24, reach: 1.2, dmg: 0.95, arc: [0, 0], plane: 't' },
 };
 const COMBO = ['slashR', 'slashL', 'thrust'];
-const HEAVY_AFTER = 0.25;
+const HEAVY_AFTER = 0.28;   // hybrid-action-rpg-combat: hold >= 0.28 s for a power attack
+const BASH_STAMINA = 18;
 const PARRY_WINDOW = 0.22;
 
 // Scratch (no per-frame allocation in hot paths).
@@ -65,6 +67,8 @@ export class Melee {
     this.regenDelay = 0;
     this.lastP = 0;
     this.fx = new HitFX();
+    this.bars = new HealthBars(G.scene);   // world-space enemy bars + damage numbers
+    this.burning = [];                       // [{ target, left, tick }] from torch bashes
     this.targets = [];       // { alive(), box(out), aware(), onHit(hit), friendly?, blood? }
     // View-model on a sway pivot (mouse velocity + bob + anticipation).
     this.sway = new THREE.Group();
@@ -93,6 +97,8 @@ export class Melee {
     if (input.rightDown && (this.state === 'idle' || this.state === 'block' || this.state === 'recover')) {
       if (this.state !== 'block') { this.state = 'block'; this.blockT = 0; }
     } else if (this.state === 'block' && !input.rightDown) { this.state = 'idle'; this.regenDelay = 0.6; }
+    // Bash: left-click while guarding (pommel, or the lit torch in your off hand).
+    if (input.leftClicked && this.state === 'block') { this._bash(); return true; }
     // Attack start (or buffer during the second half of follow-through / recovery).
     if (input.leftClicked) {
       if (this.state === 'idle' && p.stamina > 3) this._beginWindup();
@@ -152,6 +158,8 @@ export class Melee {
   // --- simulation ---------------------------------------------------------------------------
   update(dt) {
     this.fx.update(dt);
+    this.bars.update(dt);
+    this._burn(dt);
     this._syncModel();
     const p = G.player;
     // Stamina: paused during windup/active/guard, resumes 0.6 s after.
@@ -267,6 +275,8 @@ export class Melee {
     const sneak = !t.aware() && p.crouched;
     if (sneak) { dmg *= 2.5; q.addXP('sneak', 1); G.toast('Sneak attack!', 'skill', 1400); }
     const res = t.onHit({ dmg: Math.round(dmg * 10) / 10, dir, point, sneak, heavy: this.heavy, type: this.type }) || {};
+    this.bars.track(t);
+    this.bars.pop(point, res.blocked ? 'Blocked' : Math.max(1, Math.round(dmg)), res.blocked ? 'blocked' : sneak || this.heavy ? 'crit' : 'hit');
     if (res.blocked) {
       this.fx.burst(point, 'spark', 12);
       G.audio.clang(point, 1);
@@ -321,6 +331,62 @@ export class Melee {
     if (!h.unarmored) amount = mitigate(amount, inventory.armor());
     if (amount > 0) { p.damage(amount, h.source || 'hurt'); if (!blocked) this._punch(0.035, (Math.random() - 0.5) * 0.04); }
     return { taken: amount, blocked, parried };
+  }
+
+  // --- bash (hybrid-action-rpg-combat) ---------------------------------------------------------
+  /** Left-click while guarding: a short shove with the pommel, or a torch jab that sets them alight. */
+  _bash() {
+    const p = G.player;
+    if (p.stamina < BASH_STAMINA) { G.toast('Too winded to bash.', 'warn', 900); return; }
+    p.stamina -= BASH_STAMINA;
+    this.state = 'recover'; this.t = 0;
+    const torch = G.torch && G.torch.lit;
+    if (G.viewmodel) G.viewmodel.jab(torch);
+    G.camera.getWorldDirection(_fwd);
+    let hit = null, best = 1.7;
+    for (const t of this.targets) {
+      if (!t.alive() || t.friendly) continue;
+      t.box(_box);
+      const cx = (_box.min.x + _box.max.x) / 2, cz = (_box.min.z + _box.max.z) / 2;
+      const dx = cx - p.feet.x, dz = cz - p.feet.z, d = Math.hypot(dx, dz);
+      if (d < best && (dx * _fwd.x + dz * _fwd.z) / (d || 1) > 0.5) { best = d; hit = t; }
+    }
+    G.audio.swing(0.6, 0.2);
+    if (!hit) return;
+    hit.box(_box);
+    _pt.set((_box.min.x + _box.max.x) / 2, _box.min.y + (_box.max.y - _box.min.y) * 0.7, (_box.min.z + _box.max.z) / 2);
+    _dir.set(_fwd.x, 0, _fwd.z).normalize();
+    const res = hit.onHit({ dmg: 2 + Math.random() * 2, dir: _dir.clone(), point: _pt.clone(), bash: true, heavy: true, type: 'bash' }) || {};
+    if (hit.stagger) hit.stagger(0.8);
+    this.bars.track(hit);
+    G.audio.thud ? G.audio.thud(_pt) : G.audio.impact('crate', 6, _pt);
+    this._hitStop(0.05);
+    this._punch(0.02, 0);
+    if (torch && !res.blocked) {
+      this.fx.burst(_pt, 'spark', 16, _dir);
+      const b = this.burning.find((x) => x.target === hit);
+      if (b) b.left = 3; else this.burning.push({ target: hit, left: 3, tick: 0 });
+      this.bars.pop(_pt, 'Burning', 'fire');
+      G.audio.ignite && G.audio.ignite(_pt);
+    } else this.bars.pop(_pt, res.blocked ? 'Blocked' : 'Bash', res.blocked ? 'blocked' : 'hit');
+  }
+
+  /** Torch-bash burns: ~4 damage per second for 3 s, in half-second ticks. */
+  _burn(dt) {
+    for (let i = this.burning.length - 1; i >= 0; i--) {
+      const b = this.burning[i];
+      b.left -= dt; b.tick -= dt;
+      if (!b.target.alive() || b.left <= 0) { this.burning.splice(i, 1); continue; }
+      if (b.tick <= 0) {
+        b.tick = 0.5;
+        b.target.box(_box);
+        _pt.set((_box.min.x + _box.max.x) / 2, _box.max.y, (_box.min.z + _box.max.z) / 2);
+        this.fx.burst(_pt, 'spark', 4);
+        b.target.onHit({ dmg: 2, dir: null, point: _pt, fire: true, type: 'fire' });
+        this.bars.track(b.target);
+        this.bars.pop(_pt, 2, 'fire');
+      }
+    }
   }
 
   // --- view-model -----------------------------------------------------------------------------

@@ -14,3 +14,6 @@ description: Implement Morrowind/Skyrim-style NPC voice acting, proximity greeti
 * **Player & Humanoid Grunts:** Trigger short low-pass filtered triangle/sawtooth vocal formants on Power Attacks (`145Hz -> 75Hz`), heavy hits taken, and Guard Breaks.
 * **Creature Audio:** Synthesize low sawtooth growls for golems/beasts and high-Q bandpass noise hisses (`3.4kHz`) for cave spiders on aggro and attack telegraphs.
 * **Settings Hook:** Expose a Voice Volume slider and Mute toggle in the System menu that immediately calls `speechSynthesis.cancel()`.
+
+## Revision (latest)
+* Subtitles show the speaker name; `NpcLipSync` jaw rotation is driven by `SpeechSynthesisUtterance.onboundary`.

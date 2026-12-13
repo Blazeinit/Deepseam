@@ -8,13 +8,34 @@ import { G } from '../game.js';
 import { MAT, LEDGE_HEIGHT } from '../world.js';
 import { makeBox } from '../physics.js';
 import { makeFlammable } from '../fire.js';
-import { usable, Lock, lockedUsable } from '../interactables.js';
+import { usable, Lock, lockedUsable, addHitbox } from '../interactables.js';
 import { rng } from '../noise.js';
 
 export function buildTunnelExtras() {
   buildBarricade();
   buildFloodgate();
   buildDrains();
+  buildBedroll();
+}
+
+/** Bram's spare bedroll by the fire: rest here to recover and to level up. */
+function buildBedroll() {
+  const g = new THREE.Group();
+  g.position.set(6.3, 0, 0.9);
+  g.rotation.y = 0.35;
+  const wool = new THREE.MeshStandardMaterial({ color: 0x5a3f2e, roughness: 1 });
+  const stripe = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 1 });
+  const blanket = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.07, 1.75), wool);
+  blanket.position.y = 0.035;
+  const fold = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, 0.5), stripe);
+  fold.position.set(0, 0.085, 0.45);
+  fold.rotation.x = -0.05;
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.7, 12).rotateZ(Math.PI / 2), wool);
+  roll.position.set(0, 0.11, -0.78);
+  for (const m of [blanket, fold, roll]) { m.receiveShadow = true; m.castShadow = true; g.add(m); }
+  addHitbox(g, 0.9, 0.35, 1.9, 0, 0.15, 0);
+  usable(g, { id: 'bedroll', prompt: () => ({ text: '[E] Rest on the bedroll', sub: 'Heal and gather your thoughts. Ten minutes pass; the water does not wait.' }), use: () => G.rest() });
+  G.world.group.add(g);
 }
 
 function buildBarricade() {
