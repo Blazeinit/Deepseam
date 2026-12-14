@@ -26,6 +26,7 @@ import { buildModel } from '../models.js';
 import { ITEMS } from '../data/items.js';
 import { Lock, usable, lockedUsable, addHitbox } from '../interactables.js';
 import { MERCHANTS } from '../economy/merchants.js';
+import { makeSword, makeShield, barrel, crate, weaponRack, potionShelf } from '../items/ItemMeshFactory.js';
 import { markStolen } from '../economy/trade.js';
 import { rng } from '../noise.js';
 
@@ -384,6 +385,24 @@ export function buildCastle(region) {
   stall(209, -118.5, 0x2a4a6a);
   displayWares(group, 'quartermaster', 197, B + 0.95, -118.5);
   displayWares(group, 'alchemist', 209, B + 0.95, -118.5);
+  // Diegetic stock: a weapon rack and shield behind the Quartermaster, barrels and crates;
+  // the Alchemist's tiered shelf of draughts.
+  const swords = ['iron_longsword', 'saber', 'shortblade'].map((t) => { const sw = makeSword(t === 'iron_longsword' ? 'longsword' : t); sw.rotation.x = -0.1; return sw; });
+  const rack = weaponRack(swords);
+  rack.position.set(197, B, -121.6);
+  group.add(rack);
+  const shield = makeShield(0.36);
+  shield.position.set(194.4, B + 1.0, -121.4); shield.rotation.y = 0.3;
+  group.add(shield);
+  for (const [x, z, k] of [[193.6, -117.6, 'b'], [200.6, -118.2, 'c'], [201.2, -117.4, 'c'], [205.4, -117.6, 'b'], [212.6, -118, 'c']]) {
+    const o = k === 'b' ? barrel() : crate(0.55);
+    o.position.set(x, B, z); o.rotation.y = x * 0.7;
+    group.add(o);
+  }
+  const shelf = potionShelf();
+  shelf.position.set(209, B, -121.8);
+  group.add(shelf);
+  for (const [x, z] of [[220.4, -109.8], [219.6, -113.4]]) { const c = crate(0.6); c.position.set(x, -19.35, z); group.add(c); }
   const qm = person(group, 197, B, -120.2, 0, { kit: 'merchant', female: true, shirt: 0x5a4632, vest: 0x3a2a1c, trousers: 0x2e2a24, cap: false, hair: 0x6a6056, beard: false, bulk: 1.05 });
   const al = person(group, 209, B, -120.2, 0, { kit: 'alchemist', female: true, shirt: 0x34404e, vest: 0x1e2a34, trousers: 0x2a2a30, cap: false, hair: 0x2a1a12, beard: false, bulk: 0.9 });
   const fenceP = fence;

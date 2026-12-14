@@ -19,6 +19,7 @@ import { buildFigure } from '../figure.js';
 import { registerLight } from '../lighting.js';
 import { Lock } from '../interactables.js';
 import { ITEMS } from '../data/items.js';
+import { MaterialLibrary as ML } from '../graphics/MaterialLibrary.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const world = () => (G.quest.state.world = G.quest.state.world || {});
@@ -276,13 +277,22 @@ export class PaleMaw extends Boss {
   constructor(region, key, opts) {
     super(region, key, { name: 'The Pale Maw', hp: 300, ...opts });
     this.subtitle = 'It swims through stone · watch the ground';
-    const mat = new THREE.MeshStandardMaterial({ color: 0xd8cfc0, roughness: 0.45, emissive: 0x2a2420, emissiveIntensity: 0.5 });
+    // Pale ridged hide (MaterialLibrary chitin, bleached) with a darker ring at every segment.
+    const mat = ML.get('chitin', { color: 0xe0d6c4, repeat: [2, 2], emissive: 0x2a2420, emissiveIntensity: 0.4 });
+    const ringMat = ML.get('chitin', { color: 0x8a7a68, repeat: [3, 1] });
     this.segs = [];
     this.root = new THREE.Group();
     for (let i = 0; i < 18; i++) {
       const r = 1.05 - i * 0.04;
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mat);
-      m.scale.set(1, 0.95, 1.2);
+      // A lathe-turned segment: swollen middle, pinched ends, overlapping its neighbours.
+      const prof = [[0.55, -0.7], [0.9, -0.45], [1.0, -0.1], [0.97, 0.25], [0.8, 0.55], [0.6, 0.72]].map(([a, b]) => new THREE.Vector2(a * r, b * r));
+      const g = new THREE.LatheGeometry(prof, 16).rotateX(Math.PI / 2);
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mat);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.93, r * 0.06, 6, 20), ringMat);
+      ring.position.z = -0.42 * r;
+      m.add(ring);
+      m.scale.set(1, 0.95, 1.0);
       this.root.add(m);
       this.segs.push(m);
     }

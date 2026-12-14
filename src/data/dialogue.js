@@ -133,6 +133,7 @@ export const DIALOGUE = {
           "Two ways out. Up the old shaft on the ledge: the Foundry, Maren if she's alive, the Watch post, the lift to the Hold.",
           "Or east through the crack, down into the Great Cavern and Duskhold. If I were young and had both legs, I'd go east. Duskhold buys what you find and sells what you need.",
           "The Deeps are full of old things. Mines nobody works, barrows older than the Guild, and things living in them that don't like visitors. Go careful. Come back to the fire if it gets bad.",
+          { when: { noItem: 'rusty_shortblade' }, text: "And take that blade lying by the culvert where I found you. Whoever owned it won't need it now. Press R to draw it." },
         ],
         effects: [{ set: { knowsEastCrack: true } }, { when: { notFlag: 'bramGaveBandages' }, give: ['linen_bandage', 2] }, { set: { bramGaveBandages: true } }],
         choices: [

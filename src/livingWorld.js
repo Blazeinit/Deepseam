@@ -428,7 +428,7 @@ export class LivingWorld {
       if (def.hints && !G.voice.busy && !G.npcs.talkingTo && !(b.hintT > 0)) {
         const heard = (G.quest.state.hintsHeard = G.quest.state.hintsHeard || []);
         let h = null;
-        for (const x of def.hints) if (!heard.includes(x.id) && d < x.range && Math.abs(n.root.position.y - you.y) < 4 && x.when(flags, you)) { h = x; break; }
+        for (const x of def.hints) if (!heard.includes(x.id) && d < x.range && Math.abs(n.root.position.y - you.y) < 4 && x.when(flags, you, G.quest)) { h = x; break; }
         if (h) { heard.push(h.id); b.t = Math.max(b.t, 8); b.hintT = 4; this._speak(n, h.text, d); continue; }
       }
       if (b.hintT > 0) b.hintT -= dt;

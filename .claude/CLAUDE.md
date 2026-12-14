@@ -40,6 +40,7 @@ menu, inspect, note and paused freeze it. The pointer is released for menu/inspe
 | UI | `hud.js`, `ui/menu.js` (windowed Character/Inventory/Map/Runes/Journal), `style.css`, `settings.js` |
 | Story | `data/` (questState, dialogue, notes, lore, topics, recipes, campaign.json, validate.js), `dialogueRunner.js` |
 | Presentation | `cutscene.js`, `awaken.js` (wake-up + tally card), `ending.js`, `audio/score.js` |
+| Models & materials | `graphics/MaterialLibrary.js` (cached canvas PBR: map + roughness + bump; steel/bronze/leather/linen/wool/skin/chitin/stone/wood; cave env map for metals), `characters/CharacterBuilder.js` (sculpted rig + kits: miner, smelter, merchant, alchemist, fence, watch, watchCaptain, husk, warden; same joint API as before; <~10k tris), `characters/Creatures.js` (beetle), `items/ItemMeshFactory.js` (swords, pick, shield, barrel, crate, racks, shelves). `figure.js` re-exports the builder. Dev turntable: `/tools/modelview.html?set=people|close|faces|items|sword|beetle|warden` |
 | Voice | `audio/voice.js` (Kokoro recordings, speech-synthesis fallback, `busy`), `lipSync.js` (jaw follows loudness) |
 | Wall props / caves | `WallSnapper.js` (snapToWall; walls are World.solid meshes tagged `userData.wall`), `wallProps.js`, `CaveGenerator.js` |
 | Traversal | `TraversalController.js` (presentation over player.js movement; slide via velocity) |
@@ -56,7 +57,7 @@ Project-specific: `fp-hands-viewmodel`, `procedural-3d-models`, `hybrid-action-r
 `status-effects-alchemy`, `save-load-persistence`, `corpse-looting-hitboxes`,
 `dungeon-scene-builder`, `rpg-story-quest-writer`, `rpg-campaign-builder`, `3d-item-inspection`,
 `rpg-voice-audio`, `aaa-menu-presentation`, `rpg-menu-builder`, `rpg-store`, `underground-castle`,
-`subterranean-open-world`, `procedural-mine-builder`, plus the earlier sets
+`subterranean-open-world`, `procedural-mine-builder`, `3d-model-sculptor`, plus the earlier sets
 (sword-combat, enemy-ai-combat, 3d-audio, 3d-game-ui, morrowind-*, cinematic-cutscene, ...) and
 the Three.js reference packs (`threejs-*`).
 

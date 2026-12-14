@@ -71,6 +71,11 @@ the Keep gate to steal its heirlooms (the lever inside opens a shortcut shaft). 
   Warden**: Unbind or Shove his lantern-ward, jump his shockwave.
 Each boss leaves a trophy, scrip and a **memory fragment** — pieces of how you got here.
 
+**Finding a weapon.** A rusted shortblade lies by the culvert where you wake (it glints; Bram will
+point it out), a miner's pick at the foot of Support Pillar 2, a Watch saber in the Guard Post; in
+the Deeps, the Quartermaster sells a longsword and chests in the Barrow and the Hollowdeep hold more.
+Press R to draw.
+
 **Trade.** Scrip, item values and weights are one table (data/items.js). The Quartermaster,
 Alchemist and Quill the Cistern Fence each have their own purse, stock, restock timer and tastes;
 prices follow disposition and Willpower; anything you steal is tagged and only the fence will
@@ -175,6 +180,10 @@ src/deeps/           field.js (cave SDF) · surfaceNets.js · rockMaterial.js ·
 src/generators/      mine.js (timber mine) · ruin.js (barrow dungeon)
 src/castle/          castle.js (Duskhold)
 src/economy/         merchants.js · trade.js · tradeUI.js
+src/graphics/        MaterialLibrary.js (procedural PBR textures, cached)
+src/characters/      CharacterBuilder.js (sculpted people + outfits/armour) · Creatures.js (beetles)
+src/items/           ItemMeshFactory.js (swords, pick, shield, stall props)
+tools/modelview.html dev turntable for the procedural models (npm run dev, then /tools/modelview.html?set=people)
 src/save.js          save/load snapshot + per-room restorers
 src/data/            questState.js · dialogue.js · notes.js · lore.js · recipes.js · barks.js · validate.js
 ```

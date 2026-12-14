@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { textureLibrary } from './ProceduralTextures.js';
+import { makeSword as factorySword } from './items/ItemMeshFactory.js';
 
 export const SWORD_TYPES = {
   // Pitted night-shift shortsword: 0.70 m overall.
@@ -78,8 +79,11 @@ function cached(key, make) {
   return geoCache.get(key);
 }
 
-/** Build a sword (grip-centred, blade +Y). */
-export function makeSword(type = 'saber') {
+/** Build a sword (grip-centred, blade +Y): the sculpted version lives in items/ItemMeshFactory.js. */
+export function makeSword(type = 'saber') { return factorySword(type); }
+
+/** The original lighter-weight sword (kept for reference / low-detail use). */
+export function makeSwordSimple(type = 'saber') {
   const p = SWORD_TYPES[type];
   const root = new THREE.Group();
   root.name = `sword_${type}`;

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { buildFigure, triangleCount } from '../src/figure.js';
 import { buildBeetle } from '../src/enemies/skitterers.js';
+import { makeSword, makePick, makeShield, barrel, crate, potionShelf } from '../src/items/ItemMeshFactory.js';
 
 const set = new URLSearchParams(location.search).get('set') || 'people';
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -46,6 +47,18 @@ if (set === 'people') {
   fig({ kit: 'miner' }, -0.5);
   fig({ kit: 'smelter', skin: 0xc89a7a, beard: false, cap: false, hair: 0x2a1a12, bulk: 0.9, female: true }, 0.5);
   cam.position.set(0, 1.62, 1.6); cam.lookAt(0, 1.58, 0);
+} else if (set === 'items') {
+  key.intensity = 3.2;
+  ['shortblade', 'saber', 'longsword'].forEach((t, i) => { const sw = makeSword(t); sw.scale.setScalar(1.6); sw.position.y = 0.9; add(sw, -1.5 + i * 0.45); });
+  const pk = makePick(); pk.scale.setScalar(1.3); pk.rotation.z = Math.PI / 2; pk.position.y = 0.6; add(pk, -0.05);
+  const sh = makeShield(); sh.position.y = 0.7; sh.rotation.y = 0.35; add(sh, 0.75);
+  const b = barrel(); add(b, 1.55); b.position.z = -0.4;
+  const c = crate(0.55); add(c, 2.2); c.position.z = 0.2;
+  cam.position.set(0.3, 1.1, 3.6); cam.lookAt(0.3, 0.7, 0);
+} else if (set === 'sword') {
+  key.intensity = 3.5;
+  const sw = makeSword('longsword'); sw.rotation.z = -Math.PI / 2; sw.rotation.x = 0.5; sw.position.y = 1; add(sw, 0);
+  cam.position.set(0.05, 1.15, 0.75); cam.lookAt(0.05, 1.0, 0);
 } else if (set === 'beetle') {
   const b = buildBeetle(); b.root.scale.setScalar(3); add(b.root, -1);
   const c = buildBeetle(); c.root.scale.setScalar(3); c.root.rotation.y = Math.PI / 2; add(c.root, 1);

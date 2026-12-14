@@ -13,6 +13,7 @@ export const BARKS = {
       { id: 'water', range: 20, when: (f, p) => p.z > 5.8 && p.y < 0.6 && p.x < 9, text: "Out of the water! It's rising, and it's colder than it looks." },
       { id: 'ledge', range: 20, when: (f, p) => p.z < -3.6 && p.x < 3 && p.y < 1 && !f.shaftBarricadeBurned, text: "That ledge is too high to jump. Stack a couple of those crates and climb." },
       { id: 'crack', range: 22, when: (f, p) => p.x > 7.5 && Math.abs(p.z + 0.5) < 3.2 && p.y < 2 && !f.greatCavernReached, text: "That crack runs east, all the way down to the Great Cavern. Long walk in the dark. Take the torch, and come back if it gets bad." },
+      { id: 'blade', range: 22, when: (f, p, q) => Math.hypot(p.x + 5.6, p.z - 6.4) < 4.5 && p.y < 1.5 && !q.hasItem('rusty_shortblade'), text: "That's a blade at your feet, by the culvert. Take it. You'll want an edge down here." },
       { id: 'talk', range: 9, when: (f, p) => !f.metBram && !f.bramGuided, text: "Easy. Easy now. Come and sit. You've been asleep three days." },
     ],
     lines: [

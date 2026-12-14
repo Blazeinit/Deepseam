@@ -20,6 +20,7 @@ import { vnoise3 } from './field.js';
 import { registerLight } from '../lighting.js';
 import { buildModel } from '../models.js';
 import { ITEMS } from '../data/items.js';
+import { MaterialLibrary as ML } from '../graphics/MaterialLibrary.js';
 
 const _v = new THREE.Vector3();
 const world = () => (G.quest.state.world = G.quest.state.world || {});
@@ -104,13 +105,19 @@ export function chest(region, key, { x, z, yaw = 0, items = [], scrip = 0, locke
   const id = `${region.id}:${key}`;
   const fy = region.field.floorAt(x, z);
   const g = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.85 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, metalness: 0.8, roughness: 0.5 });
+  const wood = ML.get('wood', { color: 0x6a4a30, repeat: [2, 1] });
+  const iron = ML.get('steel', { color: 0x6a6e74, repeat: [2, 2] });
   const base = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 0.6), wood); base.position.y = 0.25; g.add(base);
   const lid = new THREE.Group(); lid.position.set(0, 0.5, -0.3); g.add(lid);
   const lidM = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.0, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), wood);
   lidM.position.z = 0.3; lid.add(lidM);
   for (const sx of [-0.35, 0.35]) { const band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.52, 0.62), iron); band.position.set(sx, 0.25, 0); g.add(band); }
+  // Corner brackets and a keyhole plate (hero-prop trim).
+  for (const [cx, cz] of [[-0.5, -0.3], [0.5, -0.3], [-0.5, 0.3], [0.5, 0.3]]) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.5, 0.07), iron); br.position.set(cx * 0.98, 0.25, cz * 0.98); g.add(br); }
+  const plateShape = new THREE.Shape(); plateShape.moveTo(-0.06, -0.07); plateShape.lineTo(0.06, -0.07); plateShape.lineTo(0.06, 0.05); plateShape.quadraticCurveTo(0, 0.1, -0.06, 0.05); plateShape.closePath();
+  const kh = new THREE.Path(); kh.absarc(0, 0.01, 0.014, 0, Math.PI * 2); plateShape.holes.push(kh);
+  const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(plateShape, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 }), ML.get('bronze', { repeat: [1, 1] }));
+  plate.position.set(0, 0.4, 0.305); g.add(plate);
   g.position.set(x, fy, z); g.rotation.y = yaw;
   region.content.add(g);
   const open = () => { lid.rotation.x = -1.6; };

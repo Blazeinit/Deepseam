@@ -3,6 +3,7 @@
 // flat (long axis along X) so it can lie on the ground as a physics prop.
 
 import * as THREE from 'three';
+import { makePick, makeShield } from './items/ItemMeshFactory.js';
 import { makeSwordProp } from './swords.js';
 
 const M = {
@@ -108,16 +109,8 @@ export const MODELS = {
   // Swords come from the parametric sword factory (swords.js); flat on the ground here.
   shortblade: () => makeSwordProp('shortblade'),
   saber: () => makeSwordProp('saber'),
-  pick() {
-    const g = new THREE.Group();
-    g.add(mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.8, 8).rotateZ(Math.PI / 2), M.wood, 0, 0, 0));
-    const head = new THREE.Group();
-    head.position.x = 0.36;
-    for (const s of [-1, 1]) head.add(mesh(new THREE.ConeGeometry(0.03, 0.28, 6), M.iron, 0, 0, s * 0.13, s * Math.PI / 2, 0, 0));
-    head.add(mesh(new THREE.BoxGeometry(0.07, 0.06, 0.07), M.iron));
-    g.add(head);
-    return g;
-  },
+  pick: () => makePick(),
+  shield: () => makeShield(0.3),
   gloves() {
     const g = new THREE.Group();
     for (const s of [-1, 1]) {

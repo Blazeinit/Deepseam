@@ -110,6 +110,11 @@
   "text": "The Deeps are full of old things. Mines nobody works, barrows older than the Guild, and things living in them that don't like visitors. Go careful. Come back to the fire if it gets bad."
  },
  {
+  "id": "bram_09e09a52",
+  "npc": "bram",
+  "text": "And take that blade lying by the culvert where I found you. Whoever owned it won't need it now. Press R to draw it."
+ },
+ {
   "id": "bram_a46e3f55",
   "npc": "bram",
   "text": "Don't stand there gawping. What do you need?"
@@ -888,6 +893,11 @@
   "id": "bram_f257d6d1",
   "npc": "bram",
   "text": "That crack runs east, all the way down to the Great Cavern. Long walk in the dark. Take the torch, and come back if it gets bad."
+ },
+ {
+  "id": "bram_b8c09cee",
+  "npc": "bram",
+  "text": "That's a blade at your feet, by the culvert. Take it. You'll want an edge down here."
  },
  {
   "id": "bram_3b70ec28",

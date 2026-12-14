@@ -62,6 +62,20 @@ function makeSmokeTexture() {
   return tex;
 }
 
+let glintTex = null;
+/** A four-point star for item glints. */
+function starTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.15, 'rgba(255,240,200,0.6)'); grad.addColorStop(1, 'rgba(255,220,160,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = 'rgba(255,255,255,0.9)';
+  g.fillRect(31, 2, 2, 60); g.fillRect(2, 31, 60, 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export class PropManager {
   constructor(scene, physics) {
     this.scene = scene;
@@ -157,7 +171,17 @@ export class PropManager {
     addHitbox(mesh, Math.max(0.3, size.x), Math.max(0.22, size.y), Math.max(0.3, size.z));
     const body = new Body({ pos: { x, y: y + half.y, z }, half, mesh, mass: Math.max(0.2, def.weight), friction: 9, bounce: 0.12, kind: def.kind === 'weapon' ? 'metal' : 'item' });
     body.stiffness = 16;
-    return this._add({ type: 'item', itemId: id, body, mesh, holdDistance: 0.9, throwSpeed: 9 });
+    // Weapons lying in the world glint now and then, so they can be found in the dark.
+    let glint = null;
+    if (def.kind === 'weapon') {
+      if (!glintTex) glintTex = starTexture();
+      glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTex, color: 0xfff0d0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
+      glint.scale.setScalar(0.25);
+      glint.userData.noRay = true;
+      glint.userData.phase = Math.random() * 6;
+      mesh.add(glint);
+    }
+    return this._add({ type: 'item', itemId: id, body, mesh, holdDistance: 0.9, throwSpeed: 9, glint });
   }
 
   _add(prop) {
@@ -249,6 +273,16 @@ export class PropManager {
   }
 
   update(dt) {
+    this._glintT = (this._glintT || 0) + dt;
+    for (const prop of this.props) {
+      const g = prop.glint;
+      if (!g) continue;
+      const k = Math.sin(this._glintT * 1.7 + g.userData.phase);
+      const on = prop.body.held ? 0 : Math.max(0, (k - 0.82) / 0.18);
+      g.material.opacity = on;
+      g.scale.setScalar(0.18 + on * 0.22);
+      g.material.rotation = this._glintT * 0.6;
+    }
     this._puffTimer -= dt;
     const emit = this._puffTimer <= 0;
     if (emit) this._puffTimer = 0.12;

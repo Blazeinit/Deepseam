@@ -182,6 +182,30 @@ const PRESETS = {
 
 const matCache = new Map();
 
+// A tiny warm "torch-lit cave" environment for metals only (so steel reads as steel without an
+// image-based ambient brightening the whole world): dark roof, ember band at the horizon, soot floor.
+let envCube = null;
+function caveEnv() {
+  if (envCube) return envCube;
+  const face = (kind) => {
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const g = c.getContext('2d');
+    if (kind === 'top') { g.fillStyle = '#0b0c10'; g.fillRect(0, 0, 32, 32); }
+    else if (kind === 'bottom') { g.fillStyle = '#1a120c'; g.fillRect(0, 0, 32, 32); }
+    else {
+      const gr = g.createLinearGradient(0, 0, 0, 32);
+      gr.addColorStop(0, '#0c0d12'); gr.addColorStop(0.42, '#3a2a1e'); gr.addColorStop(0.52, '#b4743c'); gr.addColorStop(0.62, '#4a3020'); gr.addColorStop(1, '#140e0a');
+      g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+      if (kind === 'px') { g.fillStyle = 'rgba(255,190,120,0.9)'; g.beginPath(); g.arc(16, 15, 4, 0, Math.PI * 2); g.fill(); } // a fire
+    }
+    return c;
+  };
+  envCube = new THREE.CubeTexture([face('px'), face('nx'), face('top'), face('bottom'), face('pz'), face('nz')]);
+  envCube.colorSpace = THREE.SRGBColorSpace;
+  envCube.needsUpdate = true;
+  return envCube;
+}
+
 export const MaterialLibrary = {
   archetypes: Object.keys(ARCH),
 
@@ -205,6 +229,7 @@ export const MaterialLibrary = {
       vertexColors: !!opts.vertexColors,
       transparent: !!opts.transparent,
     });
+    if (name === 'steel' || name === 'bronze') { mat.envMap = caveEnv(); mat.envMapIntensity = 1.1; }
     mat.name = `ml:${name}`;
     matCache.set(key, mat);
     return mat;
