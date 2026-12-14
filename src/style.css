@@ -793,8 +793,8 @@ body.touch .book-foot, body.touch .dlg-foot, body.touch #menu .menu-hint, body.t
   .nav-btn { padding: 7px 14px; font-size: 14px; margin: 0; }
   .nav-btn small { font-size: 10px; }
   #title .hint { display: none; }
-  #title .title-wrap { transform: none !important; }
-  #title .controls { background: rgba(14, 11, 9, 0.94) !important; cursor: pointer; position: fixed; right: max(3vw, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); width: min(360px, 40vw); max-height: 90dvh; overflow: auto; font-size: 13px; z-index: 2; }
+  #title .title-wrap { transform: none !important; transform-style: flat !important; }
+  #title .controls { background: rgba(14, 11, 9, 0.94) !important; cursor: pointer; left: auto !important; margin: 0 !important; position: fixed; right: max(3vw, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); width: min(360px, 40vw); max-height: 90dvh; overflow: auto; font-size: 13px; z-index: 2; }
   .overlay .panel { max-height: calc(100dvh - 20px); overflow: auto; }
   .pause-panel { padding: 14px 18px !important; }
   .pause-panel h2 { margin: 0 0 8px; font-size: 20px; }

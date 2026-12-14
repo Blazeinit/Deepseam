@@ -113,9 +113,11 @@ function gauss(d2, s) { return Math.exp(-d2 / (2 * s * s)); }
  * brows follow the ridge). Returns { geo, at(nx, ny, lift) } — at() gives the surface point
  * for a front-facing normalized (nx, ny), pushed `lift` metres out along +Z.
  */
-function sculptHead(r, { gaunt = 0, beardShadow = false, female = false, hi = false } = {}) {
+function sculptHead(r, { gaunt = 0, brow = 0, nose = 0, jaw = 0, beardShadow = false, female = false, hi = false, morphs = false } = {}) {
   const fem = female ? 1 : 0;
-  const deform = (nx, ny, nz, out) => {
+  const P = { gaunt, brow, nose, jaw };
+  const deform = (nx, ny, nz, out, q = P) => {
+    const { gaunt, brow, nose, jaw } = q;
     let x = nx * r, y = ny * r, z = nz * r;
     // Skull: taller than wide, fuller at the back, the jaw tapering to the chin.
     x *= female ? 0.76 : 0.8; y *= 1.16; z *= 0.96;
@@ -125,7 +127,7 @@ function sculptHead(r, { gaunt = 0, beardShadow = false, female = false, hi = fa
     if (ny < 0) y *= 1 - 0.14 * Math.min(1, -ny * 1.4);   // shorter lower face: brow-to-nose ~ nose-to-chin
     const front = Math.max(0, nz), ax = Math.abs(nx);
     // Brow ridge, with a soft dip at the glabella; forehead slopes back above it.
-    z += r * 0.085 * front * gauss((ny - 0.21) ** 2, 0.05) * (1 - 0.35 * gauss(nx * nx, 0.03)) * (1 - 0.45 * fem);
+    z += r * 0.085 * (1 + 0.7 * brow) * front * gauss((ny - 0.21) ** 2, 0.05) * (1 - 0.35 * gauss(nx * nx, 0.03)) * (1 - 0.45 * fem);
     z -= r * 0.03 * front * gauss((ny - 0.6) ** 2, 0.15);
     for (const sx of [-1, 1]) {
       // Eye sockets: deep, a little wider than tall.
@@ -135,15 +137,15 @@ function sculptHead(r, { gaunt = 0, beardShadow = false, female = false, hi = fa
       z += r * (0.055 - gaunt * 0.045) * front * cb; x += sx * r * 0.03 * cb;
       if (gaunt) z -= r * 0.08 * gaunt * front * gauss((nx - sx * 0.42) ** 2 + (ny + 0.32) ** 2, 0.12);
       // Jaw angle (masseter) — squarer on men.
-      x += sx * r * (0.045 - 0.025 * fem) * gauss((nx - sx * 0.62) ** 2 + (ny + 0.48) ** 2, 0.12);
+      x += sx * r * (0.045 - 0.025 * fem + 0.04 * jaw) * gauss((nx - sx * 0.62) ** 2 + (ny + 0.48) ** 2, 0.12);
       // Laugh lines from the nostrils to the mouth corners.
       const t = ny + 0.2 + (ax - 0.2) * 0.5;
       z -= r * 0.018 * front * gauss((ax - 0.23 - (ny + 0.2) * -0.15) ** 2 + 0.2 * t * t, 0.012) * gauss((ny + 0.27) ** 2, 0.08);
     }
     // Nose: a narrow bridge between the eyes, a rounded tip, nostril wings, the philtrum below.
-    z += r * 0.15 * front * gauss(nx * nx, 0.04) * gauss((ny + 0.02) ** 2, 0.11);
-    z += r * 0.27 * front * gauss(nx * nx * 1.3 + (ny + 0.16) ** 2, 0.055);
-    z += r * 0.075 * front * gauss((ax - 0.11) ** 2 + (ny + 0.19) ** 2, 0.04);
+    z += r * 0.15 * (1 + 0.45 * nose) * front * gauss(nx * nx, 0.04) * gauss((ny + 0.02) ** 2, 0.11);
+    z += r * 0.27 * (1 + 0.5 * nose) * front * gauss(nx * nx * 1.3 + (ny + 0.16) ** 2, 0.055);
+    z += r * 0.075 * (1 + 0.6 * nose) * front * gauss((ax - 0.11) ** 2 + (ny + 0.19) ** 2, 0.04);
     z -= r * 0.035 * front * gauss(nx * nx + (ny + 0.235) ** 2, 0.025);
     // Lips: upper lip with a bow, a fuller lower lip, the mouth line and its corners.
     z += r * (0.055 + 0.02 * fem) * front * gauss(nx * nx * 0.5 + (ny + 0.305) ** 2, 0.03) * (1 + 0.25 * gauss((ax - 0.05) ** 2, 0.01));
@@ -151,7 +153,7 @@ function sculptHead(r, { gaunt = 0, beardShadow = false, female = false, hi = fa
     z -= r * 0.05 * front * gauss(nx * nx * 0.35 + (ny + 0.355) ** 2, 0.014);
     z -= r * 0.03 * front * gauss((ax - 0.21) ** 2 + (ny + 0.355) ** 2, 0.025);
     // Chin and the groove above it.
-    z += r * (0.085 - 0.02 * fem) * front * gauss(nx * nx * 1.2 + (ny + 0.63) ** 2, 0.08);
+    z += r * (0.085 - 0.02 * fem + 0.035 * jaw) * front * gauss(nx * nx * 1.2 + (ny + 0.63) ** 2, 0.08);
     z -= r * 0.02 * front * gauss(nx * nx * 0.5 + (ny + 0.5) ** 2, 0.03);
     out.set(x, y, z);
     return out;
@@ -163,9 +165,15 @@ function sculptHead(r, { gaunt = 0, beardShadow = false, female = false, hi = fa
   const p = g.attributes.position;
   const col = new Float32Array(p.count * 3);
   const v = new THREE.Vector3();
+  // character-creator skill: with morphs, the base is neutral and each slider is a relative
+  // morph target (gaunt, brow, nose, jaw) driven by morphTargetInfluences — no rebuild per tick.
+  const ZERO = { gaunt: 0, brow: 0, nose: 0, jaw: 0 };
+  const unit = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { unit[i * 3] = p.getX(i) / r; unit[i * 3 + 1] = p.getY(i) / r; unit[i * 3 + 2] = p.getZ(i) / r; }
+  const base = morphs ? ZERO : P;
   for (let i = 0; i < p.count; i++) {
-    const nx = p.getX(i) / r, ny = p.getY(i) / r, nz = p.getZ(i) / r;
-    deform(nx, ny, nz, v);
+    const nx = unit[i * 3], ny = unit[i * 3 + 1], nz = unit[i * 3 + 2];
+    deform(nx, ny, nz, v, base);
     p.setXYZ(i, v.x, v.y, v.z);
     const front = Math.max(0, nz), ax = Math.abs(nx);
     // Vertex colour (multiplies the skin texture): flushed cheeks, nose and ears, shadowed
@@ -188,13 +196,38 @@ function sculptHead(r, { gaunt = 0, beardShadow = false, female = false, hi = fa
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
-  const at = (nx, ny, lift = 0) => {
+  const names = ['gaunt', 'brow', 'nose', 'jaw'];
+  if (morphs) {
+    g.morphAttributes.position = [];
+    g.morphAttributes.normal = [];
+    const tmp = new THREE.BufferGeometry();
+    tmp.setIndex(g.index);
+    for (const name of names) {
+      const q = { ...ZERO, [name]: 1 };
+      const pos = new Float32Array(p.count * 3), d = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) {
+        deform(unit[i * 3], unit[i * 3 + 1], unit[i * 3 + 2], v, q);
+        pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z;
+        d[i * 3] = v.x - p.getX(i); d[i * 3 + 1] = v.y - p.getY(i); d[i * 3 + 2] = v.z - p.getZ(i);
+      }
+      tmp.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      tmp.computeVertexNormals();
+      const tn = tmp.attributes.normal.array, bn = g.attributes.normal.array, dn = new Float32Array(p.count * 3);
+      for (let k = 0; k < dn.length; k++) dn[k] = tn[k] - bn[k];
+      const pa = new THREE.BufferAttribute(d, 3); pa.name = name;
+      g.morphAttributes.position.push(pa);
+      g.morphAttributes.normal.push(new THREE.BufferAttribute(dn, 3));
+    }
+    g.morphTargetsRelative = true;
+    tmp.dispose();
+  }
+  const at = (nx, ny, lift = 0, q = morphs ? ZERO : P) => {
     const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-    const out = deform(nx, ny, nz, new THREE.Vector3());
+    const out = deform(nx, ny, nz, new THREE.Vector3(), q);
     out.z += lift;
     return out;
   };
-  return { geo: g, at };
+  return { geo: g, at, names, P };
 }
 
 /** Hair / beard shells: a sphere cap deformed to the skull with tufty, irregular edges. */
@@ -436,8 +469,17 @@ export function buildCharacter(o = {}) {
   head.position.y = 0.15;
   neck.add(head);
   const headR = 0.112;
-  const sculpt = sculptHead(headR, { gaunt: c.gaunt || (K.ragged ? 0.9 : 0), beardShadow: !!c.beard, female: !!c.female, hi: !!c.hiRes });
-  head.add(mesh(sculpt.geo, skinVC));
+  const face = c.face || {};
+  const sculpt = sculptHead(headR, { gaunt: c.gaunt || (K.ragged ? 0.9 : 0), brow: face.brow || 0, nose: face.nose || 0, jaw: face.jaw || 0, beardShadow: !!c.beard, female: !!c.female, hi: !!c.hiRes, morphs: !!c.morphs });
+  const headMesh = mesh(sculpt.geo, skinVC);
+  headMesh.userData.keep = true; // never merged (morph targets)
+  head.add(headMesh);
+  const faceRig = { head: headMesh, brows: [], browDz: 0 };
+  if (c.morphs) {
+    // Brows ride the brow-ridge morph: how far the ridge moves at the brow line per unit.
+    const a = sculpt.at(0.3, 0.21, 0, { gaunt: 0, brow: 0, nose: 0, jaw: 0 }), b = sculpt.at(0.3, 0.21, 0, { gaunt: 0, brow: 1, nose: 0, jaw: 0 });
+    faceRig.browDz = b.z - a.z;
+  }
   // Ears: a C-shaped rim (partial torus) with a lobe.
   for (const side of [-1, 1]) {
     const ear = mesh(new THREE.TorusGeometry(0.02, 0.007, 6, 12, Math.PI * 1.4), skin, side * headR * 0.82, 0.0, -0.01);
@@ -469,8 +511,11 @@ export function buildCharacter(o = {}) {
     // Brow: thicker at the inner end, following the ridge.
     const bw = c.female ? 0.0016 : 0.0023;
     const bp = [[0.13, 0.185], [0.24, 0.21], [0.36, 0.21], [0.47, 0.18]].map(([nx, ny]) => { const q = sculpt.at(side * nx, ny, 0.0015); return [q.x, q.y, q.z]; });
-    head.add(mesh(tube(bp, bw, { seg: 10, radial: 4 }), hairMat));
-    head.add(mesh(tube(bp.slice(0, 2), bw * 1.35, { seg: 4, radial: 4 }), hairMat));
+    const browGroup = new THREE.Group();
+    browGroup.add(mesh(tube(bp, bw, { seg: 10, radial: 4 }), hairMat));
+    browGroup.add(mesh(tube(bp.slice(0, 2), bw * 1.35, { seg: 4, radial: 4 }), hairMat));
+    head.add(browGroup);
+    faceRig.brows.push(browGroup);
   }
   // Jaw (moves for speech) carries the lower lip and the beard.
   const jaw = new THREE.Group();
@@ -603,7 +648,19 @@ export function buildCharacter(o = {}) {
 
   mergeByMaterial(spine); mergeByMaterial(chest); mergeByMaterial(head); mergeByMaterial(pelvis);
   root.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-  return { root, pelvis, spine, chest, neck, head, jaw, arms, legs, materials: { skin, shirt, trousers } };
+  // character-creator skill: standard bone names and named attachment sockets.
+  pelvis.name = 'pelvis'; spine.name = 'spine'; chest.name = 'chest'; neck.name = 'neck'; head.name = 'head';
+  arms.forEach((a, i) => { const s = i === 0 ? 'R' : 'L'; a.shoulder.name = `upperArm_${s}`; a.elbow.name = `forearm_${s}`; a.hand.name = `hand_${s}`; });
+  legs.forEach((l, i) => { const s = i === 0 ? 'R' : 'L'; l.hip.name = `thigh_${s}`; l.knee.name = `shin_${s}`; l.ankle.name = `foot_${s}`; });
+  const socket = (name, parent, x, y, z) => { const o = new THREE.Object3D(); o.name = name; o.position.set(x, y, z); parent.add(o); return o; };
+  const sockets = {
+    hand_R: socket('socket_hand_R', arms[0].hand, 0, -0.085, 0.015),   // arms[0] is the figure's right (it faces +Z)
+    hand_L: socket('socket_hand_L', arms[1].hand, 0, -0.08, 0.01),
+    head: socket('socket_head', head, 0, 0.14, 0),
+    back: socket('socket_back', chest, 0, 0.0, -0.16 * B),
+    chest: socket('socket_chest', chest, 0, 0.0, 0.14 * B),
+  };
+  return { root, pelvis, spine, chest, neck, head, jaw, arms, legs, sockets, faceRig, materials: { skin, skinVC, shirt, trousers, hair: hairMat, leather, boots: bootLeather } };
 }
 
 /** Sit the figure down on a seat of the given height (figure origin = floor). */

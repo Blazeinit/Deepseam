@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Deepseam · Character Studio</title>
+  <meta name="theme-color" content="#0d0a08" />
+  <link rel="stylesheet" href="/src/creator/creator.css" />
+</head>
+<body>
+  <header class="st-top">
+    <a class="st-back" href="./index.html">‹ Deepseam</a>
+    <h1>Character Studio</h1>
+    <span class="st-status" id="st-status">Looking for models…</span>
+  </header>
+
+  <main class="st-grid">
+    <!-- Left: who you are (build) -->
+    <aside class="st-panel st-left" aria-label="Build">
+      <div class="st-panel-switch"><button data-panel="build" class="on">Build</button><button data-panel="look">Look</button></div>
+      <section>
+        <h2>Name</h2>
+        <input id="st-name" type="text" maxlength="24" placeholder="What do they call you?" autocomplete="off" />
+      </section>
+      <section>
+        <h2>Origin</h2>
+        <div id="st-origins" class="st-origins"></div>
+      </section>
+      <section>
+        <h2>Attributes <small id="st-points"></small></h2>
+        <div id="st-attrs"></div>
+      </section>
+      <section>
+        <h2>Major skills <small id="st-majors-left"></small></h2>
+        <div id="st-skills" class="st-chips"></div>
+        <p class="st-fine">Majors start at rank 15 and learn 25% faster. The rest start at 5.</p>
+      </section>
+    </aside>
+
+    <!-- Centre: the studio -->
+    <section class="st-stage" aria-label="Character preview">
+      <canvas id="st-canvas"></canvas>
+      <div class="st-model-label" id="st-model-label"></div>
+      <div class="st-hint">Drag to turn · scroll or pinch to zoom</div>
+      <div class="st-actions" role="group" aria-label="Action preview">
+        <span>Action preview</span>
+        <button data-anim="idle" class="on">Idle</button><button data-anim="walk">Walk</button><button data-anim="attack">Attack</button><button data-anim="celebrate">Celebrate</button>
+      </div>
+      <button id="st-confirm" class="st-confirm">Confirm Character</button>
+    </section>
+
+    <!-- Right: how you look -->
+    <aside class="st-panel st-right" aria-label="Appearance">
+      <div class="st-panel-switch"><button data-panel="build">Build</button><button data-panel="look" class="on">Look</button></div>
+      <section>
+        <h2>Model</h2>
+        <div id="st-models" class="st-models"></div>
+        <p class="st-fine" id="st-models-note"></p>
+      </section>
+      <section>
+        <h2>Gear</h2>
+        <div id="st-gear" class="st-chips"></div>
+      </section>
+      <section>
+        <h2>Colours</h2>
+        <div class="st-colour"><span>Skin</span><div id="st-skin" class="st-swatches"></div></div>
+        <div class="st-colour"><span>Hair</span><div id="st-hair" class="st-swatches"></div></div>
+        <div class="st-colour"><span>Outfit</span><div id="st-outfit" class="st-swatches"></div></div>
+      </section>
+      <section>
+        <h2>Body</h2>
+        <label class="st-slider"><span>Height</span><input id="st-height" type="range" min="0.9" max="1.15" step="0.01" value="1" /><b id="st-height-v">1.00</b></label>
+        <label class="st-slider"><span>Build</span><input id="st-build" type="range" min="0.9" max="1.15" step="0.01" value="1" /><b id="st-build-v">1.00</b></label>
+        <div id="st-morphs"></div>
+      </section>
+    </aside>
+  </main>
+
+  <div id="st-saved" class="st-saved hidden" role="dialog" aria-label="Character saved">
+    <div class="st-saved-card">
+      <h2>Character saved</h2>
+      <p>Stored in this browser as <code>deepseam.studio.character</code> and logged to the console.</p>
+      <pre id="st-json"></pre>
+      <div class="st-saved-row"><button id="st-again" class="st-btn ghost">Keep editing</button><a class="st-btn" href="./index.html">Back to Deepseam</a></div>
+    </div>
+  </div>
+  <div id="st-toast" class="st-toast"></div>
+
+  <script type="module" src="/src/creator/main.js"></script>
+</body>
+</html>
