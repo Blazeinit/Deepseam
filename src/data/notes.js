@@ -6,6 +6,45 @@
 // `hint`     — one-line summary shown as a toast after reading.
 
 export const NOTES = {
+  // --- Memory fragments (the Deeps): your past, in pieces. Ambiguous on purpose. -------------
+  memory_lift: {
+    title: 'A Water-Stained Scrap',
+    room: 'glowcap_grotto',
+    material: 'memo',
+    body: [
+      'The paper is blank. But holding it, something comes back:',
+      'The great lift going down — not a winch cage, the great lift, the one the traders ride. Lamps passing upward, one every breath.',
+      'A hand on your shoulder. A voice: "Don\'t look up. Whatever you do, don\'t look up."',
+      'You looked up. That is the last of it.',
+    ],
+    signature: '— a memory, not a message',
+    hint: 'A memory: you came down the great lift, and someone was with you.',
+  },
+  memory_order: {
+    title: 'A Torn Transfer Order',
+    room: 'hollowdeep',
+    material: 'memo',
+    body: [
+      '"...tally Nº 0417 to be transferred below the Great Cavern without delay, by order of—"',
+      'The rest is torn away. Your number. Someone sent you down here on purpose.',
+      'On the back, in a hand you somehow know is yours: FIVE. COUNT FIVE. THEN RUN.',
+    ],
+    signature: '— found in the Maw\'s leavings',
+    hint: 'Someone sent you below on purpose. You left yourself a warning.',
+  },
+  memory_lantern: {
+    title: 'Words Under the Lantern-Hook',
+    room: 'barrow',
+    material: 'memo',
+    body: [
+      'Scratched into the stone beneath the Warden\'s lantern-hook, small and careful:',
+      '"If you are reading this, you got further than I did. The way goes on, down below the Barrow. I left the rest of it there."',
+      'The letters lean the way yours do.',
+    ],
+    signature: '— scratched with a knife point',
+    hint: 'Someone who writes like you came this far before.',
+  },
+
   slate: {
     title: 'Scratched Slate',
     room: 'flooded_tunnel',

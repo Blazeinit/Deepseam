@@ -85,6 +85,19 @@ function evalShape(s, x, z, seed, res) {
     res.ceil = s.floor + s.height * (0.5 + 0.5 * Math.sqrt(inner)) + vnoise2(x * 0.25, z * 0.25, seed + 5) * 0.8;
     return d;
   }
+  if (s.kind === 'room') {
+    // Dressed-stone room: a (rotated) rectangle with crisp walls and a barrel vault.
+    const cx = x - s.x, cz = z - s.z;
+    const c = Math.cos(s.rot || 0), sn = Math.sin(s.rot || 0);
+    const lx = cx * c + cz * sn, lz = -cx * sn + cz * c;
+    const qx = Math.abs(lx) - s.hx, qz = Math.abs(lz) - s.hz;
+    const ox = Math.max(qx, 0), oz = Math.max(qz, 0);
+    const d = Math.sqrt(ox * ox + oz * oz) + Math.min(Math.max(qx, qz), 0) + vnoise2(x * 0.7, z * 0.7, seed + 17) * 0.06;
+    res.floor = s.floor;
+    const across = s.hx < s.hz ? Math.min(1, Math.abs(lx) / s.hx) : Math.min(1, Math.abs(lz) / s.hz);
+    res.ceil = s.floor + s.height + (s.vault ?? 2.5) * (1 - across * across);
+    return d;
+  }
   // Tunnel: polyline [[x, z, floor], ...], width w, height h (optionally per point: [x, z, floor, w]).
   let best = Infinity, fl = 0, wBest = s.w;
   const p = s.pts;
@@ -132,7 +145,10 @@ export class CaveField {
     // Bounding boxes (plus a 10 m blend margin): most columns only test a few nearby shapes.
     const M = 10;
     for (const sh of shapes) {
-      if (sh.kind === 'cave') {
+      if (sh.kind === 'room') {
+        const r = Math.hypot(sh.hx, sh.hz) + M;
+        sh._bb = [sh.x - r, sh.z - r, sh.x + r, sh.z + r];
+      } else if (sh.kind === 'cave') {
         const r = Math.max(sh.rx, sh.rz) * (1 + (sh.rough ?? 0.22)) + M;
         sh._bb = [sh.x - r, sh.z - r, sh.x + r, sh.z + r];
       } else {

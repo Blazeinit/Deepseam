@@ -67,6 +67,9 @@ function freshState() {
       keepLoot1: false,
       keepLoot2: false,
       duskholdReached: false,
+      grottoReached: false,
+      hollowdeepReached: false,
+      barrowReached: false,
       marenCampBurned: false,    // set when Spark burns her barricade
       marenGaveVitriol: false,
       knowsGarrickFearsDark: false,

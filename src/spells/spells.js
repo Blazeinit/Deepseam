@@ -164,6 +164,8 @@ export class SpellSystem {
     for (const f of G.flammables) if (!f.burned && !f.burning && p.distanceTo(f.pos) < f.radius + 0.25) { hit = hit || true; }
     for (const b of G.braziers) if (!b.lit && p.distanceTo(b.pos) < 0.9) hit = hit || true;
     if (G.enemies && G.enemies.hitTest(p, 0.5)) hit = hit || true;
+    if (G.creatureManagers) for (const m of G.creatureManagers) if (m.hitTest(p, 0.5)) hit = true;
+    if (G.bosses) for (const b of G.bosses) if (b.hitTest && b.hitTest(p, 0.6)) hit = true;
     if (G.hitGarrick && G.hitGarrick(p)) hit = hit || true;
 
     this.sparkSprite.position.copy(p);
@@ -186,6 +188,8 @@ export class SpellSystem {
     for (const f of G.flammables) if (!f.burned && !f.burning && p.distanceTo(f.pos) < f.radius + 1.0) f.ignite();
     for (const b of G.braziers) if (!b.lit && p.distanceTo(b.pos) < 1.4) b.ignite();
     if (G.enemies) G.enemies.burnAt(p, 1.8);
+    if (G.creatureManagers) for (const m of G.creatureManagers) m.burnAt(p, 1.8);
+    if (G.bosses) for (const b of G.bosses) if (b.burnAt) b.burnAt(p, 2.2);
     for (const prop of G.props.props) {
       if (prop.type === 'meat' && !prop.cooked && p.distanceTo(this._d.set(prop.body.pos.x, prop.body.pos.y, prop.body.pos.z)) < 0.8) prop.cook = Math.min(2.4, prop.cook + 1.2);
     }
@@ -224,6 +228,9 @@ export class SpellSystem {
       moved++;
     }
     if (G.enemies) G.enemies.shoveAt(origin, fwd, pull);
+    if (G.creatureManagers) for (const m of G.creatureManagers) m.shoveAt(origin, fwd, pull);
+    if (G.bosses) for (const b of G.bosses) if (b.shoveAt) b.shoveAt(origin, fwd, pull);
+    if (G.crackedWalls) for (const w of G.crackedWalls) w.shoveAt(origin, fwd);
     if (!moved) G.toast(pull ? 'The pull tugs at nothing.' : 'The shove rolls out into the dark.', '', 1500);
     return true;
   }

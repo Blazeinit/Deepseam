@@ -34,7 +34,7 @@ const B = -4;            // bailey terrace top
 const K = 6;             // keep terrace top
 
 // --- materials ------------------------------------------------------------------------------
-function ashlarTextures(seed = 3, tint = [128, 120, 108]) {
+export function ashlarTextures(seed = 3, tint = [128, 120, 108]) {
   const W = 512, H = 512;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
@@ -160,7 +160,7 @@ class Builder {
 
 let flameTex = null;
 /** Iron brazier with live coals and a pooled light. */
-function brazier(group, x, y, z, { light = 6, range = 18 } = {}) {
+function brazier(group, x, y, z, { light = 24, range = 20 } = {}) {
   const M = mats();
   const g = new THREE.Group();
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.26, 0.32, 10, 1, true), M.iron);
@@ -348,7 +348,7 @@ export function buildCastle(region) {
   // Quill, the Cistern Fence: crates, a hooded lantern, his back to the wall.
   const fence = person(group, 222.8, -19.35, -112.4, -Math.PI * 0.6, { shirt: 0x2e3a2c, vest: 0x1d241b, trousers: 0x262620, cap: true, capColor: 0x1d221c, beard: true, bulk: 0.92 });
   for (const [x, z, s] of [[223.2, -109.2, 0.8], [222.2, -109.4, 0.6], [218.6, -113.2, 0.7]]) b.block(x - s / 2, -19.35, z - s / 2, x + s / 2, -19.35 + s, z + s / 2, M.wood, { tile: 1 });
-  const fenceLamp = new THREE.PointLight(0xffb060, 1.6, 7, 1.8);
+  const fenceLamp = new THREE.PointLight(0xffb060, 8, 9, 1.8);
   fenceLamp.position.set(221.5, -18, -110.5);
   registerLight(fenceLamp, 0.4);
   displayWares(group, 'fence', 223.2, -18.55, -109.2, 'z');
@@ -396,7 +396,7 @@ export function buildCastle(region) {
   tradeWith(fenceP.root, 'fence');
 
   // Hearth, benches, townsfolk, stash chest, bedroll.
-  const hearth = brazier(group, 225, B, -121.5, { light: 8, range: 22 });
+  const hearth = brazier(group, 225, B, -121.5, { light: 30, range: 24 });
   b.block(222, B, -124, 228, B + 0.45, -123.4, M.wood, { tile: 1 });
   b.block(222, B, -119.6, 228, B + 0.45, -119, M.wood, { tile: 1 });
   const folk = [
@@ -474,7 +474,7 @@ export function buildCastle(region) {
   b.tower(232, -143, 2.8, K, 13);
   banner(group, 213.2, K + 6.5, -129.4, 0, '#5a1e1e');
   banner(group, 220.8, K + 6.5, -129.4, 0, '#5a1e1e');
-  const keepFire = brazier(group, 217, K, -135.5, { light: 2.6, range: 11 });
+  const keepFire = brazier(group, 217, K, -135.5, { light: 14, range: 13 });
   fires.push(keepFire, brazier(group, 213, K, -128.8), brazier(group, 221, K, -128.8));
   // Throne and dais.
   b.block(212, K, -142, 222, K + 0.4, -139, M.flag);

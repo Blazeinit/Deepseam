@@ -115,11 +115,11 @@ export const GREAT_CAVERN = {
       const K = decorKit();
       const spire = crystalSpire(s.x, y, s.z, { height: s.h, seed: s.seed, mat: K[s.col === 'cyan' ? 'crystalCyan' : s.col === 'violet' ? 'crystalViolet' : 'crystalAmber'] });
       content.add(spire);
-      const l = new THREE.PointLight(HEX[s.col], 5, 34 + s.h, 1.3);
+      const l = new THREE.PointLight(HEX[s.col], 40, 40 + s.h, 1.3);
       l.position.set(s.x, y + s.h * 0.55, s.z);
       registerLight(l, 0.5);
       const seed = s.seed * 3.7;
-      region.updaters.push(() => { l.intensity = 5 * (0.85 + 0.15 * Math.sin(performance.now() / 900 + seed)); });
+      region.updaters.push(() => { l.intensity = 40 * (0.85 + 0.15 * Math.sin(performance.now() / 900 + seed)); });
     }
     // The river: a ribbon of water following the channel, and the sinkhole pool.
     const segs = 90, half = 9;

@@ -88,6 +88,22 @@ export class Region {
     if (sp.shadeExtra) sp.shadeExtra(x, y, z, nx, ny, nz, out);
   }
 
+  /** Give a hand-built geometry (world coordinates) the region's tint + baked light. */
+  bakeGeometry(geo) {
+    this._chunkLights = this.lights;
+    const p = geo.attributes.position, n = geo.attributes.normal;
+    const col = new Float32Array(p.count * 3), bk = new Float32Array(p.count * 3);
+    const out = [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < p.count; i++) {
+      this._shade(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), out);
+      col[i * 3] = out[0] * 1.15; col[i * 3 + 1] = out[1] * 1.15; col[i * 3 + 2] = out[2] * 1.15;
+      bk[i * 3] = out[3]; bk[i * 3 + 1] = out[4]; bk[i * 3 + 2] = out[5];
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('baked', new THREE.BufferAttribute(bk, 3));
+    return geo;
+  }
+
   buildChunk(c) {
     const s = this.lat.s;
     const cx0 = this.bounds[0] + c.i0 * s - 4, cx1 = this.bounds[0] + c.i1 * s + 4;
@@ -218,6 +234,7 @@ export class DeepsStreamer {
         r.field.active = act;
         r.content.visible = act || r.near(p, 120);
         if (r.spec.onActive) r.spec.onActive(r, act);
+        if (!act) for (const fn of r.onDeactivate || []) fn();
       }
       r.content.visible = r.near(p, 140);
       if (r.active) for (const u of r.updaters) u(dt, p);

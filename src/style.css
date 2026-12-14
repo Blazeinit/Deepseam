@@ -671,3 +671,14 @@ body.reduce-motion.low-hp #hud::before { animation: none; }
 .trade-foot .t-msg.bad { color: #e8806a; }
 body[data-mode='trade'] #vitals, body[data-mode='trade'] #objective, body[data-mode='trade'] #crosshair, body[data-mode='trade'] #prompt { visibility: hidden; }
 @media (max-width: 760px) { .trade-cols { grid-template-columns: 1fr; } }
+
+/* Boss bar (deeps/bosses.js): carved name over a long crimson bar, top centre. */
+#bossbar { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); width: min(620px, 70vw); text-align: center; opacity: 0; transition: opacity 0.6s; pointer-events: none; }
+#bossbar.show { opacity: 1; }
+#bossbar .bn { display: block; margin-bottom: 6px; font: 700 15px var(--font-carved, serif); letter-spacing: 0.3em; text-transform: uppercase; color: #e9cf98; text-shadow: 0 2px 6px #000; }
+#bossbar .bb { height: 12px; background: rgba(12, 9, 7, 0.9); border: 1px solid #7a5f38; box-shadow: 0 0 0 1px #000, 0 4px 14px rgba(0,0,0,0.7); }
+#bossbar .bf { height: 100%; width: 100%; background: linear-gradient(180deg, #d0453a, #7a1a14); transition: width 0.2s; }
+body[data-mode='menu'] #bossbar, body[data-mode='trade'] #bossbar, body[data-mode='dead'] #bossbar { visibility: hidden; }
+
+/* Memory fragments: a blank page that remembers for you. */
+#note-card.memo { background: radial-gradient(ellipse at 50% 30%, #2a3442, #151b24); color: #d8e6f4; border: 1px solid #6a88aa; box-shadow: 0 0 40px rgba(120, 180, 255, 0.25), inset 0 0 60px rgba(0,0,0,0.5); font-style: italic; }

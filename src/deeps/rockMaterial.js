@@ -6,12 +6,29 @@ import * as THREE from 'three';
 import { stoneTextures } from '../textures.js';
 
 let cache = null;
+const variants = new Map();
+
+/**
+ * The same baked-light triplanar material with another texture (dressed stone for ruins).
+ * tex: { map, bump }, scale: tiles per metre.
+ */
+export function deepsMaterialWith(key, tex, scale = 0.45) {
+  if (variants.has(key)) return variants.get(key);
+  const mat = buildMat(tex, key, scale);
+  variants.set(key, mat);
+  return mat;
+}
 
 export function deepsRockMaterial() {
   if (cache) return cache;
-  const stone = stoneTextures(53, [118, 110, 100]);
+  cache = buildMat(stoneTextures(53, [118, 110, 100]), 'rock', 0.33);
+  return cache;
+}
+
+function buildMat(stone, key, scale) {
   for (const t of [stone.map, stone.bump]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0, vertexColors: true });
+  const fine = key === 'rock' ? 1.1 : scale * 3.2;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTri = { value: stone.map };
     shader.uniforms.uTriBump = { value: stone.bump };
@@ -32,13 +49,13 @@ export function deepsRockMaterial() {
           return texture2D(t, p.zy).rgb * w.x + texture2D(t, p.xz).rgb * w.y + texture2D(t, p.xy).rgb * w.z;
         }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 tri = triSample(uTri, 0.33);
-        vec3 triFine = triSample(uTri, 1.1);
+        vec3 tri = triSample(uTri, ${scale.toFixed(3)});
+        vec3 triFine = triSample(uTri, ${fine.toFixed(3)});
         diffuseColor.rgb *= tri * 0.75 + triFine * 0.45;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
           // Cheap triplanar bump: perturb the normal by the stone height gradient.
-          float h0 = triSample(uTriBump, 0.33).r;
+          float h0 = triSample(uTriBump, ${scale.toFixed(3)}).r;
           vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
           float dhx = dFdx(h0), dhy = dFdy(h0);
           vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
@@ -49,7 +66,6 @@ export function deepsRockMaterial() {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * vBaked;`);
   };
-  mat.customProgramCacheKey = () => 'deeps-rock-1';
-  cache = mat;
+  mat.customProgramCacheKey = () => 'deeps-' + key + '-2';
   return mat;
 }

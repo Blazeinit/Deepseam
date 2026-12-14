@@ -24,7 +24,7 @@ const shellMat = new THREE.MeshStandardMaterial({ color: 0x1c2620, roughness: 0.
 const legMat = new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 0.6 });
 const paleMat = new THREE.MeshStandardMaterial({ color: 0x9aa89c, roughness: 0.5 });
 
-function buildBeetle() {
+export function buildBeetle() {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);

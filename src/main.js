@@ -512,6 +512,7 @@ function closeDialogue() {
 }
 
 let noteReturnMode = 'play';
+G.openNote = (id) => openNote(id);
 function openNote(id) {
   const note = NOTES[id];
   if (!note) return;
