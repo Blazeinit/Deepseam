@@ -100,6 +100,7 @@ export class Garrick {
       alive: () => this.state !== 'dead' && this.state !== 'hidden' && this.state !== 'fleeing',
       box: (out) => { out.min.x = this.pos.x - 0.4; out.max.x = this.pos.x + 0.4; out.min.y = GP; out.max.y = GP + 1.85; out.min.z = this.pos.z - 0.4; out.max.z = this.pos.z + 0.4; },
       aware: () => this.awareness > 0.4 || this.state === 'hostile',
+      engaged: () => this.state === 'hostile',
       onHit: (h) => this.onHit(h),
       blood: 'blood', name: 'Captain Garrick',
       hpRatio: () => this.hp / 90,

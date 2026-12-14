@@ -80,10 +80,12 @@ export class Skitterers {
     this.biteCooldown = 0;
     this.nearestDist = Infinity;
     // Sword hurtboxes: one per slot (the beetle in a slot is replaced on respawn).
-    this.list.forEach((_, i) => G.combat.addTarget({
+    this.targets = [];
+    this.list.forEach((_, i) => this.targets[i] = G.combat.addTarget({
       alive: () => !this.list[i].dead,
       box: (out) => { const b = this.list[i]; out.min.x = b.pos.x - 0.38; out.max.x = b.pos.x + 0.38; out.min.y = 0; out.max.y = 0.5; out.min.z = b.pos.z - 0.38; out.max.z = b.pos.z + 0.38; },
       aware: () => ['seek', 'hunt', 'flee'].includes(this.list[i].state),
+      engaged: () => this.list[i].state === 'hunt',
       onHit: (h) => {
         const b = this.list[i];
         b.hp -= h.dmg; b.flash = 0.08;
@@ -229,6 +231,7 @@ export class Skitterers {
         G.audio.bite();
         const res = G.hurtPlayer({ amount: 6, source: 'bite', melee: true, from: b.pos, attacker: { stagger: (t) => { b.stun = t; } } });
         if (!res.blocked) G.toast('Something bites your ankle!', 'warn', 1400);
+        G.combat.bars.track(this.targets[this.list.indexOf(b)]); // it's a fight now: show its bar
         this._flee(b, player, 0.8);
         attackTokens.release(b);
       }

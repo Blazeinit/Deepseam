@@ -100,6 +100,7 @@ export class Burrower {
         out.min.z = this.pos.z - 0.5; out.max.z = this.pos.z + 0.5;
       },
       aware: () => this.state !== 'buried',
+      engaged: () => this.state !== 'buried' && this.state !== 'dead',
       onHit: (h) => this.onHit(h),
       blood: 'slag',
       hpRatio: () => this.hp / BRUTE.hp,

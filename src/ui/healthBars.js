@@ -1,9 +1,10 @@
 // Deepseam — world-space enemy health bars and floating damage numbers.
 //
 // Bars: the user's EnemyHealthBar design (a canvas texture on a Sprite, depth-tested so walls
-// hide it, revealed only once an enemy has been hurt), pooled: four sprites follow whichever
-// enemies you've hurt recently, at their headPos() (or the top of their box). A bar's canvas
-// is redrawn only when its value changes.
+// hide it), pooled: six sprites follow enemies you are in combat with — ones actively fighting
+// you (target.engaged()) within BAR_RANGE, and anything you've hit in the last few seconds — at their
+// headPos() (or the top of their box). A bar's canvas is redrawn only when its value changes.
+// Bosses (target.boss) get the screen-top bar in hud.js instead.
 //
 // Numbers: the user's FloatingDamage, pooled the same way (eight sprites, canvases reused, no
 // texture created per hit). They rise and fade over 0.85 s.
@@ -15,6 +16,8 @@ import { G } from '../game.js';
 import { _v1, _box } from '../utils/scratch.js';
 
 const SHOW_FOR = 6;        // seconds a bar stays after the last hit
+const BAR_RANGE = 14;      // metres: aware/wounded enemies closer than this show a bar
+const BARS = 6;
 
 function makeSprite(w, h, scaleX, scaleY, depthTest) {
   const canvas = document.createElement('canvas');
@@ -22,7 +25,7 @@ function makeSprite(w, h, scaleX, scaleY, depthTest) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = THREE.LinearFilter;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest, depthWrite: false }));
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest, depthWrite: false, fog: false, toneMapped: false }));
   sprite.scale.set(scaleX, scaleY, 1);
   sprite.visible = false;
   sprite.renderOrder = 5;
@@ -33,7 +36,7 @@ function makeSprite(w, h, scaleX, scaleY, depthTest) {
 export class HealthBars {
   constructor(scene) {
     this.bars = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < BARS; i++) {
       const b = makeSprite(256, 48, 0.9, 0.17, true);
       b.target = null; b.until = 0; b.drawn = -1; b.name = '';
       scene.add(b.sprite);
@@ -49,13 +52,28 @@ export class HealthBars {
     this.time = 0;
   }
 
-  /** A target (combat registry entry) was hurt: give it a bar. */
-  track(target) {
-    if (!target || target.friendly || !target.hpRatio) return;
+  /** A target (combat registry entry) was hurt (or is a threat in range): give it a bar. */
+  track(target, seconds = SHOW_FOR) {
+    if (!target || target.friendly || target.boss || !target.hpRatio) return;
     let bar = this.bars.find((b) => b.target === target);
     if (!bar) bar = this.bars.find((b) => !b.target) || this.bars.reduce((a, b) => (a.until < b.until ? a : b));
     if (bar.target !== target) { bar.target = target; bar.drawn = -1; bar.name = target.name || ''; }
-    bar.until = this.time + SHOW_FOR;
+    bar.until = Math.max(bar.until, this.time + seconds);
+  }
+
+  /** Every 0.2 s: keep bars on enemies actively fighting you (engaged), and only those. */
+  _scan() {
+    const you = G.player.feet;
+    for (const t of G.combat.targets) {
+      if (t.friendly || t.boss || !t.hpRatio || !t.alive()) continue;
+      if (!t.engaged || !t.engaged()) continue;
+      t.box(_box);
+      const d = Math.hypot((_box.min.x + _box.max.x) / 2 - you.x, (_box.min.z + _box.max.z) / 2 - you.z);
+      if (d > BAR_RANGE || Math.abs(_box.min.y - you.y) > 6) continue;
+      // Only take a bar from a target that is not currently showing for a fresh hit.
+      if (!this.bars.some((b) => b.target === t) && this.bars.every((b) => b.target && b.until - this.time > 1.2)) continue;
+      this.track(t, 1.0);
+    }
   }
 
   /** Damage number at a world point. kind: 'hit' | 'crit' | 'blocked' | 'fire'. */
@@ -101,6 +119,8 @@ export class HealthBars {
 
   update(dt) {
     this.time += dt;
+    this.scanT = (this.scanT || 0) - dt;
+    if (this.scanT <= 0 && G.combat && G.player) { this.scanT = 0.2; this._scan(); }
     for (const bar of this.bars) {
       const t = bar.target;
       if (!t) { bar.sprite.visible = false; continue; }
@@ -113,7 +133,7 @@ export class HealthBars {
       bar.sprite.position.copy(_v1);
       bar.sprite.visible = true;
       // Fade the last second.
-      bar.sprite.material.opacity = Math.min(1, bar.until - this.time);
+      bar.sprite.material.opacity = Math.min(1, (bar.until - this.time) * 2);
     }
     for (const p of this.pops) {
       if (p.life <= 0) continue;

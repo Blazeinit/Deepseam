@@ -45,7 +45,7 @@ import { placeLoot } from './rooms/loot.js';
 import { spawnBurrowers } from './ai/burrower.js';
 import { ITEMS as ITEM_DEFS } from './data/items.js';
 import { initProgression, applyDerived, rest as restAndRecover } from './progression.js';
-import { Menu, drawMap } from './ui/menu.js';
+import { Menu } from './ui/menu.js';
 import { ask as askTopic, learnFrom } from './dialogueTopics.js';
 import { TOPICS } from './data/topics.js';
 import { Awakening } from './awaken.js';
@@ -261,7 +261,6 @@ let hurtSoundCooldown = 0;
 let throwCharge = 0;
 let lightLevel = 0;
 let holdTarget = null, holdT = 0, holdLatch = false;
-let minimapT = 0;
 let titleT = 0;
 // Title camera anchors (world space): the hovered menu item chooses where the camera drifts.
 const TITLE_ANCHORS = {
@@ -272,7 +271,6 @@ const TITLE_ANCHORS = {
 };
 let titleAnchor = 'fire';
 const _tPos = new THREE.Vector3(), _tLook = new THREE.Vector3(), _tLookCur = new THREE.Vector3(2, 0.7, 1);
-const minimapCanvas = document.querySelector('#minimap canvas');
 const hintsShown = new Set();
 
 function setMode(m) {
@@ -896,8 +894,6 @@ function frame() {
   rooms.update(dt, player.feet);
   hud.setFocus(quest.state.focus);
   hud.setStamina(player.stamina, player.maxStamina);
-  minimapT -= dt;
-  if (minimapT <= 0 && mode === 'play') { minimapT = 0.2; drawMap(minimapCanvas, 'mini'); }
   const alpha = simulate ? acc / STEP : 1;
   physics.interpolate(alpha);
   if (mode === 'title') {

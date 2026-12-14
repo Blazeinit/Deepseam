@@ -505,16 +505,11 @@ em.up { color: #8fd08a; font-style: normal; } em.down { color: #e2604f; font-sty
 body[data-mode='menu'] #vitals, body[data-mode='menu'] #objective, body[data-mode='menu'] #crosshair, body[data-mode='menu'] #prompt { visibility: hidden; }
 @media (max-width: 760px) { .invbody, .split { grid-template-columns: 1fr; } .win { left: 6px !important; right: 6px; width: auto !important; } }
 
-/* Stamina row and minimap (HUD). */
+/* Stamina row (HUD). */
 .stam-row span { color: #b9d08a; }
 .stam-row .fbar { background: #10140b; border-color: #4c5a2c; }
 #stam-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #5f8a2c, #b9d870); transition: width 0.15s; }
 #vitals.low-stam .stam-row .fbar { border-color: #7a3a2a; }
-#minimap { position: absolute; right: 0; top: 0; width: 148px; height: 148px; padding: 6px; border-radius: 50%; transition: opacity 0.5s; opacity: 0.85; }
-#minimap canvas { width: 100%; height: 100%; border-radius: 50%; background: rgba(8, 6, 4, 0.85); }
-body[data-mode='menu'] #minimap, body[data-mode='dialogue'] #minimap, body[data-mode='note'] #minimap, body[data-mode='paused'] #minimap,
-body[data-mode='dead'] #minimap, body[data-mode='inspect'] #minimap { visibility: hidden; }
-@media (max-width: 760px) { #minimap { width: 96px; height: 96px; } }
 
 /* The inventory window replaces the old item pills in the vitals cluster. */
 #pack { display: none !important; }
