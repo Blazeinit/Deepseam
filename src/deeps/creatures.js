@@ -167,6 +167,7 @@ export class Creature {
     }
     this.root.position.copy(this.pos);
     this.root.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    this.root.userData.cullDynamic = true; this.root.userData.cullRadius = 3;
     region.content.add(this.root);
     const self = this;
     this.target = G.combat.addTarget({

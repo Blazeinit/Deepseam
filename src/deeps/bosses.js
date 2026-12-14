@@ -172,6 +172,7 @@ export class BroodMother extends Boss {
     this.model = m;
     this.root = m.root;
     this.root.position.copy(this.pos);
+    this.root.userData.cullDynamic = true; this.root.userData.cullRadius = 8;
     region.content.add(this.root);
     this.spit = { active: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), mesh: new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshBasicMaterial({ color: 0xb8ff40 })) };
     this.spit.mesh.visible = false; this.spit.mesh.userData.noRay = true;
@@ -304,6 +305,7 @@ export class PaleMaw extends Boss {
     // Head: a ring of teeth.
     const toothMat = new THREE.MeshStandardMaterial({ color: 0xf2eee2, roughness: 0.3 });
     for (let i = 0; i < 10; i++) { const tth = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.55, 6), toothMat); const a = (i / 10) * Math.PI * 2; tth.position.set(Math.cos(a) * 0.7, Math.sin(a) * 0.7, 0.9); tth.rotation.x = Math.PI / 2; this.segs[0].add(tth); }
+    this.root.userData.cullDynamic = true; this.root.userData.cullRadius = 8;
     region.content.add(this.root);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.4, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc8b8a0, transparent: true, opacity: 0, depthWrite: false }));
     this.ring.userData.noRay = true;
@@ -408,6 +410,7 @@ export class LanternWarden extends Boss {
     this.fig = fig;
     this.root = fig.root;
     this.root.position.copy(this.pos);
+    this.root.userData.cullDynamic = true; this.root.userData.cullRadius = 8;
     region.content.add(this.root);
     this.light = new THREE.PointLight(0x7ac8ff, 18, 16, 1.6);
     registerLight(this.light, 0.8);

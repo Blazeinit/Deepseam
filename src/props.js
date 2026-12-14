@@ -272,6 +272,15 @@ export class PropManager {
     return prop.body.zones.has('firepit');
   }
 
+  /** Distance culling (4x a second): props past `reach` metres from `p` aren't drawn. */
+  cull(p, reach) {
+    for (const prop of this.props) {
+      if (prop.body.held) { prop.mesh.visible = true; continue; }
+      const b = prop.body.pos;
+      prop.mesh.visible = (b.x - p.x) ** 2 + (b.y - p.y) ** 2 + (b.z - p.z) ** 2 < reach * reach;
+    }
+  }
+
   update(dt) {
     this._glintT = (this._glintT || 0) + dt;
     for (const prop of this.props) {

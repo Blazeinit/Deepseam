@@ -249,8 +249,44 @@ export class DeepsStreamer {
       if (legacy !== r._legacy) { r._legacy = legacy; for (const ms of r.decorCells.values()) for (const m of ms) m.visible = !legacy; }
       for (const m of r.decorCells.values()) decor += m.length;
     }
+    // Fog-distance culling of region content (castle, camps, creatures, bosses): anything past the
+    // point where the current fog has swallowed it is not drawn. Re-checked 4x a second.
+    this._cullT = (this._cullT || 0) - dt;
+    if (this._cullT <= 0) { this._cullT = 0.25; this._cullContent(p); }
     this.stats.chunks = chunks;
     this.stats.decor = decor;
+  }
+
+  _cullContent(p) {
+    const fog = G.scene && G.scene.fog;
+    const reach = Math.min(420, fog && fog.density ? 2.1 / fog.density : 300);
+    for (const r of this.regions) {
+      if (!r.content.visible) continue;
+      for (const child of r.content.children) {
+        const ud = child.userData;
+        // Creatures / bosses in the active region cull themselves every frame.
+        if (ud.cullDynamic && r.active) continue;
+        let cx, cy, cz, rad;
+        if (ud.cullDynamic) { cx = child.position.x; cy = child.position.y; cz = child.position.z; rad = ud.cullRadius || 3; }
+        else {
+          if (!ud._cullSphere) {
+            child.updateMatrixWorld(true);
+            const box = new THREE.Box3().setFromObject(child);
+            if (box.isEmpty()) { ud._cullSphere = [0, 0, 0, -1]; } else {
+              const c = box.getCenter(new THREE.Vector3());
+              ud._cullSphere = [c.x, c.y, c.z, box.getSize(new THREE.Vector3()).length() / 2];
+            }
+          }
+          const sp = ud._cullSphere; cx = sp[0]; cy = sp[1]; cz = sp[2]; rad = sp[3];
+          if (rad < 0) continue;
+        }
+        const vis = Math.hypot(cx - p.x, cy - p.y, cz - p.z) - rad < reach;
+        // Only ever re-show what this culler hid: other systems hide things on purpose
+        // (broken walls, the dead, opened gates) and those stay hidden.
+        if (!vis && child.visible) { child.visible = false; ud._culled = true; }
+        else if (vis && ud._culled) { child.visible = true; ud._culled = false; }
+      }
+    }
   }
 }
 

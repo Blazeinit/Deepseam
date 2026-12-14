@@ -184,6 +184,7 @@ buildGuardPost();
 const deeps = buildDeeps(scene, physics);
 rooms.addShadowLight('flooded_tunnel', world.fireLight); // refresh its shadows only while you're in the cave
 let shadowTick = 0;
+let legacyHidden = false, propCullT = 0;
 
 // --- Stuck safety net: remember the last safe footing; if you drop well below it and can't make
 // headway for a while (moving or jumping, getting nowhere), haul you back up. Esc menu has a button.
@@ -524,7 +525,29 @@ function showView(view) {
   hud.showDialogue(view);
 }
 
+/** Back to play with the mouse captured (if the browser refuses the lock, the pause screen shows). */
+function relockToPlay() {
+  setMode('play');
+  if (!input.locked) {
+    input.lock();
+    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
+  }
+}
+
+/** Close every modal surface (one at a time is the rule): used before opening another, and on death. */
+function closeSurfaces(except = null) {
+  const keep = new Set([].concat(except || []));
+  except = { has: (k) => keep.has(k) };
+  if (!except.has('note')) { hud.hideNote(); }
+  if (!except.has('journal')) hud.hideJournal();
+  if (!except.has('menu') && menu.open) menu.hide();
+  if (!except.has('trade') && tradeWin.isOpen) tradeWin.close();
+  if (!except.has('inspect') && inspector.active) { const cb = inspector.onClose; inspector.onClose = null; inspector.close(); inspector.onClose = cb; }
+  if (!except.has('dialogue') && dialogue.view) { voice.stop(); dialogue.end(); hud.hideDialogue(); npcs.talkingTo = null; }
+}
+
 function openDialogue(npcId) {
+  closeSurfaces('dialogue');
   const view = dialogue.start(npcId);
   if (!view) return;
   showView(view);
@@ -585,9 +608,11 @@ G.openNote = (id) => openNote(id);
 function openNote(id) {
   const note = NOTES[id];
   if (!note) return;
-  noteReturnMode = mode === 'journal' ? 'journal' : mode === 'menu' ? 'menu' : 'play';
+  noteReturnMode = mode === 'journal' ? 'journal' : mode === 'menu' ? 'menu' : mode === 'dialogue' && dialogue.view ? 'dialogue' : 'play';
   if (mode === 'journal') hud.hideJournal();
   if (mode === 'menu') menu.hide();
+  if (noteReturnMode === 'dialogue') hud.hideDialogue();             // the conversation waits under the note
+  closeSurfaces(['note', 'dialogue', 'journal', 'menu']);
   hud.showNote(note);
   hud.setPrompt(null);
   audio.noteOpen();
@@ -603,10 +628,12 @@ function closeNote() {
   if (mode !== 'note') return;
   if (noteReturnMode === 'journal') { hud.showJournal(quest); setMode('journal'); }
   else if (noteReturnMode === 'menu') { menu.show('journal'); setMode('menu'); }
-  else setMode('play');
+  else if (noteReturnMode === 'dialogue' && dialogue.view) { showView(dialogue.view); setMode('dialogue'); }
+  else relockToPlay();
 }
 
 function openJournal() {
+  closeSurfaces('journal');
   hud.showJournal(quest);
   hud.setPrompt(null);
   audio.noteOpen();
@@ -628,6 +655,7 @@ hud.onNoteClick = (id) => openNote(id);
 
 // --- The windowed menu (Character / Inventory / Map / Runes / Journal) -------------------------
 function openMenu(focus = 'inventory') {
+  closeSurfaces('menu');
   if (props.held) props.drop();
   menu.show(focus);
   hud.setPrompt(null);
@@ -647,6 +675,7 @@ function closeMenu() {
 const tradeWin = new TradeWindow();
 tradeWin.onClose = () => closeTrade();
 G.openTrade = (merchantId) => {
+  closeSurfaces('trade');
   if (props.held) props.drop();
   tradeWin.open(merchantId);
   hud.setPrompt(null);
@@ -684,6 +713,7 @@ function inspectItem(id, mesh = null) {
   if (!def) return;
   inspectReturn = mode === 'menu' ? 'menu' : 'play';
   if (inspectReturn === 'menu' && G.menu) G.menu.hide();
+  closeSurfaces('inspect');
   const clue = def.clue;
   inspector.open(mesh || buildModel(def.model), {
     name: def.name, kind: def.kind, description: def.desc,
@@ -820,8 +850,9 @@ props.onCooked = () => {
 };
 
 function die(source) {
+  if (mode === 'dead') return;
   props.drop();
-  closeDialogue();
+  closeSurfaces();
   setMode('dead');
   const why = {
     fire: 'The flames took you.', fall: 'The fall knocked the air out of you.', bite: 'The Skitterers swarm over you in the dark.',
@@ -835,7 +866,7 @@ function respawn() {
   player.hp = 40;
   player.spawn(rooms.checkpoint);
   if (G.onRespawn) G.onRespawn();
-  setMode('play');
+  relockToPlay();
 }
 
 // ---------------------------------------------------------------------------
@@ -999,6 +1030,20 @@ function frame() {
   }
   rooms.update(dt, player.feet);
   roomCulling.update(rooms.current);
+  // Out in the Deeps (past the East Crack) the starting caves are hundreds of metres away: their
+  // people, enemies and loose world pieces aren't drawn (the room culler hides the rooms).
+  {
+    const cur = rooms.current;
+    const away = !!(cur && cur.deeps && cur.id !== 'east_crack');
+    if (away !== legacyHidden) {
+      legacyHidden = away;
+      npcs.group.visible = !away;
+      skitterers.group.visible = !away;
+      world.group.visible = !away;
+    }
+    propCullT -= dt;
+    if (propCullT <= 0) { propCullT = 0.25; props.cull(player.feet, Math.min(120, scene.fog && scene.fog.density ? 2.1 / scene.fog.density : 120)); }
+  }
   updateSafety(dt);
   // Point-light shadows cost six passes: refresh the fire's every third frame (it barely moves).
   if (world.fireLight.shadow.autoUpdate || world.fireLight._throttle) {
