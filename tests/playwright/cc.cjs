@@ -1,0 +1,48 @@
+// Character creator walk-through + Pack doll. argv: prefix, 'phone' | 'portrait' | desktop
+const { chromium } = require('playwright');
+const P = process.argv[2] || 'cc', kind = process.argv[3] || 'desk';
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const phone = kind !== 'desk';
+  const vp = kind === 'portrait' ? { width: 393, height: 852 } : phone ? { width: 852, height: 393 } : { width: 1280, height: 720 };
+  const ctx = await browser.newContext({ viewport: vp, isMobile: phone, hasTouch: phone });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', e => errs.push('pageerror: ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' | ')));
+  page.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+  await page.goto('http://localhost:5173/' + (phone ? '?touch=1' : '')); await page.waitForTimeout(7000);
+  const mode = () => page.evaluate(() => window.deepseam.mode());
+  await page.evaluate(() => document.getElementById('start-btn').click()); await page.waitForTimeout(1200);
+  for (let i = 0; i < 3; i++) { await page.keyboard.press('Space'); await page.waitForTimeout(700); }
+  await page.waitForFunction(() => window.deepseam.mode() === 'register', null, { timeout: 25000 }).catch(async () => { console.log('NO REGISTER', await mode(), JSON.stringify(errs)); process.exit(1); });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${P}_1.png` });
+  const click = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return 'missing ' + s; e.click(); return 'ok'; }, sel);
+  console.log(await click('#register [data-her="glowtouched"]'));
+  await page.fill('#register .cc-name input', 'Wren');
+  console.log(await click('#register .cc-chips[data-k="sex"] [data-v="female"]'));
+  console.log(await click('#register .cc-swatches[data-k="hair"] [data-v="5"]'));
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${P}_1b.png` });
+  console.log(await click('#register .cc-next')); await page.waitForTimeout(600);
+  console.log(await click('#register [data-cls="custom"]')); await page.waitForTimeout(300);
+  console.log(await click('#register .cc-chips[data-c="favored"] [data-v="willpower"]'));
+  console.log(await click('#register .cc-chips[data-c="major"] [data-v="blade"]'));
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${P}_2.png` });
+  console.log(await click('#register .cc-next')); await page.waitForTimeout(500);
+  console.log(await click('#register [data-sign="seam"]')); await page.waitForTimeout(800);
+  await page.screenshot({ path: `${P}_3.png` });
+  console.log(await click('#register .cc-next')); await page.waitForTimeout(1000);
+  await page.screenshot({ path: `${P}_4.png` });
+  console.log(await click('#register .cc-next')); await page.waitForTimeout(1500);
+  const st = await page.evaluate(() => { const q = window.deepseam.G.quest.state; return { mode: window.deepseam.mode(), name: q.playerName, look: q.look, bg: q.background, attrs: q.attributes, spec: q.specialization, hp: window.deepseam.G.player.maxHp, skills: Object.fromEntries(Object.keys(q.skills).map((k) => [k, window.deepseam.G.quest.baseSkill(k)])) }; });
+  console.log(JSON.stringify(st));
+  await page.waitForFunction(() => ['play', 'paused'].includes(window.deepseam.mode()), null, { timeout: 30000 }).catch(() => {});
+  await page.evaluate(() => { const d = window.deepseam, G = d.G; G.quest.giveItem('watch_saber'); G.quest.giveItem('leather_cuirass'); G.quest.giveItem('work_gloves');
+    G.inventory.run(G.inventory.equip('watch_saber')); G.inventory.run(G.inventory.equip('leather_cuirass')); G.inventory.run(G.inventory.equip('work_gloves')); G.setTorch(true); d.G.menu.show('inventory'); });
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${P}_pack.png` });
+  console.log('ERRORS', JSON.stringify(errs));
+  await browser.close();
+})();

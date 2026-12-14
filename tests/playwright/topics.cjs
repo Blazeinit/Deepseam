@@ -1,0 +1,26 @@
+const { chromium } = require('playwright');
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = [];
+  page.on('pageerror', e => errs.push('pageerror: ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' | ')));
+  page.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+  await page.goto('http://localhost:5173/');
+  await page.waitForTimeout(6000);
+  await page.evaluate(() => { const d = window.deepseam; d.play(); d.G.setTorch(false); d.tp(4.4, 0, 4.6); d.look(4.4, 1, 2.7); });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.deepseam.talk('bram'));
+  await page.waitForTimeout(1500);
+  const before = await page.evaluate(() => ({ mode: window.deepseam.mode(), topics: [...document.querySelectorAll('#dlg-topics .topic')].map(b => b.textContent), kws: [...document.querySelectorAll('#dlg-lines .kw')].map(a => a.textContent) }));
+  await page.click('#dlg-topics .topic');
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: 'topics.png' });
+  const after = await page.evaluate(() => document.getElementById('dlg-lines').textContent.slice(0, 160));
+  await page.click('#dlg-choices li[data-i="0"]');
+  await page.waitForTimeout(800);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(600);
+  const end = await page.evaluate(() => window.deepseam.mode());
+  console.log(JSON.stringify({ before, after, end }), 'ERRORS', JSON.stringify(errs));
+  await browser.close();
+})();
