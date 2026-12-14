@@ -298,6 +298,11 @@ function gate(w) {
     if (how === 'fall') fall = 0.001; else swing = 0.001;
   };
   const pos = new THREE.Vector3(4, GP + 1.3, -74.5);
+  G.restorers.push((f) => {
+    if (open || !(f.gateUnlocked || f.gateHingesMelted)) return;
+    openGate(G.liftEntry || (f.gateHingesMelted ? 'acid' : 'key'), f.gateHingesMelted ? 'fall' : 'swing');
+    if (f.gateHingesMelted) { fall = 0.999; melt = 3; } else swing = 0.999;
+  });
   usable(g, {
     prompt: () => {
       if (open) return null;
@@ -381,6 +386,7 @@ function winch(w) {
   g.add(frame, drum, crank, spike);
   w.add(g);
   G.physics.addStatic(makeBox(5.8, GP, -78.8, 6.6, GP + 1.3, -77.6));
+  G.restorers.push((f) => { if (f.spikePulled) spike.visible = false; });
   usable(g, {
     prompt: () => {
       const q = G.quest;

@@ -22,6 +22,7 @@ export class Input {
       this.keys.add(e.code);
       this.pressed.add(e.code);
       if (e.code === 'Tab') e.preventDefault(); // Tab opens the journal, never moves focus
+      if (e.code === 'F5' || e.code === 'F9') e.preventDefault(); // quick-save / quick-load, never reload the page
       if (this.locked && (e.code === 'Space' || e.code.startsWith('Arrow'))) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));

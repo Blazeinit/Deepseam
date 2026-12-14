@@ -45,9 +45,12 @@ import { spawnBurrowers } from './ai/burrower.js';
 import { ITEMS as ITEM_DEFS } from './data/items.js';
 import { initProgression, applyDerived, rest as restAndRecover } from './progression.js';
 import { Menu, drawMap } from './ui/menu.js';
+import { ask as askTopic, learnFrom } from './dialogueTopics.js';
+import { TOPICS } from './data/topics.js';
 import { Awakening } from './awaken.js';
 import { OpeningScore } from './audio/score.js';
 import { TraversalController } from './TraversalController.js';
+import { SaveManager } from './save.js';
 import { CaveGenerator } from './CaveGenerator.js';
 import { wallMeshes } from './WallSnapper.js';
 import { MAT } from './world.js';
@@ -141,6 +144,8 @@ G.inspector = inspector;
 G.inspectItem = (id, mesh) => inspectItem(id, mesh);
 const voice = new VoiceActing(audio);
 G.voice = voice;
+const saves = new SaveManager();
+G.saves = saves;
 const menu = new Menu();
 G.menu = menu;
 G.closeMenu = () => closeMenu();
@@ -293,6 +298,43 @@ document.getElementById('resume-btn').addEventListener('click', (e) => {
   if (mode === 'title') { hud.setPaused(false); return; } // settings opened from the title
   audio.init(); input.lock();
 });
+// --- Save / load ------------------------------------------------------------------------------
+function quickLoad(slot = 'quick') {
+  if (!saves.info(slot)) { hud.toast('No quick-save yet. Press F5 to make one.', 'warn', 2000); return false; }
+  if (mode === 'menu') closeMenu();
+  closeDialogue();
+  if (!saves.load(slot)) return false;
+  if (mode !== 'play') setMode(input.locked ? 'play' : 'paused');
+  return true;
+}
+/** Title "Continue": straight into your latest save (no opening). */
+function continueGame() {
+  const latest = saves.latest();
+  if (!latest || mode !== 'title') return;
+  audio.init();
+  input.lock();
+  hud.hideTitle();
+  hud.show();
+  torch.root.visible = true;
+  viewmodel.hidden = false;
+  setMode('play');
+  saves.load(latest.slot);
+  player.updateCamera();
+  setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 300);
+}
+{
+  const cont = document.getElementById('continue-btn');
+  const latest = saves.latest();
+  if (latest) {
+    cont.disabled = false;
+    cont.removeAttribute('title');
+    const when = new Date(latest.info.savedAt);
+    cont.innerHTML = `Continue<small>${latest.info.name || 'You'} · ${latest.info.room || 'the Deeps'} · ${when.toLocaleDateString()} ${when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>`;
+  }
+  cont.addEventListener('click', (e) => { e.stopPropagation(); audio.init(); audio.uiSelect(); continueGame(); });
+}
+document.getElementById('save-btn').addEventListener('click', (e) => { e.stopPropagation(); audio.uiClick(); saves.save('quick'); });
+document.getElementById('load-btn').addEventListener('click', (e) => { e.stopPropagation(); audio.uiClick(); if (quickLoad()) { audio.init(); input.lock(); } });
 document.getElementById('title-settings').addEventListener('click', (e) => { e.stopPropagation(); audio.init(); audio.uiSelect(); hud.setPaused(true); });
 document.getElementById('title-controls').addEventListener('click', (e) => {
   e.stopPropagation(); audio.init(); audio.uiTab();
@@ -326,7 +368,7 @@ input.onLockChange = (locked) => {
     return;
   }
   // Pointer released. The journal releases it on purpose (so notes are clickable).
-  if (mode === 'journal' || mode === 'inspect' || mode === 'menu' || mode === 'waking' || mode === 'register' || mode === 'title' || mode === 'cutscene' || mode === 'ending' || mode === 'dead') return;
+  if (mode === 'journal' || mode === 'dialogue' || mode === 'inspect' || mode === 'menu' || mode === 'waking' || mode === 'register' || mode === 'title' || mode === 'cutscene' || mode === 'ending' || mode === 'dead') return;
   closeDialogue();
   closeNote();
   setMode('paused');
@@ -380,21 +422,42 @@ function setTorch(lit) {
 
 // ---------------------------------------------------------------------------
 // Dialogue, notes, journal
+function showView(view) {
+  view.disposition = quest.state.disposition[view.npcId] ?? 50;
+  for (const l of view.lines) if (l.who === 'npc') learnFrom(l.text);
+  hud.showDialogue(view);
+}
+
 function openDialogue(npcId) {
   const view = dialogue.start(npcId);
   if (!view) return;
-  hud.showDialogue(view);
+  showView(view);
   speakView(view);
   hud.setPrompt(null);
   audio.dialogueOpen();
   npcs.talkingTo = npcId;
   setMode('dialogue');
+  input.unlock(); // free cursor: topics and answers are clickable
 }
+
+/** Ask the current speaker about a keyword topic. */
+function askAbout(topicId) {
+  const view = dialogue.view;
+  if (!view || !TOPICS[topicId]) return;
+  audio.uiTab && audio.uiTab();
+  const text = askTopic(view.npcId, topicId);
+  view.lines = [{ who: 'topic', text: TOPICS[topicId].title }, { who: 'npc', text }];
+  showView(view);
+  const lip = view.npcId === 'garrick' ? (G.garrick && G.garrick.lip) : npcs.lipFor(view.npcId);
+  voice.say(view.npcId, text, { lip });
+}
+hud.onTopic = (id) => askAbout(id);
+hud.onChoice = (i) => { if (mode === 'dialogue') chooseDialogue(i); };
 
 function chooseDialogue(i) {
   audio.choice();
   const view = dialogue.choose(i);
-  if (view) { hud.showDialogue(view); speakView(view); }
+  if (view) { showView(view); speakView(view); }
   else closeDialogue();
 }
 
@@ -410,7 +473,13 @@ function closeDialogue() {
   dialogue.end();
   hud.hideDialogue();
   npcs.talkingTo = null;
-  if (mode === 'dialogue') setMode('play');
+  if (mode === 'dialogue') {
+    setMode('play');
+    if (!input.locked) {
+      input.lock();
+      setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
+    }
+  }
 }
 
 let noteReturnMode = 'play';
@@ -662,6 +731,9 @@ const _chest = new THREE.Vector3();
 function handleInput(dt) {
   if (input.wasPressed('F3')) hud.toast(debugView.toggle() ? 'Physics debug ON (F3)' : 'Physics debug OFF', '', 1500);
 
+  if ((mode === 'play' || mode === 'menu') && input.wasPressed('F5')) saves.save('quick');
+  if ((mode === 'play' || mode === 'menu') && input.wasPressed('F9')) { quickLoad(); return; }
+
   if (mode === 'play') {
     // Weapon readied: LMB/RMB belong to the sword. Sheathed: RMB draws runes, LMB throws.
     const armed = melee.handleInput(dt);
@@ -703,6 +775,7 @@ function handleInput(dt) {
       if (input.wasPressed(`Digit${i + 1}`) || input.wasPressed(`Numpad${i + 1}`)) { chooseDialogue(i); return; }
     }
     if (input.wasPressed('KeyE') && dialogue.view && dialogue.view.choices.length === 1) chooseDialogue(0);
+    if (input.wasPressed('Escape')) closeDialogue();
   } else if (mode === 'note') {
     if (input.wasPressed('KeyE') || input.wasPressed('Escape')) closeNote();
   } else if (mode === 'journal') {
@@ -925,6 +998,8 @@ if (import.meta.env.DEV) {
     async cast(shape) { const { sampleShape } = await import('./spells/recognizer.js'); return spells.release(sampleShape(shape, window.innerWidth / 2, window.innerHeight / 2)); },
     room: () => rooms.current && rooms.current.id,
     inspect: (id) => inspectItem(id),
+    saves,
+    quickLoad,
     awakening,
     wake() { hud.hideTitle(); audio.init(); torch.root.visible = false; setMode('waking'); awakening.start(); },
   };

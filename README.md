@@ -34,7 +34,8 @@ npm run validate   # checks every flag, item, note, clock and dialogue node the 
 | **Right mouse** (sheathed) | hold and draw a rune: ▲ Spark · ─ Shove (draw up = push, down = pull) · ◯ Unbind |
 | 1–4 | quick slots (hover an item in the inventory and press 1–4 to assign) · H eat |
 | Tab / I · J | the windowed menu: Character, Inventory, Map, Runes, Journal · J opens on the Journal |
-| 1–6 (in dialogue) | dialogue choices |
+| 1–6 (in dialogue) | dialogue choices · click a topic or a highlighted keyword to ask about it |
+| F5 · F9 | quick save · quick load (also Save / Load in the Esc menu; **Continue** on the title resumes the latest save) |
 | Esc | pause + settings · F3 physics debug · `window.DEBUG_HANDS = true` then F4 cycles hand poses |
 
 ## The game

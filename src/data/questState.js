@@ -106,6 +106,7 @@ function freshState() {
 
     inventory: {},               // itemId -> count
     equipped: { weapon: null, hands: null, body: null },
+    topicsHeard: [],             // keyword topics learned by hearing them (topics.js)
     disposition: { bram: 35, maren: 20, garrick: 10 }, // 0-100, shown in the dialogue window
     notesRead: [],
     journalLog: [],              // [{ id, at }] knowledge entries in the order learned

@@ -350,6 +350,8 @@ function toolChest(w) {
       G.quest.setFlag('toolChestOpened', true);
     },
   });
+  // On load: an opened chest shows the ledger only if you never took it.
+  G.restorers.push(() => { if (lock.open && (G.quest.hasItem('vanes_ledger') || G.quest.flag('ledgerSurrendered'))) ledger.visible = false; });
   lockedUsable(g, lock, {
     prompt: () => (ledger.visible ? { text: "[E] Take Vane's ledger", sub: 'Oilskin-wrapped. Waterproof. Heavy with pages.' } : { text: 'Tool chest', sub: 'Empty now.' }),
     use: () => {
@@ -522,6 +524,11 @@ function crateAlcoveAndVent(w) {
     if (grate.position.y <= F + 0.05) { if (falling.vy < -3) G.audio.thud(grate.position); falling = null; }
   });
 
+  G.restorers.push((f) => {
+    if (!f.ventGrateRemoved || !G.physics.statics.includes(grateCollider)) return;
+    G.physics.removeStatic(grateCollider);
+    grate.position.y = F + 0.05; grate.position.x += 1.2; grate.rotation.z = Math.PI / 2;
+  });
   buildDuct(w);
 }
 
@@ -646,6 +653,9 @@ function marenEnclosure(w) {
         doorFlam.burned = true; // can't burn what's gone
       }, 400);
     }
+  });
+  G.restorers.push((f) => {
+    if (f.marenAllied && !doorFlam.burned) { door.visible = false; G.physics.removeStatic(doorCollider); doorFlam.burned = true; }
   });
   // Hostile: retreat into the far corner and crouch.
   G.updaters.push((dt) => {

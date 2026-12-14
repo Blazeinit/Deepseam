@@ -44,7 +44,7 @@ menu, inspect, note and paused freeze it. The pointer is released for menu/inspe
 | Wall props / caves | `WallSnapper.js` (snapToWall; walls are World.solid meshes tagged `userData.wall`), `wallProps.js`, `CaveGenerator.js` |
 | Traversal | `TraversalController.js` (presentation over player.js movement; slide via velocity) |
 | Recorded audio | `audio/samples.js` (CC0 clips in public/audio), voices in public/audio/voices (Kokoro, `tools/voices/`), `audio/voiceKey.js` |
-| Persistence | `save.js` (snapshot + per-room restorers; F5/F9) — being wired |
+| Persistence | `save.js` (snapshot + per-room restorers; F5 save / F9 quick load; title Continue; restorers registry in `game.js`) |
 
 ## Skills (.claude/skills/)
 Project-specific: `fp-hands-viewmodel`, `procedural-3d-models`, `hybrid-action-rpg-combat`,

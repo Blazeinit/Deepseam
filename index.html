@@ -130,6 +130,7 @@
         <label class="check"><input type="checkbox" id="set-bob" /><span>View bob</span></label>
         <label class="check"><input type="checkbox" id="set-motion" /><span>Reduce motion</span></label>
       </div>
+      <div class="save-row"><button id="save-btn" class="btn ghost" type="button">Quick-save <kbd>F5</kbd></button><button id="load-btn" class="btn ghost" type="button">Quick-load <kbd>F9</kbd></button></div>
       <button id="resume-btn" class="btn">Resume</button>
     </div>
   </div>
@@ -154,9 +155,12 @@
   </div>
 
   <div id="dialogue" class="plate hidden">
-    <div class="dlg-head"><span id="dlg-name"></span><span id="dlg-role"></span></div>
-    <div id="dlg-lines"></div>
-    <ol id="dlg-choices"></ol>
+    <div class="dlg-head"><span id="dlg-name"></span><span id="dlg-role"></span><span id="dlg-disp" title="How well they think of you"></span></div>
+    <div class="dlg-body">
+      <div class="dlg-main"><div id="dlg-lines"></div><ol id="dlg-choices"></ol></div>
+      <nav id="dlg-topics" aria-label="Topics"></nav>
+    </div>
+    <div class="dlg-foot"><kbd>1</kbd>–<kbd>6</kbd> or click to answer · click a topic or a <a class="kw">highlighted word</a> to ask · <kbd>Esc</kbd> leave</div>
   </div>
 
   <div id="note" class="overlay hidden">

@@ -219,6 +219,29 @@ export class Garrick {
     return true;
   }
 
+  /** Loading a save: put him in the state he was saved in. */
+  restore(state) {
+    if (state === 'dead' && this.state !== 'dead') {
+      this.state = 'dead';
+      this.collider.max.y = this.collider.min.y;
+      this.deadT = 10;
+      this.root.rotation.x = -Math.PI / 2;
+      this.root.position.y = GP + 0.25;
+      G.hud.setDetection(0, 'dead');
+    } else if ((state === 'hidden' || state === 'fleeing') && this.state !== 'hidden') {
+      this.state = 'hidden';
+      this.pos.x = CLOSET.x; this.pos.z = CLOSET.z;
+      this.root.visible = false;
+      this.collider.max.y = this.collider.min.y;
+      if (G.boothDoor) G.boothDoor.rotation.y = 0;
+      G.physics.addStatic(makeBox(-3.2, GP, -68.25, -2.2, GP + 2.3, -68.0));
+      G.hud.setDetection(0, 'hidden');
+      this._place();
+    } else if (state === 'hostile') {
+      this.state = 'hostile';
+    }
+  }
+
   flee() {
     this.state = 'fleeing';
     this.awareness = 0;

@@ -101,6 +101,13 @@ export class PropManager {
     return this._add({ type: 'crate', body, mesh, holdDistance: 1.55, throwSpeed: 6 });
   }
 
+  /** Loading a save: this meat was already cooked. */
+  cookNow(prop) {
+    if (!prop || prop.type !== 'meat') return;
+    prop.cook = COOK_TIME; prop.cooked = true;
+    prop.mat.color.copy(COOKED_COLOR); prop.mat.roughness = 0.75;
+  }
+
   spawnMeat(x, y, z) {
     const mesh = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ color: RAW_COLOR.clone(), roughness: 0.55 });

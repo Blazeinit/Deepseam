@@ -101,6 +101,17 @@ function updateFires(dt) {
   for (let i = fires.length - 1; i >= 0; i--) if (!fires[i].burning) fires.splice(i, 1);
 }
 
+/** Loading a save: the thing is already burned. No sounds, no toasts, no callbacks. */
+export function burnOutSilently(f) {
+  if (f.burned) return;
+  f.burning = false;
+  f.burned = true;
+  for (const s of f.sprites) { G.scene.remove(s); s.material.dispose(); }
+  f.sprites.length = 0;
+  for (const m of f.meshes) if (m.userData.burnAway !== false) m.parent && m.parent.remove(m);
+  if (f.collider) G.physics.removeStatic(f.collider);
+}
+
 function finish(f) {
   f.burning = false;
   f.burned = true;

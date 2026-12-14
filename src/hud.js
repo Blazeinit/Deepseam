@@ -5,6 +5,7 @@
 import { ITEMS, SKILLS, SKILL_NAMES } from './data/questState.js';
 import { KNOWLEDGE, OBJECTIVES, CLOCKS } from './data/lore.js';
 import { NOTES } from './data/notes.js';
+import { knownTopics, linkTopics } from './dialogueTopics.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -233,9 +234,19 @@ export class HUD {
     e.dialogue.classList.remove('hidden');
     e.dlgName.textContent = view.name;
     e.dlgRole.textContent = view.role || '';
-    e.dlgLines.innerHTML = view.lines.map((l) => `<p class="${l.who}">${esc(l.text)}</p>`).join('');
+    e.dlgLines.innerHTML = view.lines.map((l) => l.who === 'topic'
+      ? `<h5 class="topic-head">${esc(l.text)}</h5>`
+      : `<p class="${l.who}">${l.who === 'npc' ? linkTopics(l.text) : esc(l.text)}</p>`).join('');
     e.dlgChoices.innerHTML = view.choices.map((c, i) =>
-      `<li class="${c.locked ? 'locked' : ''}"><kbd class="num">${i + 1}</kbd><span>${esc(c.text)}${c.locked ? '<span class="lock">— your skill is too low</span>' : ''}</span></li>`).join('');
+      `<li class="${c.locked ? 'locked' : ''}" data-i="${i}"><kbd class="num">${i + 1}</kbd><span>${esc(c.text)}${c.locked ? '<span class="lock">— your skill is too low</span>' : ''}</span></li>`).join('');
+    const topics = document.getElementById('dlg-topics');
+    topics.innerHTML = `<h6>Topics</h6>` + knownTopics().map((t) => `<button class="topic" data-topic="${t.id}">${esc(t.title)}</button>`).join('');
+    const disp = view.disposition ?? 50;
+    document.getElementById('dlg-disp').innerHTML = `<span>Disposition</span><i><b style="width:${disp}%"></b></i><em>${disp}</em>`;
+    const pick = (id) => this.onTopic && this.onTopic(id);
+    topics.querySelectorAll('.topic').forEach((b) => b.addEventListener('click', () => pick(b.dataset.topic)));
+    e.dlgLines.querySelectorAll('.kw').forEach((a) => a.addEventListener('click', () => pick(a.dataset.topic)));
+    e.dlgChoices.querySelectorAll('li').forEach((li) => li.addEventListener('click', () => this.onChoice && this.onChoice(+li.dataset.i)));
   }
   hideDialogue() { this.el.dialogue.classList.add('hidden'); }
 
