@@ -44,5 +44,5 @@ const P = process.argv[2] || 'cc', kind = process.argv[3] || 'desk';
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${P}_pack.png` });
   console.log('ERRORS', JSON.stringify(errs));
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();

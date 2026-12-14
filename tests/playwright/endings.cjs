@@ -84,5 +84,5 @@ async function run(browser, name, script) {
     await h.ev(() => { deepseam.player.hp = 100; });
     await h.page.keyboard.press('KeyE');
   });
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();

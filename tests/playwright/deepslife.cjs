@@ -26,5 +26,5 @@ const { chromium } = require('playwright');
   await page.click('#continue-btn'); await page.waitForTimeout(4000);
   const r3 = await page.evaluate(() => { const d = window.deepseam, G = d.G, f = G.player.feet; return { mode: d.mode(), pos: [f.x, f.y, f.z].map((v) => +v.toFixed(1)), room: G.rooms.current && G.rooms.current.id, grounded: G.player.grounded, npcsVisible: G.npcs.group.visible, chunks: G.deeps.stats.chunks }; });
   console.log(JSON.stringify({ r1, r2, r3 }), 'ERRORS', JSON.stringify(errs));
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();

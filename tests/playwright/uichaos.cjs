@@ -37,5 +37,5 @@ const { chromium } = require('playwright');
   console.log('modes', JSON.stringify([...modes]), 'end', JSON.stringify(end));
   console.log('MISMATCHES', JSON.stringify(bad.slice(0, 10)), bad.length);
   console.log('ERRORS', JSON.stringify(errs.slice(0, 12)));
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();

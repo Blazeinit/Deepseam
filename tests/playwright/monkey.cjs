@@ -82,5 +82,5 @@ const SECS = +(process.argv[3] || 25);
   }
   console.log('WARNINGS', JSON.stringify([...warns.entries()].slice(0, 15)));
   console.log('ERRORS', JSON.stringify(errs.slice(0, 25)));
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();

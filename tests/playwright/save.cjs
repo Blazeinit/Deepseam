@@ -45,5 +45,5 @@ const { chromium } = require('playwright');
     };
   });
   console.log(JSON.stringify({ before, saved, snap, contText, after }), 'ERRORS', JSON.stringify(errs));
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();

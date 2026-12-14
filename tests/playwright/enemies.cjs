@@ -48,5 +48,5 @@ const { chromium } = require('playwright');
   await shot('bat', () => { const d = window.deepseam, G = d.G; const c = G.deeps.regions[0].creatures.list.find((q) => q.type === 'bat'); c.aware = false; c.state = 'idle'; c.t = 99; c.yaw = 0; d.tp(c.pos.x, c.pos.y, c.pos.z + 2.0, 0, 0.45); G.deeps.warm(G.player.feet); });
   await shot('bandit', () => { const d = window.deepseam, G = d.G; for (const m of G.creatureManagers) for (const c of m.list) { c.aware = false; if (c.state !== 'dead') c.state = 'idle'; c.t = 99; } const c = G.deeps.regions[0].creatures.list.find((q) => q.type === 'crossbow'); c.yaw = 0; d.tp(c.pos.x, c.pos.y, c.pos.z + 2.6, 0, -0.04); });
   console.log('ERRORS', JSON.stringify(errs));
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();

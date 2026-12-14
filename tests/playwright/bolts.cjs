@@ -20,5 +20,5 @@ const { chromium } = require('playwright');
     return { fired, hits, dists };
   });
   console.log(JSON.stringify(r), JSON.stringify(errs));
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();

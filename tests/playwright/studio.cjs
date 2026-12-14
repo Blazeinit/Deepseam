@@ -35,5 +35,5 @@ const P = process.argv[2] || 'stu', kind = process.argv[3] || 'desk';
   console.log('saved', saved);
   console.log('logs', JSON.stringify(logs.slice(0, 6)));
   console.log('ERRORS', JSON.stringify(errs));
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();

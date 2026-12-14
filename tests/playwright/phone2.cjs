@@ -48,5 +48,5 @@ const portrait = process.argv[3] === 'portrait';
   await page.evaluate(() => window.deepseam.G.die('test')); await page.waitForTimeout(1200); await shot('dead');
   await tap('#touch [data-b="respawn"]'); await page.waitForTimeout(600); console.log('after respawn', await mode());
   console.log('ERRORS', JSON.stringify(errs));
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();

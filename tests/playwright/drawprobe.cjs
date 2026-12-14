@@ -2,6 +2,9 @@ const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+  const errs = [], BUDGET = 300;
+  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); });
+  page.on('pageerror', (e) => errs.push(String(e).slice(0, 160)));
   await page.goto('http://localhost:5173/'); await page.waitForTimeout(9000);
   const spots = JSON.parse(process.argv[2] || '[[462.7,-43.4,128.6],[420,null,20],[-2,0.1,5]]');
   for (const sp of spots) {
@@ -25,6 +28,8 @@ const { chromium } = require('playwright');
       return { at: [x, y, z].map((v) => +v.toFixed(1)), room: G.rooms.current && G.rooms.current.id, calls: G.renderer.info.render.calls, visibleMeshes: total, top };
     }, sp);
     console.log(JSON.stringify(r));
+    if (r.calls > BUDGET) errs.push(`over budget: ${r.room} ${r.calls} calls > ${BUDGET}`);
   }
-  await browser.close();
+  console.log('ERRORS', JSON.stringify(errs));
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();

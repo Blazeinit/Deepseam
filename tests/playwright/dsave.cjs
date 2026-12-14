@@ -23,5 +23,5 @@ const { chromium } = require('playwright');
     return { c: mgr.list[0].state, c2: mgr.list[1].state, boss: G.bosses[0].state, boss2: G.bosses[1].state };
   });
   console.log(JSON.stringify({ before, after }), 'ERRORS', JSON.stringify(errs));
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();

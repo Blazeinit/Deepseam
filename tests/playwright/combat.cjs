@@ -47,5 +47,5 @@ const { chromium } = require('playwright');
   log('burrower:', JSON.stringify(res2));
   await page.screenshot({ path: 'combat.png' });
   log('ERRORS', JSON.stringify(errs));
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]); process.exit(process.exitCode || 0);
 })();
