@@ -15,6 +15,13 @@ export class Input {
     this.rightReleased = false;
     this.locked = false;
     this.onLockChange = null;
+    // Touch (src/input/touch.js): analog stick + no pointer lock. iOS also synthesises mouse
+    // events after a tap; those are ignored for a moment after any touch.
+    this.touch = false;
+    this.analog = false;
+    this.moveX = 0;
+    this.moveZ = 0;
+    this._touchAt = -1e9;
 
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
@@ -29,11 +36,12 @@ export class Input {
     window.addEventListener('blur', () => this.keys.clear());
 
     document.addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
+      if (!this.locked || this._synthetic()) return;
       this.mouseDX += e.movementX;
       this.mouseDY += e.movementY;
     });
     document.addEventListener('mousedown', (e) => {
+      if (this._synthetic()) return;
       if (this.locked && e.button === 0) { this.leftClicked = true; this.leftDown = true; }
       if (this.locked && e.button === 2) { this.rightDown = true; this.rightPressed = true; }
     });
@@ -51,6 +59,9 @@ export class Input {
     });
   }
 
+  noteTouch() { this._touchAt = performance.now(); }
+  _synthetic() { return this.touch && performance.now() - this._touchAt < 900; }
+
   lock() {
     // Some embedded pages refuse pointer lock: fall back to plain mouse-look
     // (movementX/Y still arrive) rather than leaving the player stuck on pause.
@@ -60,6 +71,7 @@ export class Input {
       this.locked = true;
       if (this.onLockChange) this.onLockChange(true);
     };
+    if (this.touch) { fallback(); return; } // phones: no pointer to lock
     try {
       const p = this.canvas.requestPointerLock();
       if (p && p.catch) p.catch(fallback);

@@ -2,6 +2,8 @@
 // Text size, safe zone and reduce-motion follow the game-ui-design guidance;
 // reduce-motion defaults to the OS preference.
 
+import { IS_TOUCH } from './input/touch.js';
+
 const KEY = 'deepseam.settings.v1';
 
 const DEFAULTS = {
@@ -11,6 +13,8 @@ const DEFAULTS = {
   textScale: 1,
   safeZone: 2,        // % inset for HUD
   viewBob: true,
+  quality: IS_TOUCH ? 'medium' : 'high', // low | medium | high (pixel ratio, shadows, bloom)
+  touchLook: 1.6,     // touch look speed (multiplies sensitivity)
   reduceMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,
 };
 
@@ -38,6 +42,8 @@ export function bindSettingsUI(apply) {
   bind('set-vol', 'volume');
   bind('set-text', 'textScale');
   bind('set-safe', 'safeZone');
+  bind('set-quality', 'quality', String);
+  bind('set-touchlook', 'touchLook');
   bind('set-bob', 'viewBob', Boolean, 'checked');
   bind('set-motion', 'reduceMotion', Boolean, 'checked');
   apply(settings);

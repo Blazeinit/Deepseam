@@ -57,6 +57,24 @@ export class Menu {
     hint.className = 'menu-hint';
     hint.innerHTML = '<kbd>Tab</kbd> <kbd>Esc</kbd> close · drag windows by their title · click an item to use / equip · right-click to inspect, <kbd>Shift</kbd>+right-click to drop · hover an item and press <kbd>1</kbd>–<kbd>4</kbd> for a quick slot';
     this.root.appendChild(hint);
+    // Compact layout (phones, short windows): one full-screen window at a time + a tab bar.
+    this.bar = document.createElement('nav');
+    this.bar.className = 'menu-tabs';
+    this.bar.innerHTML = [['character', 'Character'], ['inventory', 'Pack'], ['journal', 'Journal'], ['map', 'Map'], ['runes', 'Runes']]
+      .map(([id, label]) => `<button data-w="${id}">${label}</button>`).join('') + '<button class="mt-close" aria-label="Close">×</button>';
+    this.root.appendChild(this.bar);
+    this.bar.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('mt-close')) { if (G.closeMenu) G.closeMenu(); return; }
+      G.audio.uiTab(); this.active = b.dataset.w; this._applyActive(); this.render();
+    });
+    // Item sheet: tap an item (touch) to see it with its actions as buttons.
+    this.sheet = document.createElement('div');
+    this.sheet.id = 'item-sheet';
+    this.sheet.className = 'hidden';
+    this.root.appendChild(this.sheet);
+    this.sheet.addEventListener('click', (e) => this._sheetAction(e));
+    this.active = 'inventory';
     window.addEventListener('keydown', (e) => this._quickAssign(e));
     // Clicking the dimmed world behind the windows closes the menu.
     this.root.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -67,11 +85,12 @@ export class Menu {
     const el = document.createElement('section');
     el.className = 'win';
     el.style.left = `${x}px`; el.style.top = `${y}px`; el.style.width = `${w}px`;
+    el.dataset.w = id;
     el.innerHTML = `<header><span class="wt">${title}</span><button class="wx" aria-label="Close ${title}">×</button></header><div class="wb"></div>`;
     this.root.appendChild(el);
     const head = el.querySelector('header');
     head.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.wx')) return;
+      if (e.target.closest('.wx') || this.compact) return;
       el.style.zIndex = ++this.z;
       const ox = e.clientX - el.offsetLeft, oy = e.clientY - el.offsetTop;
       const move = (ev) => { el.style.left = `${Math.max(0, Math.min(window.innerWidth - 80, ev.clientX - ox))}px`; el.style.top = `${Math.max(0, Math.min(window.innerHeight - 40, ev.clientY - oy))}px`; };
@@ -80,12 +99,30 @@ export class Menu {
       window.addEventListener('pointerup', up);
     });
     el.addEventListener('pointerdown', () => (el.style.zIndex = ++this.z));
-    el.querySelector('.wx').addEventListener('click', () => { el.classList.add('closed'); G.audio.uiClick(); });
+    el.querySelector('.wx').addEventListener('click', () => {
+      G.audio.uiClick();
+      if (this.compact && id !== 'levelup') { if (G.closeMenu) G.closeMenu(); return; }
+      el.classList.add('closed');
+    });
     this.wins[id] = { el, body: el.querySelector('.wb') };
+  }
+
+  isCompact() {
+    return document.body.classList.contains('touch') || window.innerHeight < 560 || window.innerWidth < 820;
+  }
+
+  _applyActive() {
+    for (const b of this.bar.querySelectorAll('[data-w]')) b.classList.toggle('on', b.dataset.w === this.active);
+    for (const [k, w] of Object.entries(this.wins)) w.el.classList.toggle('active', k === this.active);
+    this.sheet.classList.add('hidden');
   }
 
   show(focus = 'inventory') {
     this.open = true;
+    this.compact = this.isCompact();
+    this.root.classList.toggle('compact', this.compact);
+    this.active = focus === 'levelup' ? 'character' : focus;
+    this._applyActive();
     this.root.classList.remove('hidden');
     for (const [k, w] of Object.entries(this.wins)) if (k !== 'levelup') w.el.classList.remove('closed');
     this.wins[focus].el.style.zIndex = ++this.z;
@@ -97,6 +134,7 @@ export class Menu {
     this.open = false;
     this.root.classList.add('hidden');
     this.tip.classList.add('hidden');
+    this.sheet.classList.add('hidden');
     if (this.wins.levelup) this.wins.levelup.el.classList.add('closed');
   }
 
@@ -198,10 +236,10 @@ export class Menu {
     body.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { this.tab = b.dataset.tab; G.audio.uiTab(); this._inventory(); }));
     body.querySelectorAll('.tile[data-id]').forEach((t) => {
       const id = t.dataset.id;
-      t.addEventListener('pointerenter', (e) => { this.hover = id; this._showTip(id, e); });
-      t.addEventListener('pointermove', (e) => this._moveTip(e));
+      t.addEventListener('pointerenter', (e) => { if (e.pointerType === 'touch') return; this.hover = id; this._showTip(id, e); });
+      t.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') this._moveTip(e); });
       t.addEventListener('pointerleave', () => { this.hover = null; this.tip.classList.add('hidden'); });
-      t.addEventListener('click', () => { this.activate(id); });
+      t.addEventListener('click', () => { if (this.compact || document.body.classList.contains('touch')) this._showSheet(id); else this.activate(id); });
       t.addEventListener('contextmenu', (e) => {
         e.preventDefault(); G.audio.uiClick();
         this.tip.classList.add('hidden');
@@ -228,6 +266,33 @@ export class Menu {
     else if (def.kind === 'readable' || def.clue) { G.inspectItem(id); return; }
     else G.toast(def.desc, '', 2500);
     this.render();
+  }
+
+  /** Touch / compact: an item card with its actions as real buttons. */
+  _showSheet(id) {
+    const def = ITEMS[id];
+    if (!def) return;
+    G.audio.uiClick();
+    this.sheetId = id;
+    this.tip.classList.add('hidden');
+    this._showTip(id, { clientX: 0, clientY: 0 });
+    this.tip.classList.add('hidden');
+    const info = this.tip.innerHTML.replace(/<div class="act">[\s\S]*$/, '');
+    const primary = def.slot ? (inventory.isEquipped(id) ? 'Unequip' : 'Equip') : def.use ? 'Use' : def.note ? 'Read' : (def.kind === 'readable' || def.clue) ? 'Read' : null;
+    const canDrop = !(def.kind === 'readable' || def.kind === 'key');
+    const quick = (def.slot || def.use) ? `<div class="sh-quick"><span>Quick slot</span>${[1, 2, 3, 4].map((n) => `<button data-a="q${n}" class="${this.quick[n - 1] === id ? 'on' : ''}">${n}</button>`).join('')}</div>` : '';
+    this.sheet.innerHTML = `<div class="sh-info">${info}</div><div class="sh-acts">${primary ? `<button class="btn" data-a="use">${primary}</button>` : ''}<button class="btn ghost" data-a="inspect">Inspect</button>${canDrop ? '<button class="btn ghost" data-a="drop">Drop</button>' : ''}</div>${quick}<button class="sh-x" data-a="close" aria-label="Close">×</button>`;
+    this.sheet.classList.remove('hidden');
+  }
+
+  _sheetAction(e) {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const id = this.sheetId, a = b.dataset.a;
+    if (a === 'close') { this.sheet.classList.add('hidden'); G.audio.uiClick(); return; }
+    if (a === 'use') { this.sheet.classList.add('hidden'); this.activate(id); return; }
+    if (a === 'inspect') { this.sheet.classList.add('hidden'); G.audio.uiClick(); G.inspectItem(id); return; }
+    if (a === 'drop') { this.sheet.classList.add('hidden'); G.audio.uiClick(); inventory.run(inventory.drop(id)); this.render(); return; }
+    if (a[0] === 'q') { const n = +a.slice(1); this.quick[n - 1] = id; G.audio.uiClick(); G.toast(`${ITEMS[id].name} → quick slot ${n}`, '', 1400); this.render(); this._showSheet(id); }
   }
 
   _quickAssign(e) {

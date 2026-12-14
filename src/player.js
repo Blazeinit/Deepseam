@@ -91,14 +91,16 @@ export class Player {
 
     // --- intent -------------------------------------------------------------
     let fx = 0, fz = 0;
-    if (controlsEnabled) {
+    if (controlsEnabled && input.analog) {
+      fx = input.moveX; fz = input.moveZ; // touch stick: partial tilt walks slower
+    } else if (controlsEnabled) {
       if (input.down('KeyW')) fz -= 1;
       if (input.down('KeyS')) fz += 1;
       if (input.down('KeyA')) fx -= 1;
       if (input.down('KeyD')) fx += 1;
     }
     const len = Math.hypot(fx, fz);
-    if (len > 0) { fx /= len; fz /= len; }
+    if (len > 1) { fx /= len; fz /= len; }
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     const wishX = fx * cos + fz * sin;
     const wishZ = -fx * sin + fz * cos;

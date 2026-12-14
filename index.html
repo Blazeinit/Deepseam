@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0d0a08" />
   <title>Deepseam</title>
   <meta name="claude:search" content="Deepseam is a first-person underground RPG in the browser. You wake at the bottom of a vast underground world with no memory of how you got there; an old brace-man named Bram is your guide. Explore a streamed cave network with a great cavern, a castle market carved into a cliff, mines, ruins and boss fights; draw runes with the mouse, fight with a sword, trade with merchants. Dark stone caverns, firelight, iron-and-brass interface.">
   <link rel="stylesheet" href="/src/style.css" />
@@ -99,6 +103,7 @@
         <button id="title-settings" class="nav-btn" data-anchor="fire" type="button">Settings</button>
       </nav>
       <div class="controls hidden" id="title-controls-card">
+        <div class="controls-keys">
         <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</div>
         <div><kbd>Space</kbd> jump</div>
         <div><kbd>Shift</kbd> crouch · sneak</div>
@@ -110,6 +115,16 @@
         <div><kbd>Q</kbd> carry · <kbd>LMB</kbd> hold to throw</div>
         <div><kbd>1</kbd>–<kbd>4</kbd> quick slots · <kbd>H</kbd> eat</div>
         <div><kbd>Tab</kbd> <kbd>I</kbd> menu · <kbd>J</kbd> journal · <kbd>Esc</kbd> settings</div>
+        </div>
+        <div class="controls-touch">
+          <div><b>Left thumb</b> anywhere on the left: walk (push further to go faster)</div>
+          <div><b>Right thumb</b> drag anywhere free: look around</div>
+          <div><b>Strike</b> ready your weapon, then tap to swing · hold for a heavy blow</div>
+          <div><b>Guard</b> hold to block (weapon ready) · <b>Rune</b> tap, then draw with a finger</div>
+          <div><b>Use</b> glows when you can grab, talk, read or open · hold it for slow work</div>
+          <div><b>Small buttons</b> torch · sheathe · crouch · carry · bag · pause</div>
+          <div>Landscape plays best. Add to Home Screen for full screen.</div>
+        </div>
       </div>
       <p class="hint">Headphones recommended.</p>
     </div>
@@ -126,6 +141,10 @@
           <select id="set-text"><option value="0.9">Small</option><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Larger</option></select>
         </label>
         <label><span>HUD safe zone</span><input type="range" id="set-safe" min="0" max="10" step="1" /></label>
+        <label><span>Graphics</span>
+          <select id="set-quality"><option value="low">Low · fastest</option><option value="medium">Medium</option><option value="high">High · sharpest</option></select>
+        </label>
+        <label class="touch-only"><span>Touch look speed</span><input type="range" id="set-touchlook" min="0.6" max="3" step="0.1" /></label>
         <label class="check"><input type="checkbox" id="set-bob" /><span>View bob</span></label>
         <label class="check"><input type="checkbox" id="set-motion" /><span>Reduce motion</span></label>
       </div>

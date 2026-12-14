@@ -5,6 +5,7 @@
 import { ITEMS, SKILLS, SKILL_NAMES } from './data/questState.js';
 import { KNOWLEDGE, OBJECTIVES, CLOCKS } from './data/lore.js';
 import { NOTES } from './data/notes.js';
+import { touchKey, touchText } from './input/touch.js';
 import { knownTopics, linkTopics } from './dialogueTopics.js';
 
 const $ = (id) => document.getElementById(id);
@@ -15,7 +16,7 @@ function esc(s) {
 
 /** "[E] Grab crate   [LMB] Throw" -> key-cap HTML. Text outside [..] is escaped. */
 export function formatPrompt(text) {
-  return esc(text).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>').replace(/ {3}/g, '<span class="gap"></span>');
+  return esc(text).replace(/\[(Hold )?(E|F|Q|R|H)\]/g, (m, h, k) => `[${h ? 'Hold ' : ''}${touchKey(k)}]`).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>').replace(/ {3}/g, '<span class="gap"></span>');
 }
 
 const TOAST_GLYPH = { skill: '✦', item: '+', warn: '!', '': '•' };
@@ -211,6 +212,7 @@ export class HUD {
 
   // --- toasts ----------------------------------------------------------------
   toast(text, kind = '', ms = 3200) {
+    text = touchText(text);
     const d = document.createElement('div');
     d.className = `toast ${kind}`;
     const g = document.createElement('span');
@@ -266,7 +268,7 @@ export class HUD {
   showMessage(title, text, hint = '') {
     this.el.msgTitle.textContent = title;
     this.el.msgText.textContent = text;
-    this.el.msgHint.textContent = hint;
+    this.el.msgHint.textContent = touchText(hint);
     this.el.message.classList.remove('hidden');
   }
   hideMessage() { this.el.message.classList.add('hidden'); }

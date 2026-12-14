@@ -10,6 +10,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 import { Input } from './input.js';
+import { TouchControls, IS_TOUCH } from './input/touch.js';
+import { iconFor } from './icons.js';
 import { PhysicsWorld } from './physics.js';
 import { World, PLAYER_SPAWN, FIREPIT_POS, LEDGE_HEIGHT } from './world.js';
 import { Player } from './player.js';
@@ -85,7 +87,8 @@ scene.add(camera); // the torch view-model is parented to the camera
 // Soft bloom so flames, embers and glowcaps glow; then tone map; then the grade.
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.42, 0.55, 0.82));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.42, 0.55, 0.82);
+composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 const grade = new ShaderPass(GradeShader);
 composer.addPass(grade);
@@ -101,6 +104,7 @@ window.addEventListener('resize', () => {
 // Systems
 initLightPool(scene); // fixed set of real lights shared by all minor emitters
 const input = new Input(canvas);
+const touch = new TouchControls(input);
 const physics = new PhysicsWorld();
 const world = new World(scene, physics);
 world.water.material.envMap = buildCaveReflection(renderer);
@@ -128,7 +132,7 @@ player.spawn(PLAYER_SPAWN);
 
 // ---------------------------------------------------------------------------
 // Shared context for room / spell / enemy modules (see game.js).
-Object.assign(G, { scene, camera, renderer, physics, world, player, torch, props, npcs, hud, audio, input, quest, fx });
+Object.assign(G, { scene, camera, renderer, physics, world, player, torch, props, npcs, hud, audio, input, quest, fx, interaction, touch });
 G.toast = (text, kind = '', ms) => hud.toast(text, kind, ms);
 G.mode = () => mode;
 G.setTorch = (lit) => setTorch(lit);
@@ -155,6 +159,7 @@ const saves = new SaveManager();
 G.saves = saves;
 const menu = new Menu();
 G.menu = menu;
+G.iconFor = iconFor;
 G.closeMenu = () => closeMenu();
 const rooms = new RoomManager();
 G.rooms = rooms;
@@ -284,7 +289,29 @@ let sackMeatLeft = 3; // the supply sacks can be searched for a few more pieces
 // ---------------------------------------------------------------------------
 // Settings
 loadSettings();
+/** Graphics preset: low (1x pixels, no shadows, no bloom) / medium (1.5x) / high (2x). */
+let appliedQuality = null;
+function applyQuality(q) {
+  if (q === appliedQuality) return;
+  appliedQuality = q;
+  const dpr = window.devicePixelRatio || 1;
+  const ratio = q === 'low' ? 1 : q === 'medium' ? Math.min(dpr, 1.5) : Math.min(dpr, 2);
+  renderer.setPixelRatio(ratio);
+  composer.setPixelRatio(ratio);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  bloomPass.enabled = q !== 'low';
+  const shadows = q !== 'low';
+  if (renderer.shadowMap.enabled !== shadows) {
+    renderer.shadowMap.enabled = shadows;
+    // Shadow-map use is baked into compiled programs: recompile once.
+    scene.traverse((o) => { const m = o.material; if (!m) return; if (Array.isArray(m)) m.forEach((x) => (x.needsUpdate = true)); else m.needsUpdate = true; });
+  }
+}
+
 bindSettingsUI((s) => {
+  applyQuality(s.quality);
+  touch.lookSpeed = s.touchLook;
   player.sensitivity = s.sensitivity;
   player.viewBob = s.viewBob;
   camera.fov = s.fov;
@@ -401,6 +428,7 @@ document.getElementById('save-btn').addEventListener('click', (e) => { e.stopPro
 document.getElementById('unstuck-btn').addEventListener('click', (e) => { e.stopPropagation(); audio.uiClick(); getUnstuck(false); audio.init(); input.lock(); });
 document.getElementById('load-btn').addEventListener('click', (e) => { e.stopPropagation(); audio.uiClick(); if (quickLoad()) { audio.init(); input.lock(); } });
 document.getElementById('title-settings').addEventListener('click', (e) => { e.stopPropagation(); audio.init(); audio.uiSelect(); hud.setPaused(true); });
+document.getElementById('title-controls-card').addEventListener('click', (e) => { e.stopPropagation(); e.currentTarget.classList.add('hidden'); });
 document.getElementById('title-controls').addEventListener('click', (e) => {
   e.stopPropagation(); audio.init(); audio.uiTab();
   document.getElementById('title-controls-card').classList.toggle('hidden');
@@ -1054,6 +1082,7 @@ function frame() {
   grade.uniforms.uFrame.value = (grade.uniforms.uFrame.value + 1) % 65536;
   composer.render(dt);
   inspector.render(dt);
+  touch.update();
   perf.endFrame(dt);
   input.endFrame();
   requestAnimationFrame(frame);

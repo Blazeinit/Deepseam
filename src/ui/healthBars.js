@@ -120,10 +120,12 @@ export class HealthBars {
   update(dt) {
     this.time += dt;
     this.scanT = (this.scanT || 0) - dt;
-    if (this.scanT <= 0 && G.combat && G.player) { this.scanT = 0.2; this._scan(); }
+    const playing = !G.mode || G.mode() === 'play';
+    if (this.scanT <= 0 && G.combat && G.player && playing) { this.scanT = 0.2; this._scan(); }
     for (const bar of this.bars) {
       const t = bar.target;
-      if (!t) { bar.sprite.visible = false; continue; }
+      // Only during play (never over the wake-up, cutscenes or menus).
+      if (!t || !playing) { bar.sprite.visible = false; continue; }
       const ratio = Math.max(0, Math.min(1, t.hpRatio()));
       if (!t.alive() || ratio <= 0 || this.time > bar.until) { bar.target = null; bar.sprite.visible = false; continue; }
       const q = Math.round(ratio * 100);
@@ -131,7 +133,8 @@ export class HealthBars {
       if (t.headPos) t.headPos(_v1);
       else { t.box(_box); _v1.set((_box.min.x + _box.max.x) / 2, _box.max.y + 0.35, (_box.min.z + _box.max.z) / 2); }
       bar.sprite.position.copy(_v1);
-      bar.sprite.visible = true;
+      // Right in your face it would fill the screen: hide it inside arm's reach of the camera.
+      bar.sprite.visible = _v1.distanceToSquared(G.camera.position) > 1.0;
       // Fade the last second.
       bar.sprite.material.opacity = Math.min(1, (bar.until - this.time) * 2);
     }
