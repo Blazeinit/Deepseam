@@ -29,19 +29,13 @@ export const TYPES = {
   },
 };
 
-const hollowEyes = new THREE.MeshBasicMaterial({ color: 0x9ff0ff });
 
 function buildHollow(seed) {
   const r = rng(seed);
   const fig = buildFigure({
     skin: 0x8f9089, shirt: 0x34302a, vest: 0x1f1c18, trousers: 0x2a2722, boots: 0x1a1612,
-    hair: 0x3a3a36, beard: r() < 0.5, cap: r() < 0.4, capColor: 0x2a2620, bulk: 0.9 + r() * 0.15,
+    hair: 0x3a3a36, beard: r() < 0.5, cap: false, bulk: 0.9 + r() * 0.15, kit: 'husk', eyes: 0x9ff0ff, gaunt: 1,
   });
-  for (const sx of [-1, 1]) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 4), hollowEyes);
-    e.position.set(sx * 0.035, 0.06, 0.1);
-    fig.head.add(e);
-  }
   // A rusted pick in the right hand.
   const haft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.75, 6), new THREE.MeshStandardMaterial({ color: 0x4a3322, roughness: 0.9 }));
   haft.position.set(0, -0.3, 0.05); haft.rotation.x = 1.4;
@@ -218,7 +212,7 @@ export class Creature {
     if (this.type === 'crawler') {
       const m = this.model;
       if (this.state === 'dead') { root.rotation.z = Math.min(Math.PI, root.rotation.z + dt * 6); root.position.y += 0.15; return; }
-      for (const leg of m.legs) leg.rotation.x = speed > 0.1 ? Math.sin(t * 20 + leg.userData.phase) * 0.5 : 0;
+      for (const leg of m.legs) { const sw = speed > 0.1 ? Math.sin(t * 20 + leg.userData.phase) : 0; leg.rotation.y = sw * 0.45; leg.rotation.z = Math.max(0, sw) * 0.25 * leg.userData.side; }
       m.body.rotation.x = this.state === 'windup' ? -0.35 : this.state === 'strike' ? 0.25 : 0;
       m.body.position.y = speed > 0.1 ? Math.abs(Math.sin(t * 20)) * 0.01 : 0;
       return;

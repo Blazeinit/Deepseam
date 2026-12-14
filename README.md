@@ -35,24 +35,46 @@ npm run validate   # checks every flag, item, note, clock and dialogue node the 
 | 1–4 | quick slots (hover an item in the inventory and press 1–4 to assign) · H eat |
 | Tab / I · J | the windowed menu: Character, Inventory, Map, Runes, Journal · J opens on the Journal |
 | 1–6 (in dialogue) | dialogue choices · click a topic or a highlighted keyword to ask about it |
+| E on a merchant | trade (click to buy / sell; Esc closes) · hold E on an ore vein to mine it |
 | F5 · F9 | quick save · quick load (also Save / Load in the Esc menu; **Continue** on the title resumes the latest save) |
 | Esc | pause + settings · F3 physics debug · `window.DEBUG_HANDS = true` then F4 cycles hand poses |
 
 ## The game
 
-**The world.** Everyone lives underground. The Deeps are holds and workings stacked down through
-the rock, the Crown Hold uppermost; above it the great shafts are sealed — the Seal — and no one
-alive knows what happened to the world up there. Bram thinks it burned, Maren thinks the Guild
-keeps it shut to keep labour below, Garrick won't discuss it. Every ending leaves the cold light
-at the top of the lift shaft unexplained.
+**The world.** You don't know how you got here. You wake at the bottom of the Deeps — a world
+under the world of mines, cisterns, castles and ruins — with a knock on the head and a run-ink
+Guild tally card in your pocket. There is a world above (the Upside: sun, sky, towns; traders
+ride the great lifts down) but your road is down here. **Bram**, the old brace-man who pulled you
+out of the flooded culvert, is your guide: he calls out advice as you find your feet (the water,
+the ledge, the crack in the east wall) and, once you've doused your torch and sat with him, tells
+you where you are, what's up top, and where to go.
 
-**The opening.** A memory of five blasts in the dark; the culvert three nights on; Bram talking
-to his fire. Then you wake in your own eyes — drips, blurred lids, a hand to your face — and a
-voice calls from down the tunnel. You remember who you were on the Guild's damp **tally card**:
-your name, your trade before the debt (apothecary · lock-smith · brawler) and the lamp you were
-born under (Lantern · Pick · Rat), each shaping your starting skills and attributes. Sign it,
-strike your flint, and the torch catches. Keep the card: turn it over in the inspector.
+**The opening.** Five blasts in the dark — the only thing you remember, and you're not sure it's
+yours. Bram talking to his fire. Then you wake in your own eyes and pick up the **tally card**:
+the ink has run, so the name is whatever you read in it; what your hands remember (rune-burned ·
+lockpicker's · fighter's) and the sign stamped on the card shape your starting skills.
 
+**The Deeps** (streamed: 64 m cells, built around you as you walk). Through the East Crack in
+Bram's cave an S-bend tunnel drops into the **Great Cavern** — the Hollow Sea, ~330 m across:
+a river out of the castle cistern, three stone bridges, cliff tiers, colour-coded crystal spires
+to steer by. In its north cliff stands **Duskhold**: pay the five-scrip toll at the gate (or wade
+up the river culvert into the cistern), trade in the Bailey market, rest by the hearth, and pick
+the Keep gate to steal its heirlooms (the lever inside opens a shortcut shaft). Four branches:
+* **Glowcap Grotto** (cyan, south-west): glowcaps and crystals to harvest, a secret grotto behind
+  rubble, and the **Brood Mother** in her nest — she charges (dodge, let her hit the wall),
+  spits acid and calls crawlers; fire hurts her.
+* **The Hollowdeep** (amber, east): a generated timber mine — frames, rails, carts, lanterns, ore
+  veins to mine (hold E), miners' husks, a silver room behind rubble, and the **Pale Maw**, a worm
+  that swims through stone: watch for the dust ring, then strike while it hangs exposed.
+* **The Barrow of the First Diggers** (violet, south-east): a generated dressed-stone ruin —
+  spike plates, fire vents, a locked vault, a treasury behind rubble, Hollows, and the **Lantern
+  Warden**: Unbind or Shove his lantern-ward, jump his shockwave.
+Each boss leaves a trophy, scrip and a **memory fragment** — pieces of how you got here.
+
+**Trade.** Scrip, item values and weights are one table (data/items.js). The Quartermaster,
+Alchemist and Quill the Cistern Fence each have their own purse, stock, restock timer and tastes;
+prices follow disposition and Willpower; anything you steal is tagged and only the fence will
+touch it. The trade window shows price, weight change and why a sale won't go.
 
 **The Flooded Tunnel.** Bram by the fire won't talk while your torch burns; douse it and he
 explains the Skitterers (they swarm distant light and flee flame up close). Cook cave meat at
@@ -147,7 +169,12 @@ src/enemies/         skitterers.js · garrick.js
 src/fire.js · interactables.js · ending.js · cutscene.js · lighting.js · shaders.js
 src/player.js · physics.js · props.js · npc.js · figure.js · torch.js · fx.js · audio.js
 src/hud.js · style.css · settings.js · debug.js · input.js · interaction.js · dialogueRunner.js
-src/livingWorld.js   moths, rats, mine settling, ambient barks (data/barks.js)
+src/livingWorld.js   moths, rats, mine settling, ambient barks + Bram's guide hints (data/barks.js)
+src/deeps/           field.js (cave SDF) · surfaceNets.js · rockMaterial.js · streamer.js · decor.js · links.js
+                     creatures.js · bosses.js · features.js · regions/ (greatCavern, grotto)
+src/generators/      mine.js (timber mine) · ruin.js (barrow dungeon)
+src/castle/          castle.js (Duskhold)
+src/economy/         merchants.js · trade.js · tradeUI.js
 src/save.js          save/load snapshot + per-room restorers
 src/data/            questState.js · dialogue.js · notes.js · lore.js · recipes.js · barks.js · validate.js
 ```

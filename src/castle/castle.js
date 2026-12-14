@@ -306,7 +306,7 @@ export function buildCastle(region) {
   updaters.push((dt) => { if (portLift > 0 && portLift < 1) portLift = Math.min(1, portLift + dt * 0.35); port.position.y = P + portLift * 4.4; });
 
   // The toll guard (outside the gate) and the inside winch.
-  const guard = person(group, 238.6, P, -94.6, Math.PI * 0.85, { shirt: 0x3a3e46, vest: 0x22252a, trousers: 0x2a2b30, cap: true, capColor: 0x2a2d33, beard: false, bulk: 1.12 });
+  const guard = person(group, 238.6, P, -94.6, Math.PI * 0.85, { kit: 'watch', shirt: 0x3a3e46, vest: 0x22252a, trousers: 0x2a2b30, cap: false, beard: false, bulk: 1.12 });
   usable(guard.root, {
     prompt: () => q.flag('tollPaid') ? { text: 'Duskhold Watch', sub: '"Mind yourself in the Bailey."' } : { text: '[E] Pay the gate toll (5 scrip)', sub: `"Five scrip to enter Duskhold. No exceptions." · You have ${q.state.scrip || 0}` },
     use: () => {
@@ -346,7 +346,7 @@ export function buildCastle(region) {
   rim.rotation.set(Math.PI / 2, 0, Math.PI / 4); rim.position.set(220, P + 0.02, -111); group.add(rim);
 
   // Quill, the Cistern Fence: crates, a hooded lantern, his back to the wall.
-  const fence = person(group, 222.8, -19.35, -112.4, -Math.PI * 0.6, { shirt: 0x2e3a2c, vest: 0x1d241b, trousers: 0x262620, cap: true, capColor: 0x1d221c, beard: true, bulk: 0.92 });
+  const fence = person(group, 222.8, -19.35, -112.4, -Math.PI * 0.6, { kit: 'fence', shirt: 0x2e3a2c, vest: 0x1d241b, trousers: 0x262620, cap: false, beard: true, bulk: 0.92 });
   for (const [x, z, s] of [[223.2, -109.2, 0.8], [222.2, -109.4, 0.6], [218.6, -113.2, 0.7]]) b.block(x - s / 2, -19.35, z - s / 2, x + s / 2, -19.35 + s, z + s / 2, M.wood, { tile: 1 });
   const fenceLamp = new THREE.PointLight(0xffb060, 8, 9, 1.8);
   fenceLamp.position.set(221.5, -18, -110.5);
@@ -384,8 +384,8 @@ export function buildCastle(region) {
   stall(209, -118.5, 0x2a4a6a);
   displayWares(group, 'quartermaster', 197, B + 0.95, -118.5);
   displayWares(group, 'alchemist', 209, B + 0.95, -118.5);
-  const qm = person(group, 197, B, -120.2, 0, { shirt: 0x5a4632, vest: 0x3a2a1c, trousers: 0x2e2a24, cap: false, hair: 0x6a6056, beard: false, bulk: 1.05 });
-  const al = person(group, 209, B, -120.2, 0, { shirt: 0x34404e, vest: 0x1e2a34, trousers: 0x2a2a30, cap: false, hair: 0x2a1a12, beard: false, bulk: 0.9 });
+  const qm = person(group, 197, B, -120.2, 0, { kit: 'merchant', female: true, shirt: 0x5a4632, vest: 0x3a2a1c, trousers: 0x2e2a24, cap: false, hair: 0x6a6056, beard: false, bulk: 1.05 });
+  const al = person(group, 209, B, -120.2, 0, { kit: 'alchemist', female: true, shirt: 0x34404e, vest: 0x1e2a34, trousers: 0x2a2a30, cap: false, hair: 0x2a1a12, beard: false, bulk: 0.9 });
   const fenceP = fence;
   const tradeWith = (obj, id) => usable(obj, {
     prompt: () => ({ text: `[E] Trade with ${MERCHANTS[id].name}`, sub: `${MERCHANTS[id].title} · ${MERCHANTS[id].blurb}` }),
@@ -400,8 +400,8 @@ export function buildCastle(region) {
   b.block(222, B, -124, 228, B + 0.45, -123.4, M.wood, { tile: 1 });
   b.block(222, B, -119.6, 228, B + 0.45, -119, M.wood, { tile: 1 });
   const folk = [
-    person(group, 223.4, B, -123.7, 0.2, { shirt: 0x6a5a44, vest: 0x40342a, beard: true, cap: true }),
-    person(group, 226.8, B, -119.3, Math.PI + 0.3, { shirt: 0x5a3a3a, vest: 0x2e2020, beard: false, cap: false, hair: 0x4a3020 }),
+    person(group, 223.4, B, -123.7, 0.2, { kit: 'miner', shirt: 0x6a5a44, vest: 0x40342a, beard: true, cap: true }),
+    person(group, 226.8, B, -119.3, Math.PI + 0.3, { kit: 'commoner', female: true, shirt: 0x5a3a3a, vest: 0x2e2020, beard: false, cap: false, hair: 0x4a3020 }),
   ];
   const bed = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 2.0), M.cloth(0x5a4a3a));
   bed.position.set(237.5, B + 0.08, -125.5); group.add(bed);

@@ -35,7 +35,7 @@ const mat = (k) => { if (!matCache.has(k)) matCache.set(k, MATS[k]()); return ma
 const geoCache = new Map();
 
 /** Lofted 6-vertex lenticular blade. Rings: [y, halfWidth, halfThickness, curveOffsetX]. */
-function bladeGeometry(p) {
+export function bladeGeometry(p) {
   const L = p.bladeLength, W = p.bladeWidth / 2, T = p.thickness / 2;
   const curve = (t) => p.curveAmount * t * t;
   const rings = [

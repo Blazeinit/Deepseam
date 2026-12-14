@@ -265,7 +265,7 @@ export class BroodMother extends Boss {
     const m = this.model, t = performance.now() / 1000;
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
-    for (const leg of m.legs) leg.rotation.x = speed > 0.1 ? Math.sin(t * (speed > 8 ? 26 : 12) + leg.userData.phase) * 0.5 : 0;
+    for (const leg of m.legs) { const sw = speed > 0.1 ? Math.sin(t * (speed > 8 ? 26 : 12) + leg.userData.phase) : 0; leg.rotation.y = sw * 0.45; leg.rotation.z = Math.max(0, sw) * 0.25 * leg.userData.side; }
     m.body.rotation.x = this.mode === 'rear' ? -0.55 : this.mode === 'stunned' ? 0.3 : this.mode === 'bite' ? 0.2 : 0;
     m.body.rotation.z = this.mode === 'stunned' ? Math.sin(t * 20) * 0.05 : 0;
   }
@@ -382,13 +382,8 @@ export class LanternWarden extends Boss {
   constructor(region, key, opts) {
     super(region, key, { name: 'The Lantern Warden', hp: 340, ...opts });
     this.subtitle = 'Keeper of the First Diggers · break the lantern-ward';
-    const fig = buildFigure({ skin: 0x6a6a64, shirt: 0x2a2a30, vest: 0x3a3a42, trousers: 0x22222a, boots: 0x1a1a1e, beard: false, cap: false, bulk: 1.3 });
+    const fig = buildFigure({ kit: 'warden', skin: 0x6a6a64, shirt: 0x2a2a30, trousers: 0x22222a, boots: 0x1a1a1e, beard: false, cap: false, bulk: 1.3, eyes: 0x9fd8ff, metalTint: 0xaab4c4 });
     fig.root.scale.setScalar(1.75);
-    const plate = new THREE.MeshStandardMaterial({ color: 0x5a5e66, metalness: 0.85, roughness: 0.35 });
-    const helm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.24, 10), plate); helm.position.y = 0.06; fig.head.add(helm);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.025, 0.02), new THREE.MeshBasicMaterial({ color: 0x9fd8ff })); visor.position.set(0, 0.05, 0.15); fig.head.add(visor);
-    for (const sx of [-1, 1]) { const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), plate); pauldron.position.set(sx * 0.02, 0.02, 0); fig.arms[sx < 0 ? 0 : 1].shoulder.add(pauldron); }
-    const cuirass = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.18, 0.5, 12), plate); cuirass.position.y = 0.15; fig.chest.add(cuirass);
     // Greatsword in the right hand, lantern in the left.
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.3, 0.012), new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: 0.9, roughness: 0.25 }));
     blade.position.set(0, -0.8, 0.12); blade.rotation.x = 1.5; fig.arms[1].hand.add(blade);

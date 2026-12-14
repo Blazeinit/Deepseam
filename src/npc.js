@@ -90,18 +90,12 @@ export class NPCManager {
   spawnMaren(x, y, z, faceYaw) {
     const fig = buildFigure({
       skin: 0xb98a6c, shirt: 0x5d5a52, vest: 0x3a2e26, trousers: 0x3a3631, boots: 0x261b13,
-      hair: 0x2a1b14, beard: false, cap: false, bulk: 0.9, height: 0.97,
+      hair: 0x2a1b14, beard: false, cap: false, bulk: 0.9, height: 0.97, kit: 'smelter', female: true,
     });
     const root = fig.root;
     root.position.set(x, y, z);
     root.rotation.y = faceYaw;
-    // Hair tied back, a leather apron, burn-scarred forearms implied by darker skin bands.
-    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0x2a1b14, roughness: 1 }));
-    bun.position.set(0, 0.06, -0.1);
-    fig.head.add(bun);
-    const apron = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.62, 0.02), new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.9 }));
-    apron.position.set(0, 0.2, 0.13);
-    fig.spine.add(apron);
+    // Hair tied back and a leather apron come with the smelter kit (CharacterBuilder).
     // Poker in the right hand.
     const poker = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 6), new THREE.MeshStandardMaterial({ color: 0x2b2b2b, metalness: 0.8, roughness: 0.4 }));
     poker.position.set(0, -0.12, 0.25);

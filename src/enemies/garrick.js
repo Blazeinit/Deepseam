@@ -45,7 +45,7 @@ export class Garrick {
     this.brazier = brazier;
     const fig = buildFigure({
       skin: 0xa77860, shirt: 0x2c3442, vest: 0x1d2330, trousers: 0x2a2a2c, boots: 0x1a1410,
-      hair: 0x3a3028, beard: true, cap: true, capColor: 0x3d3f44, bulk: 1.12, height: 1.02,
+      hair: 0x3a3028, beard: true, cap: false, bulk: 1.12, height: 1.02, kit: 'watchCaptain', cloak: 0x2a3550,
     });
     this.fig = fig;
     this.lip = new NpcLipSync(fig.head, { jaw: fig.jaw });

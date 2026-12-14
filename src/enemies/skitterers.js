@@ -9,6 +9,7 @@
 // Dead beetles curl up and are replaced from the drains after a while.
 
 import * as THREE from 'three';
+import { buildBeetleModel } from '../characters/Creatures.js';
 import { G } from '../game.js';
 import { sweepAxis, GROUP } from '../physics.js';
 import { FIREPIT_POS } from '../world.js';
@@ -20,54 +21,9 @@ const DRAINS = [[-9.3, -6.5 + 2.2], [9.3, -6.8 + 2.2], [-9.3, 1.2]];
 const COUNT = 6;
 const HALF = { x: 0.22, y: 0.12, z: 0.22 };
 
-const shellMat = new THREE.MeshStandardMaterial({ color: 0x1c2620, roughness: 0.25, metalness: 0.35, emissive: 0x050a08 });
-const legMat = new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 0.6 });
-const paleMat = new THREE.MeshStandardMaterial({ color: 0x9aa89c, roughness: 0.5 });
 
-export function buildBeetle() {
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-  const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), shellMat);
-  abdomen.scale.set(0.9, 0.55, 1.35);
-  abdomen.position.set(0, 0.16, -0.06);
-  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.02, 0.5), legMat);
-  seam.position.set(0, 0.27, -0.06);
-  const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), shellMat);
-  thorax.scale.set(1.1, 0.7, 0.9);
-  thorax.position.set(0, 0.15, 0.2);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), paleMat);
-  head.position.set(0, 0.13, 0.31);
-  body.add(abdomen, seam, thorax, head);
-  for (const s of [-1, 1]) {
-    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, 0.28, 4), legMat);
-    ant.position.set(s * 0.04, 0.2, 0.43);
-    ant.rotation.set(1.1, 0, -s * 0.5);
-    body.add(ant);
-    const mand = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.07, 5), paleMat);
-    mand.position.set(s * 0.03, 0.1, 0.37);
-    mand.rotation.x = Math.PI / 2;
-    body.add(mand);
-  }
-  const legs = [];
-  for (let i = 0; i < 6; i++) {
-    const side = i < 3 ? -1 : 1, row = i % 3;
-    const hip = new THREE.Group();
-    hip.position.set(side * 0.1, 0.14, 0.18 - row * 0.15);
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.2, 5), legMat);
-    upper.position.set(side * 0.09, 0.02, 0);
-    upper.rotation.z = side * 1.1;
-    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.011, 0.2, 5), legMat);
-    lower.position.set(side * 0.2, -0.06, 0);
-    lower.rotation.z = -side * 0.4;
-    hip.add(upper, lower);
-    hip.userData = { side, phase: (row % 2 === 0 ? 0 : Math.PI) + (side > 0 ? Math.PI : 0) };
-    body.add(hip);
-    legs.push(hip);
-  }
-  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return { root, body, legs };
-}
+/** The sculpted beetle (characters/Creatures.js); kept here for existing imports. */
+export function buildBeetle() { return buildBeetleModel(); }
 
 export class Skitterers {
   constructor() {
