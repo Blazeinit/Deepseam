@@ -825,7 +825,7 @@ function die(source) {
     fire: 'The flames took you.', fall: 'The fall knocked the air out of you.', bite: 'The Skitterers swarm over you in the dark.',
     bolt: "Garrick's bolt finds you. He doesn't come to look.", air: 'The air is too thin. Your torch and your thoughts go blue, then out.',
   }[source] || 'Your strength gives out.';
-  hud.showMessage('You collapse in the dark', why, 'Press E to try again from the last safe place.');
+  hud.showMessage('You collapse in the dark', why, IS_TOUCH ? '' : 'Press E to try again from the last safe place.');
 }
 
 function respawn() {

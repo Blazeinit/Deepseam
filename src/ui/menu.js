@@ -55,7 +55,7 @@ export class Menu {
     this.wins.journal.el.classList.add('parchment');
     const hint = document.createElement('div');
     hint.className = 'menu-hint';
-    hint.innerHTML = '<kbd>Tab</kbd> <kbd>Esc</kbd> close · drag windows by their title · click an item to use / equip · right-click to inspect, <kbd>Shift</kbd>+right-click to drop · hover an item and press <kbd>1</kbd>–<kbd>4</kbd> for a quick slot';
+    hint.innerHTML = '<kbd>Tab</kbd> <kbd>Esc</kbd> close · click an item to use / equip · right-click to inspect, <kbd>Shift</kbd>+right-click to drop · hover an item and press <kbd>1</kbd>–<kbd>4</kbd> for a quick slot';
     this.root.appendChild(hint);
     // Compact layout (phones, short windows): one full-screen window at a time + a tab bar.
     this.bar = document.createElement('nav');
@@ -107,9 +107,8 @@ export class Menu {
     this.wins[id] = { el, body: el.querySelector('.wb') };
   }
 
-  isCompact() {
-    return document.body.classList.contains('touch') || window.innerHeight < 560 || window.innerWidth < 820;
-  }
+  /** One tabbed panel everywhere (centred on desktop, full screen on phones). */
+  isCompact() { return true; }
 
   _applyActive() {
     for (const b of this.bar.querySelectorAll('[data-w]')) b.classList.toggle('on', b.dataset.w === this.active);
@@ -239,7 +238,7 @@ export class Menu {
       t.addEventListener('pointerenter', (e) => { if (e.pointerType === 'touch') return; this.hover = id; this._showTip(id, e); });
       t.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') this._moveTip(e); });
       t.addEventListener('pointerleave', () => { this.hover = null; this.tip.classList.add('hidden'); });
-      t.addEventListener('click', () => { if (this.compact || document.body.classList.contains('touch')) this._showSheet(id); else this.activate(id); });
+      t.addEventListener('click', () => { if (document.body.classList.contains('touch')) this._showSheet(id); else this.activate(id); });
       t.addEventListener('contextmenu', (e) => {
         e.preventDefault(); G.audio.uiClick();
         this.tip.classList.add('hidden');

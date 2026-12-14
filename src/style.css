@@ -749,7 +749,7 @@ body.touch {
 .t-back svg { width: 20px !important; height: 20px !important; margin: 0 !important; }
 .t-skip, .t-respawn { position: absolute; right: calc(var(--sa-r) + 6px); bottom: calc(var(--sa-b) + 6px); height: 42px; padding: 0 20px !important;
   border-radius: 21px !important; font-size: 13px !important; }
-.t-respawn { right: 50%; transform: translateX(50%); bottom: 18%; height: 50px; padding: 0 30px !important; border-radius: 25px !important; font-size: 15px !important; }
+.t-respawn { right: 50%; transform: translateX(50%); bottom: calc(var(--sa-b) + 8px); height: 50px; padding: 0 30px !important; border-radius: 25px !important; font-size: 15px !important; }
 .t-rune-tip { position: absolute; left: 50%; top: calc(var(--sa-t) + 54px); transform: translateX(-50%); padding: 6px 14px; border-radius: 16px;
   background: rgba(10, 20, 18, 0.7); border: 1px solid rgba(95, 230, 205, 0.5); color: var(--teal); font: 600 13px var(--font-hud); letter-spacing: 0.06em; }
 #touch.drawing [data-b='guard'] { border-color: var(--teal); color: var(--teal); box-shadow: 0 0 18px rgba(95, 230, 205, 0.5); }
@@ -878,4 +878,57 @@ body.touch #title-controls-card .controls-touch { display: block; }
   .reg-opt i { font-size: 12px; }
   .tally footer { position: sticky; bottom: -62px; margin: 10px -20px -62px; padding: 8px 20px 10px; background: linear-gradient(180deg, rgba(225, 210, 175, 0.0), #ddcba0 30%); }
   .tally footer p { font-size: 12px; }
+}
+
+/* Pause actions: one row, Resume first (always visible: sticky on short screens). */
+.pause-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; }
+.pause-actions .btn { padding: 9px 18px; font-size: 13px; }
+.pause-actions .btn.ghost { font-size: 12px; }
+.pause-actions kbd { font-size: 0.7em; }
+body.touch .pause-actions kbd { display: none; }
+@media (max-height: 520px) {
+  .pause-panel { padding-bottom: 0 !important; }
+  .pause-actions { position: sticky; bottom: 0; margin: 4px -18px 0; padding: 8px 12px max(env(safe-area-inset-bottom, 0px), 10px);
+    background: linear-gradient(180deg, rgba(22, 17, 14, 0.85), rgba(16, 12, 10, 0.98) 40%); border-top: 1px solid rgba(176, 138, 74, 0.3); }
+  .settings { margin-bottom: 6px; gap: 6px; }
+}
+
+/* Touch: Back sits top-right, clear of panel titles; screens with their own × don't get it. */
+body.touch .t-back { left: auto; right: var(--sa-r); }
+#touch[data-mode='menu'] .t-back, #touch[data-mode='trade'] .t-back { display: none !important; }
+body.touch[data-mode='dialogue'] #objective, body.touch[data-mode='dialogue'] #vitals,
+body.touch[data-mode='trade'] #objective, body.touch[data-mode='trade'] #vitals,
+body.touch[data-mode='note'] #objective, body.touch[data-mode='note'] #vitals { visibility: hidden; }
+body.touch #dialogue { bottom: var(--sa-b); max-height: calc(100dvh - 56px - var(--sa-b)); display: flex; flex-direction: column; }
+body.touch #dialogue .dlg-body { min-height: 0; flex: 1; }
+body.touch #dlg-lines { max-height: 38dvh; overflow: auto; }
+body.touch #dlg-topics { max-height: 52dvh; }
+body.touch #dlg-choices li { padding-top: 6px; padding-bottom: 6px; }
+body.touch #trade .trade-close, body.touch #trade [data-close], body.touch .win .wx { min-width: 36px; min-height: 36px; }
+@media (max-width: 760px) {
+  #register { align-items: flex-start; overflow-y: auto; padding: max(env(safe-area-inset-top, 0px), 10px) 8px 8px; }
+  .tally { max-height: none; overflow: visible; padding: 16px 16px 0 !important; transform: none; }
+  .tally footer { position: sticky; bottom: 0; margin: 10px -16px 0; padding: 10px 16px max(env(safe-area-inset-bottom, 0px), 12px); background: linear-gradient(180deg, rgba(221, 203, 160, 0.6), #ddcba0 30%); }
+  .reg-name { flex-direction: column; gap: 2px; }
+  .reg-name span { white-space: normal; }
+}
+@media (orientation: portrait) {
+  body.touch #vitals { width: 196px; }
+  body.touch .t-quick { position: absolute; right: 0; top: 50px; flex-direction: column; margin: 0; }
+  body.touch .objective { top: 62px; max-width: 52vw; }
+}
+
+/* Desktop / large screens: the tabbed menu is one centred iron panel, not full screen. */
+@media (min-width: 821px) and (min-height: 561px) {
+  #menu.compact { background: radial-gradient(ellipse at center, rgba(8, 6, 4, 0.55), rgba(4, 3, 2, 0.88)); }
+  #menu.compact .menu-tabs { left: 50%; right: auto; top: max(4vh, 24px); width: min(1040px, 92vw); transform: translateX(-50%); padding: 0 0 0 8px; border: 1px solid #6d5634; border-bottom-color: #6d5634; border-radius: 3px 3px 0 0; }
+  #menu.compact .menu-tabs button { min-height: 44px; font-size: 13px; }
+  #menu.compact .menu-tabs button:hover { color: var(--ink); }
+  #menu.compact .win.active:not(.closed) { left: 50% !important; right: auto; width: min(1040px, 92vw) !important; transform: translateX(-50%);
+    top: calc(max(4vh, 24px) + 45px) !important; bottom: auto; height: min(640px, calc(100vh - max(4vh, 24px) * 2 - 90px)); border-radius: 0 0 3px 3px; }
+  #menu.compact .menu-hint { display: block; }
+  #menu.compact .win canvas { height: min(520px, calc(100vh - 260px)); }
+  #menu.compact .invbody { grid-template-columns: 210px 1fr; }
+  #menu.compact .doll { height: 330px; }
+  #menu.compact .grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
 }

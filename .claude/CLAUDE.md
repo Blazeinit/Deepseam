@@ -27,7 +27,8 @@ menu, inspect, note and paused freeze it. The pointer is released for menu/inspe
 | Concern | Module(s) |
 |---|---|
 | Entry, loop, modes, glue | `main.js`, `game.js` (shared context `G` + registries) |
-| Physics + controller | `physics.js`, `player.js`, `interaction.js`, `input.js` |
+| Physics + controller | `physics.js`, `player.js`, `interaction.js`, `input.js` (analog `moveX/moveZ`, touch = no pointer lock, ignores iOS synthetic mouse) |
+| Touch / phones | `input/touch.js` (floating stick, look-drag, Strike/Guard-Rune/Jump/Use + torch/sword/crouch/carry/bag/pause, quick slots, Back/Skip/Try-again per mode; `?touch=1` forces it on desktop). Prompts/toasts swap key names via `touchKey`/`touchText`. Quality presets low/medium/high in `settings.js` + `applyQuality` (main.js); phones default to medium |
 | World + rooms | `world.js`, `dressing.js`, `rock.js`, `rooms/` (rooms, tunnelExtras, foundry, guardPost, loot) |
 | Materials | `ProceduralTextures.js` (`textureLibrary()`: brick, timber, hammered iron), `textures.js`, `shaders.js` |
 | Lighting / FX | `lighting.js` (pool), `fx.js`, `fire.js` (flammables, spread), `torch.js` |
@@ -37,7 +38,7 @@ menu, inspect, note and paused freeze it. The pointer is released for menu/inspe
 | Magic | `spells/recognizer.js`, `spells/spells.js` (cast chance via `progression.js`) |
 | Progression | `progression.js` (attributes, level-up at bedrolls) |
 | Items | `data/items.js`, `inventory.js`, `props.js`, `models.js`, `swords.js`, `icons.js`, `ItemInspector.js` |
-| UI | `hud.js`, `ui/menu.js` (windowed Character/Inventory/Map/Runes/Journal), `style.css`, `settings.js` |
+| UI | `hud.js`, `ui/menu.js` (one tabbed panel: Character/Pack/Journal/Map/Runes; touch gets an item sheet with Equip/Inspect/Drop/quick-slot buttons), `style.css`, `settings.js` |
 | Story | `data/` (questState, dialogue, notes, lore, topics, recipes, campaign.json, validate.js), `dialogueRunner.js` |
 | Presentation | `cutscene.js`, `awaken.js` (wake-up + tally card), `ending.js`, `audio/score.js` |
 | Models & materials | `graphics/MaterialLibrary.js` (cached canvas PBR: map + roughness + bump; steel/bronze/leather/linen/wool/skin/chitin/stone/wood; cave env map for metals), `characters/CharacterBuilder.js` (sculpted rig + kits: miner, smelter, merchant, alchemist, fence, watch, watchCaptain, husk, warden; same joint API as before; <~10k tris), `characters/Creatures.js` (beetle), `items/ItemMeshFactory.js` (swords, pick, shield, barrel, crate, racks, shelves). `figure.js` re-exports the builder. Dev turntable: `/tools/modelview.html?set=people|close|faces|items|sword|beetle|warden` |
