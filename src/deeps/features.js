@@ -94,6 +94,7 @@ export function crackedWall(region, key, { x, z, y = null, w = 3.2, h = 3.4, yaw
     aware: () => false,
     onHit: (hh) => { wall.hp -= hh.heavy || hh.bash ? 2 : 0.5; if (wall.hp <= 0) wall.break(); else G.audio.stoneClank(wall.pos); return {}; },
   });
+  G.restorers.push(() => { if (world()[id] === 'broken' && !wall.broken) { wall.broken = true; G.physics.removeStatic(box); g.visible = false; } });
   G.crackedWalls = G.crackedWalls || [];
   G.crackedWalls.push(wall);
   usable(rocks[5], { prompt: () => (wall.broken ? null : { text: 'Loose rubble', sub: 'A draught blows through the cracks. Hit it hard — or Shove it.' }), use: () => {} });
@@ -121,6 +122,7 @@ export function chest(region, key, { x, z, yaw = 0, items = [], scrip = 0, locke
   g.position.set(x, fy, z); g.rotation.y = yaw;
   region.content.add(g);
   const open = () => { lid.rotation.x = -1.6; };
+  G.restorers.push(() => { lid.rotation.x = world()[id] === 'opened' ? -1.6 : 0; });
   if (world()[id] === 'opened') { open(); return g; }
   usable(g, {
     prompt: () => (world()[id] === 'opened' ? null : { text: '[E] Open the chest', sub: '' }),
@@ -156,6 +158,7 @@ export function oreVein(region, key, { x, y, z, nx, nz, kind = 'iron_ore', uses 
   addHitbox(g, 1.3, 1.1, 0.6);
   region.content.add(g);
   if (left() <= 0) g.visible = false;
+  G.restorers.push(() => { g.visible = left() > 0; });
   usable(g, {
     hold: () => (left() > 0 ? 1.6 : 0),
     prompt: () => (left() <= 0 ? null : { text: `[Hold E] Mine the ${kind === 'silver_ore' ? 'silver' : 'iron'} vein`, sub: `${left()} left · heavy work` }),
@@ -194,6 +197,7 @@ export function harvest(region, key, { x, z, item = 'glowcap', n = 2 }) {
   g.position.set(x, fy, z);
   addHitbox(g, 0.9, 0.8, 0.9, 0, 0.4, 0);
   region.content.add(g);
+  G.restorers.push(() => { g.visible = !world()[id]; });
   usable(g, {
     prompt: () => (world()[id] ? null : { text: `[E] ${item === 'glowcap' ? 'Pick the glowcaps' : 'Break off crystal shards'}`, sub: ITEMS[item].desc }),
     use: () => {

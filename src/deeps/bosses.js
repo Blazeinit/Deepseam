@@ -59,6 +59,11 @@ class Boss {
     G.bosses.push(this);
     region.updaters.push((dt, you) => this._tick(dt, you));
     (region.onDeactivate = region.onDeactivate || []).push(() => { if (this.active) this.reset(); });
+    G.restorers.push(() => {
+      const dead = world()[this.id] === 'dead';
+      if (dead && this.state !== 'defeated') { this.state = 'defeated'; if (this.gate) this.gate.open(); bossBar('', 0, false); this.onDefeat && this.onDefeat(); }
+      else if (!dead && this.state !== 'dormant') this.reset();
+    });
   }
 
   get active() { return this.state !== 'dormant' && this.state !== 'defeated'; }

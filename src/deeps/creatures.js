@@ -422,6 +422,18 @@ export class CreatureManager {
     region.updaters.push((dt, you) => { for (const c of this.list) c.update(dt, you); this._updateBolts(dt, you); });
     // Leaving the region freezes its creatures: hand back their attack tokens.
     (region.onDeactivate = region.onDeactivate || []).push(() => { for (const c of this.list) { attackTokens.release(c); if (c.state === 'windup' || c.state === 'strike' || c.state === 'aim') c.state = 'chase'; } });
+    // Save/load: match each creature to the loaded world map (dead stays dead, alive comes back).
+    G.restorers.push(() => {
+      const world = G.quest.state.world || {};
+      for (const c of this.list) {
+        const dead = world[c.id] === 'dead';
+        if (dead && c.state !== 'dead') { c.state = 'dead'; c.t = 99; c.root.visible = false; attackTokens.release(c); }
+        else if (!dead && (c.state === 'dead' || c.state === 'collapsed' || c.hp < c.T.hp)) {
+          c.state = 'idle'; c.hp = c.T.hp; c.aware = false; c.reassembled = false; c.pos.copy(c.home); c.t = 1;
+          c.root.rotation.set(0, c.yaw, 0); c.root.visible = true;
+        }
+      }
+    });
     G.creatureManagers = G.creatureManagers || [];
     G.creatureManagers.push(this);
   }
