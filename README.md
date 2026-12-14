@@ -83,6 +83,12 @@ Survival* (Maren burned out / Bram abandoned and Garrick hunting you).
 the air thins over an hour (your torch goes blue, then you start to suffocate), and Garrick
 pursues his own agenda.
 
+**Small lives.** Pale moths circle every lit fire, brazier and sconce (and your torch); rats nose
+along the floors and bolt for cracks when you come close; every minute or two the mine groans,
+the view shivers and grit sifts down from the roof. Bram pokes his fire now and then (embers
+leap), Maren taps her poker on the stone, and both mutter voiced asides when you're near but not
+talking to them — what they say depends on what you've done. Garrick's shouted alarms are voiced too.
+
 ## Systems
 
 - **Physics** (physics.js): swept-AABB, 120 Hz fixed step with render interpolation, collision
@@ -141,7 +147,9 @@ src/enemies/         skitterers.js · garrick.js
 src/fire.js · interactables.js · ending.js · cutscene.js · lighting.js · shaders.js
 src/player.js · physics.js · props.js · npc.js · figure.js · torch.js · fx.js · audio.js
 src/hud.js · style.css · settings.js · debug.js · input.js · interaction.js · dialogueRunner.js
-src/data/            questState.js · dialogue.js · notes.js · lore.js · recipes.js · validate.js
+src/livingWorld.js   moths, rats, mine settling, ambient barks (data/barks.js)
+src/save.js          save/load snapshot + per-room restorers
+src/data/            questState.js · dialogue.js · notes.js · lore.js · recipes.js · barks.js · validate.js
 ```
 
 ## Dev helpers (`npm run dev`)

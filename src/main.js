@@ -17,6 +17,7 @@ import { HandTorch } from './torch.js';
 import { PropManager, COOKED_MEAT_HEAL, COOK_TIME } from './props.js';
 import { NPCManager } from './npc.js';
 import { AmbientFX } from './fx.js';
+import { LivingWorld } from './livingWorld.js';
 import { AudioEngine } from './audio/engine.js';
 import { Interaction } from './interaction.js';
 import { HUD, currentObjective } from './hud.js';
@@ -165,6 +166,27 @@ G.spells = spells;
 buildTunnelExtras();
 buildFoundry();
 buildGuardPost();
+
+// The living world: moths at the lights, rats on the floors, the mine settling, barks.
+// Rat homes sit on open floor in each room (they range ~3 m and bolt for cracks in the rock).
+const living = new LivingWorld({
+  firePos: FIREPIT_POS,
+  ratHomes: [
+    new THREE.Vector3(-8, 0, -4), new THREE.Vector3(8, 0, -4),
+    new THREE.Vector3(-12, 9, -29), new THREE.Vector3(1.5, 9, -40),
+    new THREE.Vector3(6, 18, -67),
+  ],
+});
+G.living = living;
+npcs.onRoutine = (n) => {
+  if (n.id === 'bram') {
+    fx.burst();
+    for (let i = 0; i < 3; i++) audio.crackle(FIREPIT_POS);
+  } else {
+    _routinePos.copy(n.root.position);
+    audio.stoneClank(_routinePos);
+  }
+};
 const skitterers = new Skitterers();
 G.enemies = skitterers;
 const ending = new EndingSequence();
@@ -436,6 +458,8 @@ function openDialogue(npcId) {
   hud.setPrompt(null);
   audio.dialogueOpen();
   npcs.talkingTo = npcId;
+  living.hush();
+  hud.setSubtitle(null);
   setMode('dialogue');
   input.unlock(); // free cursor: topics and answers are clickable
 }
@@ -727,6 +751,7 @@ const clock = new THREE.Clock();
 let acc = 0;
 const _fwd = new THREE.Vector3();
 const _chest = new THREE.Vector3();
+const _routinePos = new THREE.Vector3();
 
 function handleInput(dt) {
   if (input.wasPressed('F3')) hud.toast(debugView.toggle() ? 'Physics debug ON (F3)' : 'Physics debug OFF', '', 1500);
@@ -904,6 +929,7 @@ function frame() {
   world.update(simDt);
   props.update(simulate ? simDt : 0);
   npcs.update(dt, player.feet);
+  if (simulate) living.update(simDt);
   fx.update(dt);
   torch.update(dt, player.moveAmount * (settings.viewBob ? 1 : 0.25), player.crouched);
   traversal.update(dt, mode === 'play');

@@ -142,6 +142,7 @@ export function mountOnWall(prop, pos, dir, { inset = 0.004, light = 2.4, range 
   const lamp = new THREE.PointLight(color, light, range, 1.8);
   prop.localToWorld(lamp.position.copy(fl));
   registerLight(lamp, 0.6);
+  G.lightAnchors.push({ pos: lamp.position.clone(), lit: () => true });
   const seed = Math.random() * 10;
   G.updaters.push(() => {
     const t = performance.now() / 1000;

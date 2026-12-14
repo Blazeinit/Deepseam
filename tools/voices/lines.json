@@ -698,5 +698,90 @@
   "id": "maren_a3ca68d9",
   "npc": "maren",
   "text": "Get that torch AWAY from my boards!"
+ },
+ {
+  "id": "bram_7b623825",
+  "npc": "bram",
+  "text": "Fire's the only thing down here that talks back. Don't tell it I said so."
+ },
+ {
+  "id": "bram_edd54049",
+  "npc": "bram",
+  "text": "Water's up another finger since you woke. I mark it on the post."
+ },
+ {
+  "id": "bram_a9943ba8",
+  "npc": "bram",
+  "text": "My father swore he heard rain once, through the Seal. Rain. On stone. Mad old goat."
+ },
+ {
+  "id": "bram_f416f1b0",
+  "npc": "bram",
+  "text": "Sit if you like. The fire isn't mine. It belongs to the tunnel."
+ },
+ {
+  "id": "bram_6f055318",
+  "npc": "bram",
+  "text": "Hear that groan in the rock? That's the Deeps settling. Means she's still breathing."
+ },
+ {
+  "id": "bram_37bc556f",
+  "npc": "bram",
+  "text": "You've been up the shaft. Smell of sulfur on you. Maren still alive up there?"
+ },
+ {
+  "id": "maren_9a023f2e",
+  "npc": "maren",
+  "text": "I can hear you pacing. Either knock or go away."
+ },
+ {
+  "id": "maren_02cb1996",
+  "npc": "maren",
+  "text": "That barricade is oak and iron. Don't get ideas."
+ },
+ {
+  "id": "maren_24be9c4e",
+  "npc": "maren",
+  "text": "Bellows need a new skin. Everything down here needs a new skin."
+ },
+ {
+  "id": "maren_4ea25f95",
+  "npc": "maren",
+  "text": "If Garrick asks, you never saw me. If he doesn't ask, even better."
+ },
+ {
+  "id": "maren_b16f96d1",
+  "npc": "maren",
+  "text": "Sulfur and soot. Smells like home, gods help me."
+ },
+ {
+  "id": "garrick_e68bb3c2",
+  "npc": "garrick",
+  "text": "Who's there?!"
+ },
+ {
+  "id": "garrick_6876ecf9",
+  "npc": "garrick",
+  "text": "Show yourself — I can hear you breathing!"
+ },
+ {
+  "id": "garrick_31df1f73",
+  "npc": "garrick",
+  "text": "Who goes there?"
+ },
+ {
+  "id": "garrick_0d9fd5dc",
+  "npc": "garrick",
+  "text": "I SEE YOU!"
+ },
+ {
+  "id": "garrick_05829f42",
+  "npc": "garrick",
+  "text": "Step away from that gate. Last warning."
+ },
+ {
+  "id": "garrick_80a5f1e4",
+  "npc": "garrick",
+  "text": "HALT! Stay right where you are!"
  }
 ]

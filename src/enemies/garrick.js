@@ -251,6 +251,8 @@ export class Garrick {
     if (this.barkT > 0) return;
     this.barkT = 6;
     G.toast(`Garrick: ${text}`, 'warn', 2600);
+    // Voiced from the same Kokoro set as his dialogue (data/barks.js GARRICK_BARKS).
+    if (G.voice) G.voice.say('garrick', text.replace(/^"|"$/g, ''), { dist: this.root.position.distanceTo(G.player.feet) * 0.5, maxRange: 30, lip: this.lip, pos: this.root.position });
   }
 
   update(dt) {

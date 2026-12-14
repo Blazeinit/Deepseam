@@ -310,6 +310,11 @@ export class AudioEngine {
     this._tone({ type: 'sawtooth', f0: 80 * pitch, f1: 55 * pitch, dur: 0.6, vol: 0.12, pos, attack: 0.08, key: 'growl' });
     this._noiseHit({ dur: 0.55, type: 'lowpass', freq: 380 * pitch, q: 2, vol: 0.25, pos, attack: 0.06, key: 'growln' });
   }
+  /** A pebble or two of grit ticking down off the rock (the mine settling). */
+  pebble(pos) {
+    this._noiseHit({ dur: 0.03, type: 'bandpass', freq: 2600 + Math.random() * 2400, q: 4, vol: 0.14, pos, key: 'pebble', jitter: 0.2 });
+    this._tone({ type: 'triangle', f0: 1700 + Math.random() * 900, f1: 1200, dur: 0.04, vol: 0.03, pos, delay: 0.09 + Math.random() * 0.1, key: 'pebble2' });
+  }
   squeak(pos) { this._tone({ f0: 3200, f1: 4200, dur: 0.06, vol: 0.05, pos, key: 'squeak', jitter: 0.15 }); }
 
   // --- game sounds -----------------------------------------------------------------

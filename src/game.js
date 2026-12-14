@@ -17,6 +17,7 @@ export const G = {
   braziers: [],     // { pos, lit, light, ignite(), douse() }
   updaters: [],     // (dt) => void, ticked every simulated frame
   impactHooks: [],  // (body, speed) => void, on every physics impact
+  lightAnchors: [], // { pos: Vector3, lit: () => bool } — moths circle these (livingWorld.js)
   restorers: [],    // (flags) => void, put a mechanism back in its saved state (save.js), silently
   // helpers set by main.js:
   toast: () => {},

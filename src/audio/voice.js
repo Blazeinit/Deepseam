@@ -64,6 +64,9 @@ export class VoiceActing {
   }
 
   /** One line from one NPC (barks, the opening). opts: { dist, maxRange, lip, pos } */
+  /** Is anyone (recording or speech synthesis) talking right now? Barks wait for silence. */
+  get busy() { return !!this._src || !!(this.synth && this.synth.speaking); }
+
   say(npc, text, opts = {}) { return this.speakLines(npc, [text], opts); }
 
   /**

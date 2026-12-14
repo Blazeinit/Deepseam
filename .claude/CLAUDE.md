@@ -40,10 +40,11 @@ menu, inspect, note and paused freeze it. The pointer is released for menu/inspe
 | UI | `hud.js`, `ui/menu.js` (windowed Character/Inventory/Map/Runes/Journal), `style.css`, `settings.js` |
 | Story | `data/` (questState, dialogue, notes, lore, topics, recipes, campaign.json, validate.js), `dialogueRunner.js` |
 | Presentation | `cutscene.js`, `awaken.js` (wake-up + tally card), `ending.js`, `audio/score.js` |
-| Voice | `audio/voice.js` (speech synthesis profiles, grunts), `lipSync.js` (jaw on word boundaries) |
+| Voice | `audio/voice.js` (Kokoro recordings, speech-synthesis fallback, `busy`), `lipSync.js` (jaw follows loudness) |
 | Wall props / caves | `WallSnapper.js` (snapToWall; walls are World.solid meshes tagged `userData.wall`), `wallProps.js`, `CaveGenerator.js` |
 | Traversal | `TraversalController.js` (presentation over player.js movement; slide via velocity) |
 | Recorded audio | `audio/samples.js` (CC0 clips in public/audio), voices in public/audio/voices (Kokoro, `tools/voices/`), `audio/voiceKey.js` |
+| Living world | `livingWorld.js` (moths on light anchors `G.lightAnchors`, rats, mine settling, barks from `data/barks.js`); NPC idle routines in `npc.js` `_routine` |
 | Persistence | `save.js` (snapshot + per-room restorers; F5 save / F9 quick load; title Continue; restorers registry in `game.js`) |
 
 ## Skills (.claude/skills/)

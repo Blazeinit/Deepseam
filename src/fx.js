@@ -67,6 +67,17 @@ export class AmbientFX {
     this.emberLife[i] = life || 1.2 + Math.random() * 1.8;
   }
 
+  /** A poke at the fire: a handful of embers leap higher and faster than usual. */
+  burst(count = 14) {
+    for (let k = 0; k < count; k++) {
+      const i = (this._burstI = ((this._burstI || 0) + 1) % this.emberCount);
+      this._resetEmber(i, 0.9 + Math.random() * 1.2);
+      this.emberVel[i * 3] *= 3;
+      this.emberVel[i * 3 + 1] = 1.6 + Math.random() * 1.8;
+      this.emberVel[i * 3 + 2] *= 3;
+    }
+  }
+
   update(dt) {
     this.time += dt;
     const t = this.time;

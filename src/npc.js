@@ -81,7 +81,7 @@ export class NPCManager {
     // Solid footprint (body + log), tall enough that you can't mantle onto him.
     this.physics.addStatic(makeBox(x - 0.55, 0, z - 0.55, x + 0.55, 1.9, z + 0.55, 'npc', GROUP.ENTITY));
 
-    const npc = { id: 'bram', name: 'Bram', fig, root, lip: new NpcLipSync(fig.head, { jaw: fig.jaw }) };
+    const npc = { id: 'bram', name: 'Bram', fig, root, lip: new NpcLipSync(fig.head, { jaw: fig.jaw }), routine: { wait: 9 + Math.random() * 8, t: -1, fired: false } };
     this.npcs.push(npc);
     return npc;
   }
@@ -116,13 +116,51 @@ export class NPCManager {
     root.userData.interact = { kind: 'npc', id: 'maren' };
     this.group.add(root);
     const collider = this.physics.addStatic(makeBox(x - 0.35, y, z - 0.35, x + 0.35, y + 1.8, z + 0.35, 'npc', GROUP.ENTITY));
-    const npc = { id: 'maren', name: 'Maren', fig, root, collider, standing: true, lip: new NpcLipSync(fig.head, { jaw: fig.jaw }) };
+    const npc = { id: 'maren', name: 'Maren', fig, root, collider, standing: true, lip: new NpcLipSync(fig.head, { jaw: fig.jaw }), routine: { wait: 14 + Math.random() * 10, t: -1, fired: false } };
     npc.moveTo = (nx, nz) => {
       root.position.x = nx; root.position.z = nz;
       const c = collider; c.min.x = nx - 0.35; c.max.x = nx + 0.35; c.min.z = nz - 0.35; c.max.z = nz + 0.35;
     };
     this.npcs.push(npc);
     return npc;
+  }
+
+  /**
+   * Idle routines (npc-schedules-ai): small things people do when nobody is talking to them.
+   * Bram leans in and pokes the fire (embers burst at the bottom of the stroke); Maren taps her
+   * poker against the floor. Offsets sit on top of the pose the rest of update() sets.
+   */
+  _routine(n, dt, talking) {
+    const r = n.routine;
+    if (!r || !n.root.visible) return;
+    if (r.t < 0) {
+      if (talking) return;
+      r.wait -= dt;
+      if (r.wait <= 0) { r.t = 0; r.fired = false; }
+      return;
+    }
+    const DUR = n.standing ? 1.3 : 1.8;
+    r.t += dt;
+    const u = Math.min(1, r.t / DUR);
+    // Anticipation -> strike -> settle: a smooth hump that peaks just past the middle.
+    const p = Math.sin(Math.PI * Math.pow(u, 0.8));
+    const f = n.fig;
+    if (n.standing) {
+      f.arms[1].shoulder.rotation.x += -0.45 * p;
+      f.arms[1].elbow.rotation.x = -0.9 + 0.35 * p;
+      f.neck.rotation.x = 0.25 * p;
+    } else {
+      f.spine.rotation.x = 0.12 + 0.28 * p;
+      f.arms[1].shoulder.rotation.x = -0.55 - 0.7 * p;
+      f.arms[1].elbow.rotation.x = -0.9 + 0.6 * p;
+    }
+    if (!r.fired && u > 0.55) { r.fired = true; if (this.onRoutine) this.onRoutine(n); }
+    if (u >= 1) {
+      r.t = -1;
+      r.wait = (n.standing ? 22 : 16) + Math.random() * 16;
+      if (n.standing) f.neck.rotation.x = 0;
+      else { f.spine.rotation.x = 0.12; f.arms[1].shoulder.rotation.x = -0.55; f.arms[1].elbow.rotation.x = -0.9; }
+    }
   }
 
   /** Lip-sync driver for an NPC id (Garrick lives in enemies/garrick.js). */
@@ -161,6 +199,7 @@ export class NPCManager {
         f.pelvis.position.x = Math.sin(t * 0.7) * 0.012;
         f.arms[1].shoulder.rotation.x = -0.5 + Math.sin(t * 1.3) * 0.04;
       }
+      this._routine(n, dt, talking);
     }
   }
 }
