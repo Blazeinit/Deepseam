@@ -17,9 +17,17 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const BASE = './models/quaternius/';
 let loader = null;
 const cache = new Map();
+// Where each file lives. When published as a claude.ai artifact the models are artifact assets
+// (served at /_blob/<id>): urls.json maps file names to those addresses. Locally / in dev there is
+// no map (or a file is missing from it) and the files load from ./models/quaternius/.
+let urlsP = null;
+function urls() {
+  if (!urlsP) urlsP = fetch(BASE + 'urls.json').then((r) => (r.ok && !(r.headers.get('content-type') || '').includes('text/html') ? r.json() : {})).catch(() => ({}));
+  return urlsP;
+}
 function load(file) {
   if (!loader) { loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); }
-  if (!cache.has(file)) cache.set(file, loader.loadAsync(BASE + file));
+  if (!cache.has(file)) cache.set(file, urls().then((m) => (m[file] ? loader.loadAsync(m[file]).catch(() => loader.loadAsync(BASE + file)) : loader.loadAsync(BASE + file))));
   return cache.get(file);
 }
 
