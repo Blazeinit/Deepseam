@@ -10,15 +10,13 @@
 
 import * as THREE from 'three';
 import { buildCharacter } from '../characters/CharacterBuilder.js';
-import { lookOptions, defaultLook, personSpec } from '../characters/playerLook.js';
-import { buildPerson, holdInSocket } from '../characters/quaternius.js';
+import { lookOptions, defaultLook } from '../characters/playerLook.js';
 import { makeSword } from '../swords.js';
 import { buildModel } from '../models.js';
 import { ITEMS } from '../data/items.js';
 
 const SWORDS = new Set(['shortblade', 'saber', 'longsword']);
 const _target = new THREE.Vector3();
-const _hv = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _qh = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _dir = new THREE.Vector3();
 
 /** Hold `obj` (long axis +Y, grip at its origin) in `hand` so it points along figure-space `dir`. */
@@ -105,74 +103,7 @@ export class CharacterPreview {
 
   focus(which) { this.framing = which; }
 
-  /** Quaternius person if the models load (cached after the first), else the procedural figure. */
   _rebuild(look, eq, torch) {
-    this.height = look.height || 1;
-    if (this.qFailed) { this._buildFigure(look, eq, torch); return; }
-    if (!this.person && !this.fig) this._buildFigure(look, eq, torch);   // instant placeholder
-    const tok = (this._tok = (this._tok || 0) + 1);
-    buildPerson(personSpec(look, eq)).then((p) => {
-      if (tok !== this._tok) { p.dispose(); return; }
-      this._usePerson(p, look, eq, torch);
-    }).catch((e) => {
-      if (!this.qFailed) console.warn('[preview] character models unavailable, using the procedural figure:', e && e.message);
-      this.qFailed = true;
-      this._buildFigure(look, eq, torch);
-    });
-  }
-
-  _clear() {
-    if (this.fig) { this.holder.remove(this.fig.root); this.fig.root.traverse((o) => { if (o.isMesh && o.geometry) o.geometry.dispose(); }); this.fig = null; }
-    if (this.person) { this.holder.remove(this.person.root); this.person.dispose(); this.person = null; }
-    this.flame = null; this.torchObj = null; this.flameLight.intensity = 0;
-  }
-
-  _weaponObj(eq) {
-    const def = eq.weapon && ITEMS[eq.weapon];
-    if (!def) return null;
-    if (SWORDS.has(def.model)) return makeSword(def.model);
-    const w = new THREE.Group();                          // props lie along +X: stand them up, grip at the origin
-    const m = buildModel(def.model); m.rotation.z = Math.PI / 2; m.position.y = 0.3; w.add(m);
-    return w;
-  }
-
-  _torchObj(torch) {
-    const t = new THREE.Group();
-    const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.85 });
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 0.46, 8), wood); stick.position.y = 0.08;
-    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.024, 0.09, 10), new THREE.MeshStandardMaterial({ color: torch === 'lit' ? 0x3a2414 : 0x2a1c12, roughness: 0.9 })); wrap.position.y = 0.33;
-    t.add(stick, wrap);
-    this.flame = null;
-    if (torch === 'lit') {
-      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 10), new THREE.MeshBasicMaterial({ color: 0xffb04a, transparent: true, opacity: 0.9 }));
-      flame.position.y = 0.44; t.add(flame); this.flame = flame;
-      this.flameLight.intensity = 2.2;
-    }
-    return t;
-  }
-
-  _usePerson(p, look, eq, torch) {
-    this._clear();
-    this.person = p;
-    p.setBody(look.height || 1, look.build || 1);
-    this.holder.add(p.root);
-    // Pose first (so hands are where the clip holds them), then seat the props in the hands.
-    const hasTorch = torch !== 'none';
-    p.play(hasTorch ? 'torch' : eq.weapon ? 'swordIdle' : 'idle', 0);
-    p.update(0.6);
-    p.root.updateMatrixWorld(true);
-    const hr = p.sockets.hand_R, hl = p.sockets.hand_L;
-    const yOf = (o) => { o.updateWorldMatrix(true, false); return o.matrixWorld.elements[13]; };
-    const torchHand = hasTorch && yOf(hr) > yOf(hl) ? hr : hl;          // the hand the torch idle raises
-    const weaponHand = torchHand === hr ? hl : hr;
-    const w = this._weaponObj(eq);
-    if (w) holdInSocket(weaponHand, w, new THREE.Vector3(0.05, -0.55, 1), Math.PI / 2);
-    if (hasTorch) { const t = this._torchObj(torch); this.torchObj = t; holdInSocket(torchHand, t, new THREE.Vector3(0.05, 1, 0.15)); }
-    p.root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
-  }
-
-  _buildFigure(look, eq, torch) {
-    this._clear();
     if (this.fig) {
       this.holder.remove(this.fig.root);
       this.fig.root.traverse((o) => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
@@ -244,14 +175,6 @@ export class CharacterPreview {
     if (!this.autoSpin) { this.idleT += dt; if (this.idleT > 4) this.autoSpin = true; }
     if (this.autoSpin) this.yaw += dt * 0.35;
     this.holder.rotation.y = this.yaw;
-    if (this.person) {
-      this.person.update(dt);
-      if (this.flame) {
-        this.flame.scale.set(1, 0.85 + Math.sin(this.t * 13) * 0.12 + Math.sin(this.t * 7.3) * 0.08, 1);
-        this.flame.getWorldPosition(this.flameLight.position);
-        this.flameLight.intensity = 2.0 + Math.sin(this.t * 11) * 0.3;
-      }
-    }
     // Breathing and a little weight shift.
     if (this.fig) {
       const b = Math.sin(this.t * 1.7);
@@ -268,9 +191,7 @@ export class CharacterPreview {
     const H = this.height || 1;
     const aspect = w / h;
     const face = this.framing === 'face';
-    const headB = this.person && this.person.bones.get('Head');
-    const faceY = headB ? headB.getWorldPosition(_hv).y + 0.07 : 1.6 * H;
-    const tY = face ? faceY : 0.9 * H, tD = face ? (this._fixD || 0.95) : Math.max(4.0, 4.0 * (0.55 / Math.min(0.55, aspect))) * H;
+    const tY = face ? 1.6 * H : 0.9 * H, tD = face ? (this._fixD || 0.95) : Math.max(4.0, 4.0 * (0.55 / Math.min(0.55, aspect))) * H;
     const k = Math.min(1, dt * 5);
     this.lookY += (tY - this.lookY) * k;
     this.camD += (tD - this.camD) * k;

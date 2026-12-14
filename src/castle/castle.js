@@ -22,8 +22,6 @@ import { worldScaleBoxUVs } from '../textures.js';
 import { registerLight, flicker } from '../lighting.js';
 import { glowTexture } from '../world.js';
 import { buildFigure } from '../figure.js';
-import { dress, specFromKit } from '../characters/dress.js';
-let personSeed = 0;
 import { buildModel } from '../models.js';
 import { ITEMS } from '../data/items.js';
 import { Lock, usable, lockedUsable, addHitbox } from '../interactables.js';
@@ -226,12 +224,9 @@ function person(group, x, y, z, yaw, look) {
   fig.arms[0].shoulder.rotation.set(0.1, 0, -0.12);
   fig.arms[1].shoulder.rotation.set(0.1, 0, 0.12);
   const ph = Math.random() * 10;
-  // Quaternius person (characters/dress.js): guards fold their arms, everyone else idles.
-  const dressed = dress(fig, specFromKit(look, personSeed++), { role: /watch/.test(look.kit || '') ? 'arms' : 'idle' });
   return {
-    fig, root: fig.root, dressed,
+    fig, root: fig.root,
     update(t, you) {
-      dressed.look = fig.neck.rotation.y;
       fig.chest.scale.set(1 + Math.sin(t * 1.5 + ph) * 0.012, 1 + Math.sin(t * 1.5 + ph) * 0.01, 1);
       const dx = you.x - fig.root.position.x, dz = you.z - fig.root.position.z;
       let tgt = 0;

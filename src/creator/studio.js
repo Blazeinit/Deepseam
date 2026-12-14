@@ -113,9 +113,8 @@ export class Studio {
     const z = this.zoom * this.zoom * (3 - 2 * this.zoom);
     const aspect = w / h;
     const fullD = Math.max(5.6, 5.6 * 0.75 / Math.min(0.75, aspect));
-    const hb = this.rig && this.rig.person && this.rig.person.bones.get('Head');
-    const headY = hb ? hb.getWorldPosition(_look).y + 0.08 : this.headY * (this.rig && this.rig.body ? this.rig.body.height : 1);
-    const dist = fullD + (1.75 - fullD) * z;
+    const headY = this.headY * (this.rig && this.rig.body ? this.rig.body.height : 1);
+    const dist = fullD + (1.45 - fullD) * z;
     // Full body sits high in the frame, clear of the action bar and Confirm button below it.
     const lookY = 0.62 + (headY - 0.62) * z;
     this.camera.position.set(0, lookY + 0.35 * (1 - z) + 0.03, dist);
