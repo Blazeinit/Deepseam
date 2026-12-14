@@ -13,6 +13,7 @@ import { Input } from './input.js';
 import { TouchControls, IS_TOUCH } from './input/touch.js';
 import { iconFor } from './icons.js';
 import { CharacterPreview } from './ui/CharacterPreview.js';
+import { updateDressed } from './characters/dress.js';
 import { PhysicsWorld } from './physics.js';
 import { World, PLAYER_SPAWN, FIREPIT_POS, LEDGE_HEIGHT } from './world.js';
 import { Player } from './player.js';
@@ -1039,6 +1040,7 @@ function frame() {
   world.update(simDt);
   props.update(simulate ? simDt : 0);
   npcs.update(dt, player.feet);
+  if (simulate) updateDressed(simDt, camera);   // Quaternius people (characters/dress.js)
   if (simulate) living.update(simDt);
   deeps.update(dt, player.feet);
   fx.update(dt);

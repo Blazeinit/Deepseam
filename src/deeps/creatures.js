@@ -14,6 +14,7 @@ import { G } from '../game.js';
 import { attackTokens } from '../ai/tokens.js';
 import { buildBeetle } from '../enemies/skitterers.js';
 import { buildFigure } from '../figure.js';
+import { dress, setRole } from '../characters/dress.js';
 import { buildSkeleton } from '../characters/Skeleton.js';
 import { makeSword } from '../items/ItemMeshFactory.js';
 import { MaterialLibrary as ML } from '../graphics/MaterialLibrary.js';
@@ -164,6 +165,16 @@ export class Creature {
         this.fig.arms[1].hand.add(flatten(sw));
       }
       if (type === 'crossbow') { const xb = buildCrossbow(); xb.position.set(0.05, 0.22, 0.32); this.fig.chest.add(xb); this.xbow = xb; }
+      // Quaternius people for humans (characters/dress.js); skeletons keep their bone models.
+      if (type !== 'skeleton') {
+        const skins = ['#c49474', '#a87452', '#d8ae8c', '#8a5a3c'];
+        const hold = [];
+        if (this.T.weapon) hold.push({ obj: makeSword(this.T.weapon === 'shortblade' && type === 'bandit' && seed % 3 === 0 ? 'saber' : this.T.weapon), hand: 'R', dir: new THREE.Vector3(0.05, -0.55, 1), twist: Math.PI / 2 });
+        const spec = type === 'hollow'
+          ? { sex: seed % 4 === 1 ? 'female' : 'male', outfit: 'peasant', hair: ['buzzed', 'long', 'short'][seed % 3], beard: seed % 2 === 0, lod: true, eyes: 0x9ff0ff, tints: { skin: '#8e9a96', hair: '#6a6a66', outfit: '#7a7468' } }
+          : { sex: seed % 5 === 2 ? 'female' : 'male', outfit: 'ranger', hood: seed % 3 !== 1, hair: seed % 2 ? 'short' : 'buzzed', beard: seed % 2 === 0, lod: true, tints: { skin: skins[seed % 4], hair: '#2a1e16', outfit: ['#b8a890', '#9a8a7a', '#c8b8a0'][seed % 3] } };
+        this.dressed = dress(this.fig, spec, { role: type === 'hollow' ? 'shambleIdle' : 'idle', hold, keep: this.xbow ? [this.xbow] : [] });
+      }
     }
     this.root.position.copy(this.pos);
     this.root.traverse((o) => { if (o.isMesh) o.castShadow = false; });
@@ -376,6 +387,25 @@ export class Creature {
       return;
     }
     const f = this.fig;
+    // Dressed in a Quaternius person: clips instead of joint posing.
+    const D = this.dressed;
+    if (D && D.ready) {
+      const hollow = this.type === 'hollow';
+      let role;
+      if (this.state === 'dead') {
+        role = 'death';
+        this.t += dt;
+        if (this.t > 12) root.visible = false;
+      } else if (this.state === 'windup' || this.state === 'strike') role = hollow ? 'claw' : 'attack';
+      else if (this.state === 'stagger') role = 'hit';
+      else if (this.blockT > 0) role = 'block';
+      else if (speed > 2.6) role = hollow ? 'shamble' : 'jog';
+      else if (speed > 0.1) role = hollow ? 'shamble' : 'walk';
+      else role = hollow ? 'shambleIdle' : (this.aware ? 'swordIdle' : 'idle');
+      if (root.rotation.x !== 0) root.rotation.x = 0;
+      setRole(D, role, role === 'attack' || role === 'claw' || role === 'hit' ? 0.12 : 0.25);
+      return;
+    }
     if (this.state === 'collapsed') {
       root.rotation.x = Math.max(-Math.PI / 2, root.rotation.x - dt * 5);
       root.position.y = this.pos.y + 0.1;

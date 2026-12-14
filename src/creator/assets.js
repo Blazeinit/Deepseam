@@ -16,6 +16,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { buildCharacter } from '../characters/CharacterBuilder.js';
+import { buildPerson, holdInSocket } from '../characters/quaternius.js';
 import { makeSword } from '../swords.js';
 import { makePick, makeShield } from '../items/ItemMeshFactory.js';
 import { buildModel } from '../models.js';
@@ -376,4 +377,42 @@ export class FigureRig {
   }
 
   dispose() { for (const mats of Object.values(this.tintMats)) for (const m of mats) m.dispose(); }
+}
+
+// --- PersonRig: the shipped Quaternius CC0 people (characters/quaternius.js) -----------------------
+const P_ANIM = { idle: 'idle', walk: 'walk', attack: 'combo', celebrate: 'celebrate' };
+export class PersonRig {
+  static async create(q, opts) {
+    const person = await buildPerson({ ...q, hair: opts.hair, beard: opts.beard, hood: !!(opts.gear && opts.gear.hood), tints: opts.tints });
+    return new PersonRig(q, person, opts);
+  }
+  constructor(q, person, opts) {
+    this.kind = 'glb';
+    this.q = q;
+    this.person = person;
+    this.root = person.root;
+    this.held = {}; this.heldKind = {};
+    this.morphs = [];
+    this.entry = { name: `${q.outfit === 'ranger' ? 'Ranger' : 'Labourer'} (${q.sex})`, file: `quaternius/${q.sex}_${q.outfit}`, pack: 'quaternius' };
+    this.sockets = { rightHand: person.sockets.hand_R, leftHand: person.sockets.hand_L, head: person.sockets.head };
+    person.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  }
+  gearAvailable() { return { helmet: false, hood: this.person.hasHood(), cape: false }; }
+  setGear(g) { this.person.setHood(!!g.hood); }
+  setTints(t) { this.person.setTints(t); }
+  setBody(h, b) { this.body = { height: h, build: b }; this.person.setBody(h, b); }
+  equip(slot, obj, kind) {
+    if (this.held[slot]) { this.held[slot].removeFromParent(); this.held[slot] = null; }
+    if (!obj) return;
+    this.held[slot] = obj; this.heldKind[slot] = kind;
+    // Seat it from the idle pose so the grip matches the clips.
+    this.person.play('idle', 0); this.person.update(0.5); this.root.updateMatrixWorld(true);
+    const s = this.sockets[slot];
+    if (slot === 'rightHand') holdInSocket(s, obj, kind === 'staff' ? new THREE.Vector3(0, 1, 0.15) : new THREE.Vector3(0.05, -0.55, 1), Math.PI / 2);
+    else holdInSocket(s, obj, kind === 'shield' ? new THREE.Vector3(0.3, -1, 0.4) : new THREE.Vector3(0, -1, 0.05));
+    if (this.anim) this.person.play(P_ANIM[this.anim] || this.anim, 0);
+  }
+  play(name) { this.anim = name; return this.person.play(P_ANIM[name] || name, 0.2); }
+  update(dt) { this.person.update(dt); }
+  dispose() { this.person.dispose(); }
 }

@@ -4,7 +4,7 @@
 // Centre: the 3D studio with action previews. Confirm saves the character JSON to localStorage.
 
 import { Studio } from './studio.js';
-import { discoverModels, GlbRig, FigureRig, makeItem } from './assets.js';
+import { discoverModels, GlbRig, FigureRig, PersonRig, makeItem } from './assets.js';
 import {
   ORIGINS, ATTRIBUTES, ATTR_BASE, ATTR_MIN, ATTR_MAX, BONUS_POINTS, SKILL_POOL, MAJOR_COUNT, MAJOR_RANK, MINOR_RANK,
   SKIN_TINTS, HAIR_TINTS, OUTFIT_TINTS, STORAGE_KEY,
@@ -37,7 +37,7 @@ function blip(kind) {
 // --- state -----------------------------------------------------------------------------------------
 const S = {
   name: '', origin: 'miner', alloc: { might: 0, agility: 0, mind: 0, grit: 0 }, majors: ['blade', 'athletics', 'block'],
-  model: 'figure-m', gear: { helmet: false, hood: false, cape: false },
+  model: 'q-male-peasant', hair: 'short', beard: true, gear: { helmet: false, hood: false, cape: false },
   tints: { skin: SKIN_TINTS[1], hair: HAIR_TINTS[1], outfit: OUTFIT_TINTS[1] }, height: 1, build: 1, anim: 'idle',
 };
 const studio = new Studio($('st-canvas'));
@@ -51,6 +51,10 @@ const pointsLeft = () => BONUS_POINTS - Object.values(S.alloc).reduce((a, b) => 
 // --- rig handling ----------------------------------------------------------------------------------
 function modelList() {
   return [
+    { id: 'q-male-peasant', name: 'Labourer', pack: 'quaternius', sub: 'male', q: { sex: 'male', outfit: 'peasant' } },
+    { id: 'q-female-peasant', name: 'Labourer', pack: 'quaternius', sub: 'female', q: { sex: 'female', outfit: 'peasant' } },
+    { id: 'q-male-ranger', name: 'Ranger', pack: 'quaternius', sub: 'male', q: { sex: 'male', outfit: 'ranger' } },
+    { id: 'q-female-ranger', name: 'Ranger', pack: 'quaternius', sub: 'female', q: { sex: 'female', outfit: 'ranger' } },
     ...found.characters.map((c) => ({ id: c.id, name: c.name, pack: c.pack, entry: c })),
     { id: 'figure-m', name: 'Deepseam figure', pack: 'procedural', sub: 'male' },
     { id: 'figure-f', name: 'Deepseam figure', pack: 'procedural', sub: 'female' },
@@ -61,7 +65,10 @@ async function loadRig() {
   const token = ++rigToken;
   const m = modelList().find((x) => x.id === S.model) || modelList()[0];
   let next;
-  if (m.entry) {
+  if (m.q) {
+    try { next = await PersonRig.create(m.q, { hair: S.hair, beard: S.beard, gear: S.gear, tints: S.tints }); }
+    catch (e) { console.warn(`[studio] character models failed to load (${e && e.message}); using the procedural figure.`); next = new FigureRig({ female: m.q.sex === 'female', gear: S.gear }); }
+  } else if (m.entry) {
     try { next = await GlbRig.load(m.entry); } catch (e) {
       console.warn(`[studio] ${m.entry.url} failed to load (${e.message}); falling back to the procedural figure.`);
       next = new FigureRig({ female: false, gear: S.gear });
@@ -122,12 +129,18 @@ function renderModels() {
   $('st-models').innerHTML = list.map((m) => `<button class="st-model ${S.model === m.id ? 'on' : ''}" data-model="${m.id}"><b>${esc(m.name)}</b><small>${esc(m.sub || m.pack)}</small></button>`).join('');
   $('st-models-note').innerHTML = found.characters.length
     ? `${found.characters.length} model${found.characters.length === 1 ? '' : 's'} found in <code>/models</code>.`
-    : 'No <code>.glb</code> models found yet. Drop KayKit Adventurers or Quaternius files into <code>public/models/</code> (see the README there) and they appear here; until then the procedural figure stands in.';
+    : 'Labourer and Ranger are Quaternius CC0 characters. Drop more <code>.glb</code> models into <code>public/models/</code> (see the README there) and they appear here too.';
 }
 function renderGear() {
   const avail = rig ? rig.gearAvailable() : { helmet: true, hood: true, cape: true };
   $('st-gear').innerHTML = [['helmet', 'Helmet'], ['hood', 'Hood'], ['cape', 'Cape']].map(([k, t]) =>
     `<button class="st-chip ${S.gear[k] ? 'on' : ''}" data-gear="${k}" ${avail[k] ? '' : 'disabled title="This model has no ' + t.toLowerCase() + ' mesh"'}>${t}</button>`).join('');
+}
+function renderHair() {
+  const el = $('st-hair-style'); if (!el) return;
+  const female = /female|figure-f/.test(S.model);
+  el.innerHTML = [['short', 'Parted'], ['buzzed', 'Buzzed'], ['long', 'Long'], ['bun', 'Buns'], ['bald', 'Shaved']].map(([k, t]) => `<button class="st-chip ${S.hair === k ? 'on' : ''}" data-hair="${k}">${t}</button>`).join('') +
+    (female ? '' : `<button class="st-chip ${S.beard ? 'on' : ''}" data-beard="1">Beard</button>`);
 }
 function renderSwatches() {
   const sw = (id, list, key) => {
@@ -170,8 +183,12 @@ document.addEventListener('click', async (e) => {
     if (S.majors.includes(id)) S.majors = S.majors.filter((x) => x !== id);
     else if (S.majors.length < MAJOR_COUNT) S.majors.push(id);
     blip('click'); renderSkills();
+  } else if (t.dataset.hair) {
+    S.hair = t.dataset.hair; blip('click'); renderHair(); if (/^q-/.test(S.model)) await loadRig();
+  } else if (t.dataset.beard) {
+    S.beard = !S.beard; blip('click'); renderHair(); if (/^q-/.test(S.model)) await loadRig();
   } else if (t.dataset.model) {
-    S.model = t.dataset.model; blip('thud'); renderModels(); await loadRig();
+    S.model = t.dataset.model; if (/female/.test(S.model) && S.hair === 'short') S.hair = 'bun'; blip('thud'); renderModels(); renderHair(); await loadRig();
   } else if (t.dataset.gear) {
     const k = t.dataset.gear;
     S.gear[k] = !S.gear[k];
@@ -219,6 +236,7 @@ function confirmCharacter() {
     name,
     modelPack: rig && rig.kind === 'glb' ? rig.entry.pack : 'deepseam-procedural',
     baseModel: rig && rig.kind === 'glb' ? rig.entry.file : (S.model === 'figure-f' ? 'deepseam-figure-female' : 'deepseam-figure-male'),
+    hair: { style: S.hair, beard: S.beard },
     origin: o.name,
     appearance: { skinTint: S.tints.skin, hairTint: S.tints.hair, outfitTint: S.tints.outfit, height: S.height, build: S.build },
     equipment: { rightHand: held('rightHand'), leftHand: held('leftHand'), head: S.gear.helmet ? 'helmet' : S.gear.hood ? 'hood' : 'none', cape: S.gear.cape },
@@ -247,6 +265,8 @@ function restore() {
     if (p.majorSkills) S.majors = p.majorSkills.map((n) => (SKILL_POOL.find((k) => k.name === n) || {}).id).filter(Boolean).slice(0, MAJOR_COUNT);
     if (p.equipment) S.gear = { helmet: p.equipment.head === 'helmet', hood: p.equipment.head === 'hood', cape: !!p.equipment.cape };
     if (p.baseModel === 'deepseam-figure-female') S.model = 'figure-f';
+    const qm = /^quaternius\/(male|female)_(peasant|ranger)$/.exec(p.baseModel || ''); if (qm) S.model = `q-${qm[1]}-${qm[2]}`;
+    if (p.hair) { S.hair = p.hair.style || S.hair; S.beard = !!p.hair.beard; }
     S.restoredModel = p.baseModel;
   } catch { /* ignore a broken save */ }
 }
@@ -256,13 +276,13 @@ function restore() {
   $('st-name').value = S.name;
   $('st-height').value = S.height; $('st-height-v').textContent = S.height.toFixed(2);
   $('st-build').value = S.build; $('st-build-v').textContent = S.build.toFixed(2);
-  renderOrigins(); renderAttrs(); renderSkills(); renderSwatches(); renderGear();
+  renderOrigins(); renderAttrs(); renderSkills(); renderSwatches(); renderGear(); renderHair();
   await loadRig();                       // the procedural figure appears at once
   renderModels();
   found = await discoverModels();
   const n = found.characters.length;
-  $('st-status').textContent = n ? `${n} model${n === 1 ? '' : 's'} · ${Object.keys(found.weapons).length} item${Object.keys(found.weapons).length === 1 ? '' : 's'} found` : 'No .glb models found · procedural figure';
-  if (n) {
+  if ($('st-status')) $('st-status').textContent = `Quaternius CC0 characters${n ? ` · +${n} of your own model${n === 1 ? '' : 's'}` : ''}`;
+  if (n && !/^q-/.test(S.model)) {
     const restored = found.characters.find((c) => c.file === S.restoredModel);
     const pref = restored || found.characters.find((c) => origin().model.some((m) => c.name.replace(/ /g, '_').toLowerCase() === m.toLowerCase())) || found.characters[0];
     S.model = pref.id;

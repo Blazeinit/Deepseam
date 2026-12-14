@@ -1,0 +1,5 @@
+Character models and animations in this folder are by Quaternius (https://quaternius.com),
+released under CC0 1.0 Universal (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+Packs: Universal Base Characters, Modular Character Outfits - Fantasy, Universal Animation Library 1 & 2.
+Optimised for Deepseam by tools/models/build.mjs (WebP textures, meshopt compression, LOD simplification).
+Support the author: https://www.patreon.com/quaternius

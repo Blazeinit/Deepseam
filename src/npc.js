@@ -6,6 +6,7 @@ import { makeBox, GROUP } from './physics.js';
 import { buildFigure, poseSeated } from './figure.js';
 import { woodTexture } from './textures.js';
 import { NpcLipSync } from './lipSync.js';
+import { dress, setRole } from './characters/dress.js';
 
 export class NPCManager {
   constructor(scene, physics) {
@@ -82,6 +83,8 @@ export class NPCManager {
     this.physics.addStatic(makeBox(x - 0.55, 0, z - 0.55, x + 0.55, 1.9, z + 0.55, 'npc', GROUP.ENTITY));
 
     const npc = { id: 'bram', name: 'Bram', fig, root, lip: new NpcLipSync(fig.head, { jaw: fig.jaw }), routine: { wait: 9 + Math.random() * 8, t: -1, fired: false } };
+    // Quaternius person on top (characters/dress.js): seated on the log, talks with his hands.
+    npc.dressed = dress(fig, { sex: 'male', outfit: 'peasant', hair: 'short', beard: true, tints: { skin: '#b07a5a', hair: '#6a5a4a', outfit: '#d8c8a8' } }, { role: 'sit', yOffset: -0.06, shadows: true });
     this.npcs.push(npc);
     return npc;
   }
@@ -101,6 +104,7 @@ export class NPCManager {
     poker.position.set(0, -0.12, 0.25);
     poker.rotation.x = 1.2;
     fig.arms[1].hand.add(poker);
+    const pokerHeld = poker;
     fig.arms[1].shoulder.rotation.set(-0.5, 0, 0.15);
     fig.arms[1].elbow.rotation.set(-0.9, 0, 0);
     root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
@@ -111,6 +115,9 @@ export class NPCManager {
     this.group.add(root);
     const collider = this.physics.addStatic(makeBox(x - 0.35, y, z - 0.35, x + 0.35, y + 1.8, z + 0.35, 'npc', GROUP.ENTITY));
     const npc = { id: 'maren', name: 'Maren', fig, root, collider, standing: true, lip: new NpcLipSync(fig.head, { jaw: fig.jaw }), routine: { wait: 14 + Math.random() * 10, t: -1, fired: false } };
+    // Quaternius person: soot-darkened peasant clothes, hair tied up, the poker in her right hand.
+    pokerHeld.geometry.translate(0, 0.38, 0); pokerHeld.position.set(0, 0, 0); pokerHeld.rotation.set(0, 0, 0);
+    npc.dressed = dress(fig, { sex: 'female', outfit: 'peasant', hair: 'bun', tints: { skin: '#c49474', hair: '#2a1b14', outfit: '#9a8a7a' } }, { role: 'idle', shadows: true, hold: [{ obj: pokerHeld, hand: 'R', dir: new THREE.Vector3(0.15, -1, 0.35) }] });
     npc.moveTo = (nx, nz) => {
       root.position.x = nx; root.position.z = nz;
       const c = collider; c.min.x = nx - 0.35; c.max.x = nx + 0.35; c.min.z = nz - 0.35; c.max.z = nz + 0.35;
@@ -194,6 +201,10 @@ export class NPCManager {
         f.arms[1].shoulder.rotation.x = -0.5 + Math.sin(t * 1.3) * 0.04;
       }
       this._routine(n, dt, talking);
+      if (n.dressed) {
+        n.dressed.look = f.neck.rotation.y;
+        setRole(n.dressed, n.standing ? (talking ? 'talk' : 'idle') : (talking ? 'sitTalk' : 'sit'));
+      }
     }
   }
 }

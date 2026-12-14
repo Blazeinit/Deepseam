@@ -102,3 +102,19 @@ export function computeStats({ heritage, cls, sign }) {
   const hp = 90 + Math.round(attrs.endurance * 0.25) + (sign && sign.hp ? sign.hp : 0);
   return { attrs, xp, hp, stamina: 60 + attrs.endurance, focus: 100 };
 }
+
+/** Quaternius person spec (characters/quaternius.js) for a look + equipment. */
+export function personSpec(look = defaultLook(), equipped = {}) {
+  const h = HERITAGES.find((x) => x.id === look.heritage) || HERITAGES[0];
+  const female = look.sex === 'female';
+  const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+  return {
+    sex: female ? 'female' : 'male',
+    outfit: equipped.body ? 'ranger' : 'peasant',
+    hood: false,
+    hair: look.hairStyle || (female ? 'long' : 'short'),
+    beard: !female && !!look.beard,
+    eyes: h.eyes,
+    tints: { skin: hex(SKIN_TONES[look.skin] ?? SKIN_TONES[0]), hair: hex(HAIR_COLORS[look.hair] ?? HAIR_COLORS[1]), outfit: hex(SHIRT_COLORS[look.shirt || 0]) },
+  };
+}
