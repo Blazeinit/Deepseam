@@ -125,7 +125,10 @@ export class World {
     this.solid(-11, -1, -10, 11, 0, 10, MAT.floor, { sculpt: GROUND, seed: 4 });
     this.solid(-11, 7, -10, 11, 8.5, 10, MAT.rockDark, { sculpt: CEIL, seed: 5 });
     this.solid(-11.2, 0, -10, -10, 7, 10, MAT.rock, { seed: 6 });     // west
-    this.solid(10, 0, -10, 11.2, 7, 10, MAT.rock, { seed: 7 });       // east
+    // East wall, split around the East Crack (z -1.6..0.6): the way into the Deeps.
+    this.solid(10, 0, -10, 11.2, 7, -1.6, MAT.rock, { seed: 7 });
+    this.solid(10, 0, 0.6, 11.2, 7, 10, MAT.rock, { seed: 70 });
+    this.solid(10, 3.1, -1.6, 11.2, 7, 0.6, MAT.rock, { seed: 71 });
     this.solid(-10, 0, 9, 10, 7, 10.2, MAT.rock, { seed: 8 });        // south
     // North wall has an opening above the ledge for the upward shaft.
     this.solid(-10, 0, -10.2, -7.5, 7, -9, MAT.rock, { seed: 9 });

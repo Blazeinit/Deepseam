@@ -56,6 +56,7 @@ function freshState() {
       metMaren: false,
       enteredSideFlue: false,    // set by a trigger volume in the Foundry (Session 3)
       marenAllied: false,
+      greatCavernReached: false,
       marenCampBurned: false,    // set when Spark burns her barricade
       marenGaveVitriol: false,
       knowsGarrickFearsDark: false,

@@ -18,6 +18,7 @@ import { PropManager, COOKED_MEAT_HEAL, COOK_TIME } from './props.js';
 import { NPCManager } from './npc.js';
 import { AmbientFX } from './fx.js';
 import { LivingWorld } from './livingWorld.js';
+import { buildDeeps } from './deeps/index.js';
 import { AudioEngine } from './audio/engine.js';
 import { Interaction } from './interaction.js';
 import { HUD, currentObjective } from './hud.js';
@@ -75,7 +76,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x030202);
 scene.fog = new THREE.FogExp2(0x060403, 0.06);
 
-const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.03, 80);
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.03, 600);
 scene.add(camera); // the torch view-model is parented to the camera
 
 // Soft bloom so flames, embers and glowcaps glow; then tone map; then the grade.
@@ -166,6 +167,10 @@ G.spells = spells;
 buildTunnelExtras();
 buildFoundry();
 buildGuardPost();
+
+// The Deeps: the vast streamed underground beyond Bram's cave (deeps/).
+const deeps = buildDeeps(scene, physics);
+G.deeps = deeps;
 
 // The living world: moths at the lights, rats on the floors, the mine settling, barks.
 // Rat homes sit on open floor in each room (they range ~3 m and bolt for cracks in the rock).
@@ -845,7 +850,7 @@ function updateHazards(dt) {
     player.damage(14 * dt, 'fire');
     if (fireHurtCooldown <= 0) { hud.toast('The coals sear your boots!', 'warn', 1200); fireHurtCooldown = 1.5; }
   }
-  if (player.feet.y < -10) player.spawn(rooms.checkpoint);
+  if (player.feet.y < Math.min(-10, physics.killY)) player.spawn(rooms.checkpoint);
   // The air clock: thin air dims your torch, then starts to suffocate you.
   const air = quest.clock('air');
   torch.airDim = 1 - Math.max(0, air - 0.6) * 1.4;
@@ -926,6 +931,7 @@ function frame() {
   props.update(simulate ? simDt : 0);
   npcs.update(dt, player.feet);
   if (simulate) living.update(simDt);
+  deeps.update(dt, player.feet);
   fx.update(dt);
   torch.update(dt, player.moveAmount * (settings.viewBob ? 1 : 0.25), player.crouched);
   traversal.update(dt, mode === 'play');

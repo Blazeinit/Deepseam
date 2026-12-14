@@ -144,6 +144,53 @@ export class PhysicsWorld {
     this._scratch = [];
     this._probe = { x: 0, y: 0, z: 0 };
     this.onImpact = null;  // (body, speed) => void, for impact sounds
+    this.terrains = [];    // CaveField heightfields of the Deeps (deeps/field.js)
+    this.killY = -20;      // below this with no terrain under you, you've fallen out of the world
+  }
+
+  // --- terrain (the Deeps' cave fields) ------------------------------------------------------
+  addTerrain(field) { this.terrains.push(field); return field; }
+  /**
+   * The cave field you're standing in at (x, z) with feet at y: inside its open space (or a
+   * little into the wall), and its floor not far above you. Highest such floor wins (caves
+   * can stack). null when no Deeps field covers the spot (the hand-built rooms).
+   */
+  terrainFor(x, z, y) {
+    let best = null, bestFl = -Infinity;
+    for (const f of this.terrains) {
+      if (!f.active || !f.contains(x, z)) continue;
+      if (f.sdfAt(x, z) > 0.8) continue;
+      const fl = f.floorAt(x, z);
+      if (fl > y + 0.75 || fl <= bestFl) continue;
+      if (f.ceilAt(x, z) < y - 0.5) continue;
+      best = f; bestFl = fl;
+    }
+    return best;
+  }
+  /** Floor height under (x, z) near y, or NaN. */
+  groundAt(x, z, y) {
+    const f = this.terrainFor(x, z, y);
+    return f ? f.floorAt(x, z) : NaN;
+  }
+
+  /** Keep a body on the terrain floor and out of its walls (after the box sweeps). */
+  _terrainBody(body) {
+    const T = this.terrainFor(body.pos.x, body.pos.z, body.pos.y - body.half.y);
+    if (!T) return false;
+    const r = Math.max(body.half.x, body.half.z);
+    if (T.sdfAt(body.pos.x, body.pos.z) > -r) {
+      body.pos.x = body.prev.x; body.pos.z = body.prev.z;
+      body.vel.x *= -0.2; body.vel.z *= -0.2;
+    }
+    const fl = T.floorAt(body.pos.x, body.pos.z);
+    if (body.pos.y - body.half.y <= fl + 0.002) {
+      const speed = -body.vel.y;
+      if (speed > 1.5 && !body.held && this.onImpact) this.onImpact(body, speed);
+      body.pos.y = fl + body.half.y;
+      if (body.vel.y < 0) body.vel.y = speed > 2 ? speed * body.bounce : 0;
+      body.grounded = true;
+    }
+    return true;
   }
 
   addStatic(box) { this.statics.push(box); return box; }
@@ -192,6 +239,10 @@ export class PhysicsWorld {
   _supported(body, solids) {
     const p = this._probe;
     p.x = body.pos.x; p.y = body.pos.y - 0.03; p.z = body.pos.z;
+    if (this.terrains.length) {
+      const T = this.terrainFor(p.x, p.z, body.pos.y - body.half.y);
+      if (T && body.pos.y - body.half.y - T.floorAt(p.x, p.z) < 0.04) return true;
+    }
     const h = { x: body.half.x - 0.01, y: body.half.y, z: body.half.z - 0.01 };
     return overlapsAny(p, h, solids, body.box);
   }
@@ -242,6 +293,8 @@ export class PhysicsWorld {
         v[a] = speed > 2 ? -v[a] * body.bounce : 0;
       }
 
+      if (this.terrains.length) this._terrainBody(body);
+
       if (body.grounded && !body.held) {
         const f = Math.exp(-body.friction * dt);
         v.x *= f; v.z *= f;
@@ -255,7 +308,7 @@ export class PhysicsWorld {
       } else body.sleepTimer = 0;
 
       // Safety net: anything that escapes the level is returned to its spawn.
-      if (body.pos.y < -20 && body.spawn) body.teleport(body.spawn.x, body.spawn.y, body.spawn.z);
+      if (body.pos.y < this.killY && body.spawn) body.teleport(body.spawn.x, body.spawn.y, body.spawn.z);
       body.updateBox();
     }
     this._updateTriggers();

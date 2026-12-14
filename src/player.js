@@ -131,7 +131,7 @@ export class Player {
     }
 
     // --- velocity -------------------------------------------------------------
-    const speed = (this.crouched ? SNEAK_SPEED : WALK_SPEED) * this.speedMul;
+    const speed = (this.crouched ? SNEAK_SPEED : WALK_SPEED) * this.speedMul * (this.wading ? 0.55 : 1);
     const k = Math.min(1, (this.grounded ? 14 : 3.5) * dt);
     if (this.slideT > 0) {
       const s = Math.max(SNEAK_SPEED, 7.5 * (this.slideT / 0.65));
@@ -215,10 +215,50 @@ export class Player {
       else c.y = y0;
     }
 
+    // The Deeps: cave-field floors, walls and roofs (physics.terrainFor). Box solids above
+    // still handle props, ladders and the hand-built rooms.
+    if (physics.terrains.length) this._terrain(c, h, physics, wasGrounded, jumped, fallSpeed);
+
     this.feet.x = c.x; this.feet.y = c.y - h.y; this.feet.z = c.z;
     this.moveAmount = this.grounded ? Math.min(1, Math.hypot(this.vel.x, this.vel.z) / WALK_SPEED) : 0;
     if (this.grounded) this.stepDistance += Math.hypot(this.vel.x, this.vel.z) * dt;
     this.updateBox();
+  }
+
+  _terrain(c, h, physics, wasGrounded, jumped, fallSpeed) {
+    const T = physics.terrainFor(c.x, c.z, c.y - h.y);
+    if (!T) return;
+    const px = this.prevFeet.x, pz = this.prevFeet.z;
+    const r = RADIUS + 0.06;
+    // Walls: slide along them by undoing one axis of the move (or both, in a corner).
+    if (T.sdfAt(c.x, c.z) > -r) {
+      if (T.sdfAt(px, c.z) <= -r) { c.x = px; this.vel.x = 0; }
+      else if (T.sdfAt(c.x, pz) <= -r) { c.z = pz; this.vel.z = 0; }
+      else if (T.sdfAt(px, pz) <= -r) { c.x = px; c.z = pz; this.vel.x = 0; this.vel.z = 0; }
+    }
+    let fl = T.floorAt(c.x, c.z);
+    let feet = c.y - h.y;
+    // Too steep to walk up (steeper than ~50 degrees and more than a step): treat it as wall.
+    const moved = Math.hypot(c.x - px, c.z - pz);
+    if (fl - feet > STEP_HEIGHT * 0.5 && fl - T.floorAt(px, pz) > moved * 1.2 + 0.02) {
+      c.x = px; c.z = pz; this.vel.x = 0; this.vel.z = 0;
+      fl = T.floorAt(c.x, c.z);
+    }
+    if (feet <= fl + 0.002) {
+      if (this.vel.y <= 0) {
+        if (!wasGrounded && fallSpeed > SAFE_FALL_SPEED) this.damage((fallSpeed - SAFE_FALL_SPEED) * 7, 'fall');
+        if (!wasGrounded && fallSpeed > 3 && this.onLand) this.onLand(fallSpeed);
+        this.vel.y = 0;
+        this.grounded = true;
+        this.groundBody = null;
+      }
+      c.y = fl + h.y;
+    } else if (wasGrounded && !jumped && this.vel.y <= 0 && !this.grounded && feet - fl < 0.6) {
+      c.y = fl + h.y; this.vel.y = 0; this.grounded = true; this.groundBody = null; // walk downhill
+    }
+    feet = c.y - h.y;
+    const cl = T.ceilAt(c.x, c.z) - 0.08;
+    if (c.y + h.y > cl && cl - feet > 1.0) { c.y = cl - h.y; if (this.vel.y > 0) this.vel.y = 0; }
   }
 
   /** Step-up (grounded) or mantle (airborne) onto `hit` if its top is within `reach`. */
