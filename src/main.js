@@ -12,6 +12,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Input } from './input.js';
 import { TouchControls, IS_TOUCH } from './input/touch.js';
 import { iconFor } from './icons.js';
+import { CharacterPreview } from './ui/CharacterPreview.js';
 import { PhysicsWorld } from './physics.js';
 import { World, PLAYER_SPAWN, FIREPIT_POS, LEDGE_HEIGHT } from './world.js';
 import { Player } from './player.js';
@@ -159,6 +160,7 @@ const saves = new SaveManager();
 G.saves = saves;
 const menu = new Menu();
 G.menu = menu;
+G.charPreview = new CharacterPreview(); // the 3D you: character creator mirror + Pack paper doll
 G.iconFor = iconFor;
 G.closeMenu = () => closeMenu();
 const rooms = new RoomManager();
@@ -883,7 +885,8 @@ function handleInput(dt) {
     if (!input.down('KeyE')) { holdLatch = false; if (need === 0) { holdTarget = null; holdT = 0; } }
     if (input.wasPressed('KeyQ')) pocket(interaction.current);
     if (input.wasPressed('KeyH')) eatPocketed();
-    if (input.wasPressed('Tab') || input.wasPressed('KeyI')) { openMenu('inventory'); return; }
+    if (input.wasPressed('Tab')) { openMenu(menu.lastTab || 'inventory'); return; } // rpg-menu-builder: Tab reopens the last tab
+    if (input.wasPressed('KeyI')) { openMenu('inventory'); return; }
     if (input.wasPressed('KeyJ')) { openMenu('journal'); return; }
     for (let n = 1; n <= 4; n++) if (input.wasPressed(`Digit${n}`)) menu.useQuick(n);
     // Charged throw: hold LMB, release to throw.

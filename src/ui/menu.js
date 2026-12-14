@@ -66,7 +66,7 @@ export class Menu {
     this.bar.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.classList.contains('mt-close')) { if (G.closeMenu) G.closeMenu(); return; }
-      G.audio.uiTab(); this.active = b.dataset.w; this._applyActive(); this.render();
+      G.audio.uiTab(); this.active = b.dataset.w; this.lastTab = this.active; this._applyActive(); this.render();
     });
     // Item sheet: tap an item (touch) to see it with its actions as buttons.
     this.sheet = document.createElement('div');
@@ -121,6 +121,7 @@ export class Menu {
     this.compact = this.isCompact();
     this.root.classList.toggle('compact', this.compact);
     this.active = focus === 'levelup' ? 'character' : focus;
+    this.lastTab = this.active;
     this._applyActive();
     this.root.classList.remove('hidden');
     for (const [k, w] of Object.entries(this.wins)) if (k !== 'levelup') w.el.classList.remove('closed');
@@ -190,7 +191,7 @@ export class Menu {
     }).join('');
     const d = derived();
     this.wins.character.body.innerHTML = `
-      <div class="who"><b>${esc(s.playerName || 'Night-shift labourer')}</b><span>Debt-labourer Nº 0417 · ${esc(s.background ? `${s.background.tradeName} · born under ${s.background.omenName}` : "former apothecary's apprentice")}</span></div>
+      <div class="who"><b>${esc(s.playerName || 'Night-shift labourer')}</b><span>Debt-labourer Nº 0417 · ${esc(s.background ? `${s.background.heritageName ? s.background.heritageName + ' ' : ''}${s.background.tradeName} · born under ${s.background.omenName}` : "former apothecary's apprentice")}</span></div>
       ${bar('Health', p.hp, p.maxHp, 'hp')}${bar('Focus', q.state.focus, 100, 'focus')}${bar('Stamina', p.stamina, p.maxStamina, 'stam')}
       <div class="split">
         <div class="col"><h4>Level ${s.level}</h4>${attrs}<p class="fine">Carry ${d.carry} kg · melee ×${d.meleeMul.toFixed(2)}</p></div>
@@ -222,9 +223,7 @@ export class Menu {
         <div class="weight ${pct > 75 ? 'heavy' : ''}"><div class="track"><i style="width:${pct}%"></i></div><span>${weight.toFixed(1)} / ${cap} kg</span></div></div>
       <div class="invbody">
         <div class="doll">
-          <svg class="figure" viewBox="0 0 120 260"><g fill="#2a221c" stroke="#5d4a35" stroke-width="1.5">
-            <circle cx="60" cy="26" r="16"/><path d="M38 50 Q60 42 82 50 L90 120 L80 124 L76 160 L84 250 L66 250 L60 170 L54 250 L36 250 L44 160 L40 124 L30 120 Z"/>
-            <path d="M38 52 L18 118 L26 122 L44 70"/><path d="M82 52 L102 118 L94 122 L76 70"/></g></svg>
+<div class="doll-3d" title="Drag to turn"></div>
           ${slot('weapon', 'Main hand')}${slot('offhand', 'Off hand')}${slot('hands', 'Hands')}${slot('body', 'Body')}
           <div class="armor">Armor ${inventory.armor()}</div>
           <div class="quick">${quick}</div>
@@ -232,6 +231,12 @@ export class Menu {
         <div class="grid">${tiles}</div>
       </div>`;
     const body = this.wins.inventory.body;
+    // The live 3D you, wearing what you have equipped (ui/CharacterPreview.js).
+    if (G.charPreview) {
+      G.charPreview.set(q.state.look, eq, G.torch && G.torch.lit ? 'lit' : 'unlit');
+      G.charPreview.focus('body');
+      G.charPreview.mount(body.querySelector('.doll-3d'));
+    }
     body.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { this.tab = b.dataset.tab; G.audio.uiTab(); this._inventory(); }));
     body.querySelectorAll('.tile[data-id]').forEach((t) => {
       const id = t.dataset.id;
@@ -295,7 +300,14 @@ export class Menu {
   }
 
   _quickAssign(e) {
-    if (!this.open || !this.hover) return;
+    if (!this.open) return;
+    // Number keys switch tabs (1 Character ... 5 Runes) unless you're pointing at an item.
+    if (!this.hover) {
+      const order = ['character', 'inventory', 'journal', 'map', 'runes'];
+      const n = Number(e.key);
+      if (n >= 1 && n <= order.length) { this.active = order[n - 1]; this.lastTab = this.active; G.audio.uiTab(); this._applyActive(); this.render(); }
+      return;
+    }
     const n = Number(e.key);
     if (n >= 1 && n <= 4) { this.quick[n - 1] = this.hover; G.audio.uiClick(); G.toast(`${ITEMS[this.hover].name} → quick slot ${n}`, '', 1400); this.render(); }
   }

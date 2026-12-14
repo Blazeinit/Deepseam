@@ -20,6 +20,7 @@ export const CARRY_CAPACITY = 30;
 // ---------------------------------------------------------------------------
 // Use-based skills. Levels start at 1; XP thresholds are cumulative.
 export const SKILLS = ['blade', 'sneak', 'magic', 'lockpicking'];
+export const SPEC_SKILLS = { combat: ['blade'], magic: ['magic'], stealth: ['sneak', 'lockpicking'] };
 export const SKILL_NAMES = { blade: 'Blade', sneak: 'Sneak', magic: 'Magic', lockpicking: 'Lockpicking' };
 const LEVEL_XP = [0, 0, 4, 10, 18, 28]; // xp needed for level 1..5
 export const MAX_SKILL_LEVEL = 5;
@@ -213,6 +214,8 @@ export const quest = {
     return (xp - LEVEL_XP[lvl]) / (LEVEL_XP[lvl + 1] - LEVEL_XP[lvl]);
   },
   addXP(name, amount, { silent = false } = {}) {
+    // Skills of your calling's specialization are learned a quarter faster (not creation bonuses).
+    if (!silent && this.state.specialization && (SPEC_SKILLS[this.state.specialization] || []).includes(name)) amount *= 1.25;
     const before = this.baseSkill(name);
     this.state.skills[name].xp += amount;
     const after = this.baseSkill(name);

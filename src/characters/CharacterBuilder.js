@@ -107,64 +107,99 @@ function mergeByMaterial(group) {
 // --- the head --------------------------------------------------------------------------------
 function gauss(d2, s) { return Math.exp(-d2 / (2 * s * s)); }
 
-/** High-resolution sculpted head with vertex-colour flush (skin material multiplies). */
-function sculptHead(r, { gaunt = 0, beardShadow = false, female = false } = {}) {
-  let g = new THREE.SphereGeometry(r, 22, 17);
+/**
+ * Sculpted head (3d-model-sculptor): a dense sphere cage deformed by one displacement function,
+ * so features can be placed exactly on the surface afterwards (eyes seat in their sockets,
+ * brows follow the ridge). Returns { geo, at(nx, ny, lift) } — at() gives the surface point
+ * for a front-facing normalized (nx, ny), pushed `lift` metres out along +Z.
+ */
+function sculptHead(r, { gaunt = 0, beardShadow = false, female = false, hi = false } = {}) {
+  const fem = female ? 1 : 0;
+  const deform = (nx, ny, nz, out) => {
+    let x = nx * r, y = ny * r, z = nz * r;
+    // Skull: taller than wide, fuller at the back, the jaw tapering to the chin.
+    x *= female ? 0.76 : 0.8; y *= 1.16; z *= 0.96;
+    if (ny < 0) x *= 1 - (female ? 0.3 : 0.22) * Math.pow(-ny, 1.3);
+    if (nz < -0.2) z *= 1.08;
+    if (ny < -0.25 && nz > 0) z *= 1 - 0.1 * (-ny);
+    if (ny < 0) y *= 1 - 0.14 * Math.min(1, -ny * 1.4);   // shorter lower face: brow-to-nose ~ nose-to-chin
+    const front = Math.max(0, nz), ax = Math.abs(nx);
+    // Brow ridge, with a soft dip at the glabella; forehead slopes back above it.
+    z += r * 0.085 * front * gauss((ny - 0.21) ** 2, 0.05) * (1 - 0.35 * gauss(nx * nx, 0.03)) * (1 - 0.45 * fem);
+    z -= r * 0.03 * front * gauss((ny - 0.6) ** 2, 0.15);
+    for (const sx of [-1, 1]) {
+      // Eye sockets: deep, a little wider than tall.
+      z -= r * 0.15 * front * gauss((nx - sx * 0.31) ** 2 + 1.7 * (ny - 0.07) ** 2, 0.1);
+      // Cheekbones: lower and wider; hollow beneath when gaunt.
+      const cb = gauss((nx - sx * 0.46) ** 2 + (ny + 0.1) ** 2, 0.12);
+      z += r * (0.055 - gaunt * 0.045) * front * cb; x += sx * r * 0.03 * cb;
+      if (gaunt) z -= r * 0.08 * gaunt * front * gauss((nx - sx * 0.42) ** 2 + (ny + 0.32) ** 2, 0.12);
+      // Jaw angle (masseter) — squarer on men.
+      x += sx * r * (0.045 - 0.025 * fem) * gauss((nx - sx * 0.62) ** 2 + (ny + 0.48) ** 2, 0.12);
+      // Laugh lines from the nostrils to the mouth corners.
+      const t = ny + 0.2 + (ax - 0.2) * 0.5;
+      z -= r * 0.018 * front * gauss((ax - 0.23 - (ny + 0.2) * -0.15) ** 2 + 0.2 * t * t, 0.012) * gauss((ny + 0.27) ** 2, 0.08);
+    }
+    // Nose: a narrow bridge between the eyes, a rounded tip, nostril wings, the philtrum below.
+    z += r * 0.15 * front * gauss(nx * nx, 0.04) * gauss((ny + 0.02) ** 2, 0.11);
+    z += r * 0.27 * front * gauss(nx * nx * 1.3 + (ny + 0.16) ** 2, 0.055);
+    z += r * 0.075 * front * gauss((ax - 0.11) ** 2 + (ny + 0.19) ** 2, 0.04);
+    z -= r * 0.035 * front * gauss(nx * nx + (ny + 0.235) ** 2, 0.025);
+    // Lips: upper lip with a bow, a fuller lower lip, the mouth line and its corners.
+    z += r * (0.055 + 0.02 * fem) * front * gauss(nx * nx * 0.5 + (ny + 0.305) ** 2, 0.03) * (1 + 0.25 * gauss((ax - 0.05) ** 2, 0.01));
+    z += r * (0.06 + 0.025 * fem) * front * gauss(nx * nx * 0.6 + (ny + 0.405) ** 2, 0.032);
+    z -= r * 0.05 * front * gauss(nx * nx * 0.35 + (ny + 0.355) ** 2, 0.014);
+    z -= r * 0.03 * front * gauss((ax - 0.21) ** 2 + (ny + 0.355) ** 2, 0.025);
+    // Chin and the groove above it.
+    z += r * (0.085 - 0.02 * fem) * front * gauss(nx * nx * 1.2 + (ny + 0.63) ** 2, 0.08);
+    z -= r * 0.02 * front * gauss(nx * nx * 0.5 + (ny + 0.5) ** 2, 0.03);
+    out.set(x, y, z);
+    return out;
+  };
+  let g = new THREE.SphereGeometry(r, hi ? 56 : 30, hi ? 46 : 24);
   g.deleteAttribute('normal');
+  g.deleteAttribute('uv');
   g = mergeVertices(g);
   const p = g.attributes.position;
   const col = new Float32Array(p.count * 3);
+  const v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const nx = x / r, ny = y / r, nz = z / r;
-    // Overall form: taller, narrower, fuller skull at the back, tapered jaw.
-    x *= female ? 0.76 : 0.8; y *= 1.16; z *= 0.96;
-    if (ny < 0) x *= 1 - (female ? 0.3 : 0.24) * Math.pow(-ny, 1.3);
-    if (nz < -0.2) z *= 1.08;
-    if (ny < -0.25 && nz > 0) z *= 1 - 0.1 * (-ny);
-    const front = Math.max(0, nz);
-    // Brow ridge (a horizontal band above the eyes).
-    z += r * 0.09 * front * gauss((ny - 0.22) ** 2, 0.06) * (female ? 0.5 : 1);
-    // Eye sockets (two dimples) and cheekbones (two bumps, lower and wider).
-    for (const sx of [-1, 1]) {
-      z -= r * 0.11 * front * gauss((nx - sx * 0.32) ** 2 + (ny - 0.08) ** 2, 0.12);
-      const cb = gauss((nx - sx * 0.48) ** 2 + (ny + 0.1) ** 2, 0.13);
-      z += r * (0.05 - gaunt * 0.04) * front * cb; x += sx * r * 0.03 * cb;
-      if (gaunt) z -= r * 0.07 * gaunt * front * gauss((nx - sx * 0.42) ** 2 + (ny + 0.32) ** 2, 0.12); // hollow cheeks
-    }
-    // Nose: bridge down from the brow, a tip, nostril wings.
-    const nb = gauss(nx * nx, 0.07);
-    z += r * 0.17 * front * nb * gauss((ny + 0.02) ** 2, 0.14);            // bridge
-    z += r * 0.24 * front * gauss(nx * nx + (ny + 0.15) ** 2, 0.07);        // tip
-    z += r * 0.06 * front * gauss((Math.abs(nx) - 0.1) ** 2 + (ny + 0.18) ** 2, 0.05); // wings
-    // Lips and philtrum; chin; jaw line.
-    z += r * 0.05 * front * gauss(nx * nx * 0.6 + (ny + 0.36) ** 2, 0.06);
-    z -= r * 0.03 * front * gauss(nx * nx * 0.6 + (ny + 0.42) ** 2, 0.03);  // mouth line
-    z += r * 0.07 * front * gauss(nx * nx + (ny + 0.62) ** 2, 0.1);        // chin
-    p.setXYZ(i, x, y, z);
-    // Vertex colour: base 1, flush on cheeks/nose, darker sockets, red lips, beard shadow.
+    const nx = p.getX(i) / r, ny = p.getY(i) / r, nz = p.getZ(i) / r;
+    deform(nx, ny, nz, v);
+    p.setXYZ(i, v.x, v.y, v.z);
+    const front = Math.max(0, nz), ax = Math.abs(nx);
+    // Vertex colour (multiplies the skin texture): flushed cheeks, nose and ears, shadowed
+    // sockets, lips, and stubble shadow along the jaw.
     let cr = 1, cg = 1, cb2 = 1;
     for (const sx of [-1, 1]) {
-      const f = gauss((nx - sx * 0.45) ** 2 + (ny + 0.15) ** 2, 0.15) * front;
-      cr += 0.05 * f; cg -= 0.07 * f; cb2 -= 0.06 * f;
-      const sock = gauss((nx - sx * 0.32) ** 2 + (ny - 0.1) ** 2, 0.1) * front;
-      cr -= 0.12 * sock; cg -= 0.14 * sock; cb2 -= 0.1 * sock;
+      const f = gauss((nx - sx * 0.45) ** 2 + (ny + 0.15) ** 2, 0.14) * front;
+      cr += 0.04 * f; cg -= 0.08 * f; cb2 -= 0.07 * f;
+      const sock = gauss((nx - sx * 0.31) ** 2 + 1.7 * (ny - 0.06) ** 2, 0.09) * front;
+      cr -= 0.16 * sock; cg -= 0.18 * sock; cb2 -= 0.13 * sock;
     }
-    const nose = gauss(nx * nx + (ny + 0.15) ** 2, 0.08) * front;
-    cr += 0.06 * nose; cg -= 0.05 * nose;
-    const lips = gauss(nx * nx * 0.5 + (ny + 0.37) ** 2, 0.045) * front;
-    cr -= 0.08 * lips; cg -= 0.3 * lips; cb2 -= 0.25 * lips;
-    if (beardShadow && ny < -0.2 && nz > -0.2) { const k = Math.min(1, (-ny - 0.2) * 2); cr -= 0.18 * k; cg -= 0.16 * k; cb2 -= 0.1 * k; }
+    const nose = gauss(nx * nx + (ny + 0.16) ** 2, 0.07) * front;
+    cr += 0.05 * nose; cg -= 0.06 * nose; cb2 -= 0.04 * nose;
+    const lips = Math.max(gauss(nx * nx * 0.55 + (ny + 0.305) ** 2, 0.022), gauss(nx * nx * 0.6 + (ny + 0.405) ** 2, 0.026)) * front * (ax < 0.24 ? 1 : 0.3);
+    cr -= (0.06 - 0.04 * fem) * lips; cg -= (0.28 + 0.06 * fem) * lips; cb2 -= (0.22 + 0.02 * fem) * lips;
+    const slit = gauss(nx * nx * 0.35 + (ny + 0.355) ** 2, 0.008) * front;
+    cr -= 0.35 * slit; cg -= 0.4 * slit; cb2 -= 0.35 * slit;
+    if (beardShadow && ny < -0.18 && nz > -0.3) { const k = Math.min(1, (-ny - 0.18) * 2.2) * (1 - lips); cr -= 0.2 * k; cg -= 0.18 * k; cb2 -= 0.12 * k; }
     col[i * 3] = cr; col[i * 3 + 1] = cg; col[i * 3 + 2] = cb2;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
-  return g;
+  const at = (nx, ny, lift = 0) => {
+    const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    const out = deform(nx, ny, nz, new THREE.Vector3());
+    out.z += lift;
+    return out;
+  };
+  return { geo: g, at };
 }
 
 /** Hair / beard shells: a sphere cap deformed to the skull with tufty, irregular edges. */
-function hairShell(r, { thetaStart = 0, thetaLength = Math.PI * 0.52, phiStart = 0, phiLength = Math.PI * 2, tuft = 0.12, seed = 3, sx = 0.88, sy = 1.12, sz = 1.04, long = 0 } = {}) {
-  let g = new THREE.SphereGeometry(r, 16, 8, phiStart, phiLength, thetaStart, thetaLength);
+function hairShell(r, { thetaStart = 0, thetaLength = Math.PI * 0.52, phiStart = 0, phiLength = Math.PI * 2, tuft = 0.12, seed = 3, sx = 0.88, sy = 1.12, sz = 1.04, long = 0, hi = false } = {}) {
+  let g = new THREE.SphereGeometry(r, hi ? 28 : 16, hi ? 14 : 8, phiStart, phiLength, thetaStart, thetaLength);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -221,6 +256,8 @@ export function buildCharacter(o = {}) {
   const hairMat = ML.get('wool', { color: c.hair, repeat: [6, 6], roughnessScale: 1 });
   const steel = ML.get('steel', { color: c.metalTint ?? 0xd8dce2, repeat: [2, 2] });
   const brass = ML.get('bronze', { repeat: [2, 2] });
+  // Pauldrons / bracers follow the cuirass: steel, or boiled leather for a leather cuirass.
+  const armourMat = K.cuirass === 'leather' ? ML.get('leather', { color: c.vest, repeat: [4, 4] }) : steel;
   const cloth2 = K.cloak ? ML.get('wool', { color: K.cloak, repeat: [3, 3], side: THREE.DoubleSide }) : null;
 
   const root = new THREE.Group();
@@ -274,7 +311,7 @@ export function buildCharacter(o = {}) {
     // Tasset (thigh plate) rides with the leg so it never clips the thigh.
     if (K.tassets) {
       for (let l = 0; l < 2; l++) {
-        const t = mesh(bentPlate(0.15 * B, 0.1, 0.1 * B, { thick: 0.004, flare: 0.02 }), steel, 0, -0.05 - l * 0.075, 0.01);
+        const t = mesh(bentPlate(0.15 * B, 0.1, 0.1 * B, { thick: 0.004, flare: 0.02 }), armourMat, 0, -0.05 - l * 0.075, 0.01);
         t.rotation.y = side * -0.35;
         hip.add(t);
       }
@@ -318,7 +355,7 @@ export function buildCharacter(o = {}) {
   }
   if (K.cuirass) {
     // Breastplate shell, waist and neck trim, a fauld lame, and rivets along the trim.
-    const plate = K.cuirass === 'steel' ? steel : brass;
+    const plate = K.cuirass === 'steel' ? steel : K.cuirass === 'leather' ? ML.get('leather', { color: c.vest, repeat: [4, 4] }) : brass;
     const shell = torsoPts.slice(1, 8).map(([r, y]) => [r * 1.09, y]);
     spine.add(mesh(lathe(shell, { seg: 18, zs: 0.7 }), plate));
     const trim = (y, r) => spine.add(mesh(new THREE.TorusGeometry(r, 0.008, 6, 28).rotateX(Math.PI / 2).scale(1, 1, 0.7), brass, 0, y, 0));
@@ -399,7 +436,8 @@ export function buildCharacter(o = {}) {
   head.position.y = 0.15;
   neck.add(head);
   const headR = 0.112;
-  head.add(mesh(sculptHead(headR, { gaunt: c.gaunt || (K.ragged ? 0.9 : 0), beardShadow: !!c.beard, female: !!c.female }), skinVC));
+  const sculpt = sculptHead(headR, { gaunt: c.gaunt || (K.ragged ? 0.9 : 0), beardShadow: !!c.beard, female: !!c.female, hi: !!c.hiRes });
+  head.add(mesh(sculpt.geo, skinVC));
   // Ears: a C-shaped rim (partial torus) with a lobe.
   for (const side of [-1, 1]) {
     const ear = mesh(new THREE.TorusGeometry(0.02, 0.007, 6, 12, Math.PI * 1.4), skin, side * headR * 0.82, 0.0, -0.01);
@@ -407,24 +445,43 @@ export function buildCharacter(o = {}) {
     head.add(ear);
     head.add(mesh(blob(0.008, { sy: 1.3 }), skin, side * headR * 0.83, -0.022, -0.005));
   }
-  // Eyes: whites, irises (emissive for husks/monsters), lids and tube brows.
-  const white = ML.get('skin', { color: 0xe8e0d4, roughnessScale: 0.35 });
-  const irisMat = c.eyes ? new THREE.MeshBasicMaterial({ color: c.eyes }) : new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.15 });
+  // Eyes, seated in the sockets: a wet eyeball barely proud of the socket, an iris with a pupil,
+  // upper and lower lids in skin, a lash line, and brows laid along the brow ridge.
+  const white = ML.get('skin', { color: 0xe6ddd0, roughnessScale: 0.3 });
+  const irisMat = c.eyes ? new THREE.MeshBasicMaterial({ color: c.eyes }) : new THREE.MeshStandardMaterial({ color: c.irisColor ?? 0x4a3420, roughness: 0.2 });
+  const pupilMat = c.eyes ? irisMat : new THREE.MeshBasicMaterial({ color: 0x050403 });
+  const lashMat = new THREE.MeshStandardMaterial({ color: 0x140e0a, roughness: 0.9 });
+  const ER = 0.0115;
+  const lidGeoU = new THREE.SphereGeometry(ER * 1.08, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.34);
+  const lidGeoL = new THREE.SphereGeometry(ER * 1.06, 14, 4, 0, Math.PI * 2, Math.PI * 0.76, Math.PI * 0.16);
   for (const side of [-1, 1]) {
-    const ex = side * 0.036, ey = 0.016, ez = headR * 0.8;
-    head.add(mesh(new THREE.SphereGeometry(0.0125, 8, 6), white, ex, ey, ez));
-    const iris = mesh(new THREE.CircleGeometry(0.0062, 12), irisMat, ex, ey, ez + 0.0124);
-    head.add(iris);
-    const lid = mesh(new THREE.SphereGeometry(0.0138, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.42), skin, ex, ey, ez);
-    lid.rotation.x = 0.5;
-    head.add(lid);
-    head.add(mesh(tube([[ex - side * 0.02, 0.034, ez + 0.006], [ex, 0.042, ez + 0.014], [ex + side * 0.02, 0.037, ez + 0.004]], 0.0028, { seg: 6, radial: 4 }), hairMat));
+    const e = sculpt.at(side * 0.31, 0.075, (c.hiRes ? 0.0055 : 0.0105) - ER); // ball front 5.5 mm proud (more on the coarser NPC cage)
+    head.add(mesh(new THREE.SphereGeometry(ER, c.hiRes ? 16 : 10, c.hiRes ? 12 : 7), white, e.x, e.y, e.z));
+    const ir = mesh(new THREE.CircleGeometry(ER * 0.5, 16), irisMat, e.x, e.y - 0.0005, e.z + ER * 0.97);
+    head.add(ir);
+    head.add(mesh(new THREE.CircleGeometry(ER * 0.22, 10), pupilMat, e.x, e.y - 0.0005, e.z + ER * 0.985));
+    const up = mesh(lidGeoU, skin, e.x, e.y, e.z); up.rotation.x = 0.32; head.add(up);
+    const lo = mesh(lidGeoL, skin, e.x, e.y, e.z); lo.rotation.x = -0.2; head.add(lo);
+    // Lash line along the upper lid edge.
+    const lash = [];
+    for (let k = 0; k <= 6; k++) { const a = -1.25 + (k / 6) * 2.5; lash.push([e.x + Math.sin(a) * ER * 1.02, e.y + Math.cos(a) * ER * 0.42 + 0.0035, e.z + Math.cos(a) * ER * 0.88]); }
+    head.add(mesh(tube(lash, c.female ? 0.0012 : 0.0008, { seg: 8, radial: 3 }), lashMat));
+    // Brow: thicker at the inner end, following the ridge.
+    const bw = c.female ? 0.0016 : 0.0023;
+    const bp = [[0.13, 0.185], [0.24, 0.21], [0.36, 0.21], [0.47, 0.18]].map(([nx, ny]) => { const q = sculpt.at(side * nx, ny, 0.0015); return [q.x, q.y, q.z]; });
+    head.add(mesh(tube(bp, bw, { seg: 10, radial: 4 }), hairMat));
+    head.add(mesh(tube(bp.slice(0, 2), bw * 1.35, { seg: 4, radial: 4 }), hairMat));
   }
   // Jaw (moves for speech) carries the lower lip and the beard.
   const jaw = new THREE.Group();
   jaw.position.set(0, -0.045, 0.02);
   head.add(jaw);
-  jaw.add(mesh(tube([[-0.017, 0.004, headR * 0.78], [0, 0.0, headR * 0.81], [0.017, 0.004, headR * 0.78]], 0.0045, { seg: 6, radial: 5 }), ML.get('skin', { color: 0x9a5a4a })));
+  {
+    // Lower lip rides the jaw (lip sync): a soft lens just over the sculpted lip.
+    const lc = new THREE.Color(c.skin).multiply(new THREE.Color(c.female ? 0xe0a8a0 : 0xd8aca4));
+    const pts = [-0.2, -0.1, 0, 0.1, 0.2].map((nx) => { const q = sculpt.at(nx, -0.405 - Math.abs(nx) * 0.15, 0.0005); return [q.x, q.y - jaw.position.y, q.z - jaw.position.z]; });
+    jaw.add(mesh(tube(pts, c.female ? 0.0032 : 0.0026, { seg: 10, radial: 6 }), ML.get('skin', { color: lc.getHex() })));
+  }
   if (c.beard) {
     const beard = mesh(hairShell(headR * 1.0, { thetaStart: Math.PI * 0.66, thetaLength: Math.PI * 0.3, phiStart: Math.PI / 2 - 1.2, phiLength: 2.4, tuft: 0.35, seed: 5, sx: 0.84, sy: 1.2, sz: 1.06, long: K.ragged ? 0.03 : 0.015 }), hairMat, 0, 0.045, -0.012);
     jaw.add(beard);
@@ -438,9 +495,19 @@ export function buildCharacter(o = {}) {
   // Hair (unless the headgear covers it).
   const style = c.hairStyle || K.hair || (c.female ? 'long' : 'short');
   if (style !== 'bald' && K.headgear !== 'greathelm') {
-    const h = mesh(hairShell(headR * 1.05, { thetaLength: Math.PI * (style === 'long' ? 0.62 : 0.5), tuft: 0.16, seed: 9, long: style === 'long' ? 0.06 : 0 }), hairMat, 0, 0.012, -0.012);
-    h.rotation.x = -0.28;
-    head.add(h);
+    // Two shells (3d-model-sculptor): a crown cap that stops at a real hairline, and a back/side
+    // drape with an open face window (front = +Z = phi PI/2), so hair never masks the face.
+    const long = style === 'long';
+    const crown = mesh(hairShell(headR * 1.05, { thetaLength: Math.PI * 0.37, tuft: 0.14, seed: 9, hi: !!c.hiRes }), hairMat, 0, 0.012, -0.008);
+    crown.rotation.x = -0.16;
+    head.add(crown);
+    const win = long ? 1.05 : 0.95;
+    const drape = mesh(hairShell(headR * 1.04, {
+      thetaStart: Math.PI * 0.2, thetaLength: Math.PI * (long ? 0.56 : 0.36), phiStart: Math.PI / 2 + win, phiLength: Math.PI * 2 - win * 2,
+      tuft: 0.16, seed: 11, long: long ? 0.13 : 0, hi: !!c.hiRes,
+    }), hairMat, 0, 0.012, -0.014);
+    drape.rotation.x = -0.12;
+    head.add(drape);
     if (style === 'bun') head.add(mesh(blob(0.045, { lump: 0.15, seed: 4 }), hairMat, 0, 0.07, -0.11));
   }
   // Headgear.
@@ -486,11 +553,11 @@ export function buildCharacter(o = {}) {
     if (K.pauldrons) {
       // Layered lames: each a beveled plate bent around the shoulder, overlapping downward.
       for (let l = 0; l < K.pauldrons; l++) {
-        const pl = mesh(bentPlate(0.16 * B - l * 0.015, 0.07, 0.075 * B + l * 0.006, { thick: 0.005, flare: 0.02 }), steel, 0, 0.02 - l * 0.045, 0);
+        const pl = mesh(bentPlate(0.16 * B - l * 0.015, 0.07, 0.075 * B + l * 0.006, { thick: 0.005, flare: 0.02 }), armourMat, 0, 0.02 - l * 0.045, 0);
         pl.rotation.set(0, side * Math.PI / 2, side * -0.25);
         shoulder.add(pl);
       }
-      const cap = mesh(lathe([[0.085 * B, -0.01], [0.08 * B, 0.03], [0.05 * B, 0.06], [0.002, 0.07]], { seg: 16 }), steel, 0, 0.0, 0);
+      const cap = mesh(lathe([[0.085 * B, -0.01], [0.08 * B, 0.03], [0.05 * B, 0.06], [0.002, 0.07]], { seg: 16 }), armourMat, 0, 0.0, 0);
       shoulder.add(cap);
     }
     const elbow = new THREE.Group();
@@ -501,7 +568,7 @@ export function buildCharacter(o = {}) {
     if (bare) elbow.add(mesh(new THREE.TorusGeometry(0.05 * B, 0.014, 6, 16).rotateX(Math.PI / 2), shirt, 0, -0.02, 0));
     elbow.add(mesh(limbGeo(0.26 * H, [[0.046 * B, -0.03], [0.05 * B, 0.18], [0.042 * B, 0.55], [0.032 * B, 0.92], [0.03 * B, 1.02]], { zs: 0.88 }), bare ? skin : shirt));
     if (K.bracers) {
-      elbow.add(mesh(lathe([[0.034 * B, -0.24 * H], [0.04 * B, -0.17 * H], [0.047 * B, -0.08 * H]], { seg: 14, zs: 0.9 }), K.cuirass ? steel : leather));
+      elbow.add(mesh(lathe([[0.034 * B, -0.24 * H], [0.04 * B, -0.17 * H], [0.047 * B, -0.08 * H]], { seg: 14, zs: 0.9 }), K.cuirass ? armourMat : leather));
     }
     const wrist = new THREE.Group();
     wrist.position.y = -0.26 * H;

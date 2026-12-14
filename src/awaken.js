@@ -22,22 +22,12 @@
 import * as THREE from 'three';
 import { G } from './game.js';
 import { setTallyName } from './models.js';
+import { CharacterCreator } from './ui/characterCreator.js';
+import { CLASSES, BIRTHSIGNS, HERITAGES, defaultLook, computeStats } from './characters/playerLook.js';
 import { registerLight } from './lighting.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (t) => { t = clamp01(t); return t * t * (3 - 2 * t); };
-
-export const TRADES = [
-  { id: 'apothecary', name: 'Rune-burned hands', text: 'Your fingertips are stained blue with rune-burn, and three marks come to them without thinking.', xp: { magic: 4 }, attrs: { willpower: 6 }, note: 'Magic +1 · Willpower +6' },
-  { id: 'locksmith', name: "Lockpicker's hands", text: "Your fingers keep finding the wards of every lock you pass. You don't know why.", xp: { lockpicking: 4, sneak: 2 }, attrs: { agility: 6 }, note: 'Lockpicking +1 · Agility +6 · starts with a pick', give: 'iron_lockpick' },
-  { id: 'brawler', name: "Fighter's hands", text: "Scarred knuckles, a swordsman's callus. Your body knows how to fight; you don't remember learning.", xp: { blade: 4 }, attrs: { strength: 6, endurance: 4 }, note: 'Blade +1 · Strength +6 · Endurance +4' },
-];
-
-export const OMENS = [
-  { id: 'lantern', name: 'The Lantern', text: 'Born while the shift-lamps burned.', note: 'Willpower +2 · Focus regained faster', attrs: { willpower: 4 } },
-  { id: 'pick', name: 'The Pick', text: 'Born on a hewing day, to the sound of iron.', note: 'Endurance +6 · more stamina', attrs: { endurance: 6 } },
-  { id: 'rat', name: 'The Rat', text: 'Born in a blackout, quiet as the dark.', note: 'Sneak +1 · Agility +2', xp: { sneak: 4 }, attrs: { agility: 2 } },
-];
 
 // Scripted hand anchors (camera space, held-object frame; see viewmodel.js).
 const HAND = {
@@ -250,38 +240,33 @@ export class Awakening {
     this._setLids(1, 2.5);
     G.setMode('register');
     G.input.unlock();
-    const c = this.card;
-    const radio = (group, list, sel) => list.map((o) => `
-      <label class="reg-opt"><input type="radio" name="${group}" value="${o.id}" ${o.id === sel ? 'checked' : ''}>
-        <span><b>${o.name}</b><i>${o.text}</i><em>${o.note}</em></span></label>`).join('');
-    c.querySelector('.reg-trades').innerHTML = radio('trade', TRADES, 'apothecary');
-    c.querySelector('.reg-omens').innerHTML = radio('omen', OMENS, 'lantern');
-    c.classList.remove('hidden');
     G.audio.noteOpen && G.audio.noteOpen();
-    const name = c.querySelector('#reg-name');
-    const echo = c.querySelector('.reg-echo');
-    name.oninput = () => { echo.textContent = name.value.trim() || '—'; };
-    name.oninput();
-    c.querySelectorAll('input[type=radio]').forEach((r) => { r.onchange = () => G.audio.uiClick(); });
-    setTimeout(() => name.focus(), 60);
-    const form = c.querySelector('form');
-    form.onsubmit = (e) => {
-      e.preventDefault();
-      form.onsubmit = null;
-      this._sign(name.value.trim().slice(0, 24) || 'Ash', form.trade.value, form.omen.value);
-    };
+    // Character creation (ui/characterCreator.js): reflection, calling, sign, tally.
+    this.creator = this.creator || new CharacterCreator(this.card, G.charPreview);
+    this.creator.open((r) => this._sign(r));
   }
 
-  _sign(name, tradeId, omenId) {
-    const q = G.quest, s = q.state;
-    const trade = TRADES.find((x) => x.id === tradeId) || TRADES[0];
-    const omen = OMENS.find((x) => x.id === omenId) || OMENS[0];
-    s.playerName = name;
-    s.background = { trade: trade.id, omen: omen.id, tradeName: trade.name, omenName: omen.name };
-    for (const src of [trade, omen]) {
-      for (const [k, v] of Object.entries(src.attrs || {})) s.attributes[k] = Math.min(100, s.attributes[k] + v);
-      for (const [k, v] of Object.entries(src.xp || {})) q.addXP(k, v, { silent: true });
+  /** Apply a finished character (from the creator). Legacy test form: _sign(name, classId, signId). */
+  _sign(r, classId, signId) {
+    if (typeof r === 'string') {
+      const look = defaultLook();
+      const cls = CLASSES.find((c) => c.id === classId) || CLASSES.find((c) => c.id === { apothecary: 'runewright', locksmith: 'cutpurse', brawler: 'sellsword' }[classId]) || CLASSES[2];
+      const sign = BIRTHSIGNS.find((x) => x.id === signId) || BIRTHSIGNS[0];
+      r = { name: r, look, heritage: HERITAGES[0], cls, sign, stats: computeStats({ heritage: look.heritage, cls, sign }) };
     }
+    const q = G.quest, s = q.state;
+    const { name, look, heritage, cls, sign, stats } = r;
+    s.playerName = name;
+    s.look = look;
+    s.specialization = cls.spec;
+    s.background = {
+      trade: cls.id, omen: sign.id, tradeName: cls.name, omenName: sign.name, heritage: heritage.id, heritageName: heritage.name,
+      favored: cls.favored, major: cls.major, minor: cls.minor,
+    };
+    s.attributes = { ...stats.attrs };
+    for (const [k, v] of Object.entries(stats.xp)) if (v) q.addXP(k, v, { silent: true });
+    G.player.maxHp = stats.hp;
+    G.player.hp = stats.hp;
     // Who you were is not progress toward your first level.
     s.levelUps = 0;
     for (const k of Object.keys(s.attrUps)) s.attrUps[k] = 0;
@@ -289,8 +274,8 @@ export class Awakening {
     G.player.stamina = G.player.maxStamina;
     setTallyName(name);
     this._quietGive('tally_card');
-    if (trade.give) this._quietGive(trade.give);
-    this.card.classList.add('hidden');
+    if (cls.give) this._quietGive(cls.give);
+    if (this.creator) this.creator.close(); else this.card.classList.add('hidden');
     if (!G.input.locked) G.input.lock(); // the Sign click is a user gesture
     // The title drops, then the torch.
     this.phase = 'strike';
@@ -299,7 +284,7 @@ export class Awakening {
     G.setMode('waking');
     this.lids.classList.add('hidden');
     this._setLids(1, 0);
-    G.hud.roomCard('Deepseam', `${name} · tally Nº 0417 · ${trade.name.toLowerCase()} · born under ${omen.name.replace('The ', 'the ')}`);
+    G.hud.roomCard('Deepseam', `${name} · ${heritage.name.toLowerCase()} ${cls.name.toLowerCase()} · born under ${sign.name.replace('The ', 'the ')}`);
     if (G.score) G.score.stop(6);
     G.torch.root.visible = true;
     G.setTorch(false);
