@@ -14,6 +14,7 @@ import { CreatureManager } from '../deeps/creatures.js';
 import { crackedWall, chest, spikeTrap, fireVent, arenaGate, memoryFragment } from '../deeps/features.js';
 import { LanternWarden } from '../deeps/bosses.js';
 import { Lock, lockedUsable, addHitbox } from '../interactables.js';
+import { mergeStatic } from '../graphics/mergeStatic.js';
 import { makeBox } from '../physics.js';
 import { ashlarTextures } from '../castle/castle.js';
 import { deepsMaterialWith } from '../deeps/rockMaterial.js';
@@ -158,7 +159,11 @@ export function generateRuin({ id = 'barrow', seed = 23, start, seam, bounds, ti
       // Hollows.
       const cm = new CreatureManager(region);
       region.creatures = cm;
-      [0, 2, 3, 4, 5, 6].forEach((i, k) => cm.spawn('hollow', rooms[i].x + 1.5, rooms[i].z - 1, `hollow${k}`));
+      // The Barrow's own dead: skeletons in every room (a second one in the larger halls).
+      [0, 2, 3, 4, 5, 6, 8].forEach((i, k) => {
+        cm.spawn('skeleton', rooms[i].x + 1.5, rooms[i].z - 1, `skel${k}`);
+        if (rooms[i].hx * rooms[i].hz > 45) cm.spawn('skeleton', rooms[i].x - 2, rooms[i].z + 1.5, `skelb${k}`);
+      });
       cm.spawn('crawler', rooms[4].x - 2, rooms[4].z + 2, 'crawler0');
 
       // The Warden's hall.
@@ -173,6 +178,7 @@ export function generateRuin({ id = 'barrow', seed = 23, start, seam, bounds, ti
       });
       if (warden.state === 'defeated') placeFragment();
       region.boss = warden;
+      mergeStatic(region.content);
       void ex;
     },
   };

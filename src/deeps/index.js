@@ -32,7 +32,7 @@ export function buildDeeps(scene, physics) {
     deepest = Math.min(deepest, r.field.yMin);
     // Atmosphere zones (fog, drone, title card, checkpoint) join the room list after the
     // hand-built rooms, sub-zones first so they win over their region's general zone.
-    for (const z of spec.zones || []) ROOMS.push(z);
+    for (const z of spec.zones || []) ROOMS.push({ ...z, deeps: true });
   }
   physics.killY = deepest - 40;
   return streamer;

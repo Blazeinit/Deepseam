@@ -23,7 +23,7 @@ const HALF = { x: 0.22, y: 0.12, z: 0.22 };
 
 
 /** The sculpted beetle (characters/Creatures.js); kept here for existing imports. */
-export function buildBeetle() { return buildBeetleModel(); }
+export function buildBeetle() { const m = buildBeetleModel(); m.root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); return m; }
 
 export class Skitterers {
   constructor() {

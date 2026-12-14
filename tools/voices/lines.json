@@ -115,6 +115,11 @@
   "text": "And take that blade lying by the culvert where I found you. Whoever owned it won't need it now. Press R to draw it."
  },
  {
+  "id": "bram_3c121f86",
+  "npc": "bram",
+  "text": "Mind the West Bay, just past where the crack comes out. Bandits camp there and rob the river road. And the Barrow's full of old bones that don't stay down unless you break them."
+ },
+ {
   "id": "bram_a46e3f55",
   "npc": "bram",
   "text": "Don't stand there gawping. What do you need?"

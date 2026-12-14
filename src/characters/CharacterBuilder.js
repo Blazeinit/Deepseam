@@ -188,6 +188,7 @@ const KITS = {
   fence: { shirt: 'wool', sleeves: 'long', jerkin: 'leather', belt: true, pouches: 2, headgear: 'hood', cloak: 0x23281f },
   watch: { shirt: 'wool', sleeves: 'long', cuirass: 'steel', pauldrons: 1, tassets: true, belt: true, pouches: 1, headgear: 'helm', bracers: true },
   watchCaptain: { shirt: 'wool', sleeves: 'long', cuirass: 'steel', pauldrons: 3, tassets: true, belt: true, pouches: 2, cloak: 0x2a3550, bracers: true },
+  bandit: { shirt: 'wool', sleeves: 'long', jerkin: 'leather', belt: true, pouches: 2, headgear: 'hood', bracers: true, mask: true },
   husk: { shirt: 'linen', sleeves: 'ragged', jerkin: null, belt: true, pouches: 0, tunic: true, ragged: true },
   warden: { shirt: 'wool', sleeves: 'long', cuirass: 'steel', pauldrons: 3, tassets: true, belt: true, pouches: 0, headgear: 'greathelm', bracers: true, greaves: true, cloak: 0x1c1f2a },
 };
@@ -428,6 +429,11 @@ export function buildCharacter(o = {}) {
     const beard = mesh(hairShell(headR * 1.0, { thetaStart: Math.PI * 0.66, thetaLength: Math.PI * 0.3, phiStart: Math.PI / 2 - 1.2, phiLength: 2.4, tuft: 0.35, seed: 5, sx: 0.84, sy: 1.2, sz: 1.06, long: K.ragged ? 0.03 : 0.015 }), hairMat, 0, 0.045, -0.012);
     jaw.add(beard);
     head.add(mesh(tube([[-0.03, -0.036, headR * 0.9], [-0.012, -0.03, headR * 0.98], [0.012, -0.03, headR * 0.98], [0.03, -0.036, headR * 0.9]], 0.0055, { seg: 8, radial: 5 }), hairMat));
+  }
+  // A cloth scarf pulled over the lower face (bandits).
+  if (K.mask) {
+    const scarf = mesh(hairShell(headR * 1.08, { thetaStart: Math.PI * 0.55, thetaLength: Math.PI * 0.35, phiStart: Math.PI / 2 - 1.5, phiLength: 3.0, tuft: 0.05, seed: 7, sx: 0.88, sy: 1.15, sz: 1.06 }), cloth2 || ML.get('wool', { color: c.scarf ?? 0x4a2a22, repeat: [3, 3], side: THREE.DoubleSide }), 0, 0.01, 0);
+    head.add(scarf);
   }
   // Hair (unless the headgear covers it).
   const style = c.hairStyle || K.hair || (c.female ? 'long' : 'short');

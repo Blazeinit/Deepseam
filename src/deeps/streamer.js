@@ -236,9 +236,17 @@ export class DeepsStreamer {
         if (r.spec.onActive) r.spec.onActive(r, act);
         if (!act) for (const fn of r.onDeactivate || []) fn();
       }
-      r.content.visible = r.near(p, 140);
+      // Inside the hand-built rooms (Bram's cave, the Foundry, the Guard Post) you can see at most
+      // a few metres into the East Crack: hide the Deeps' content and every far chunk/decor cell.
+      const legacy = !!(G.rooms && G.rooms.current && !G.rooms.current.deeps);
+      r.content.visible = !legacy && r.near(p, 140);
       if (r.active) for (const u of r.updaters) u(dt, p);
-      for (const c of r.chunks) if (c.mesh) chunks++;
+      for (const c of r.chunks) {
+        if (!c.mesh) continue;
+        chunks++;
+        c.mesh.visible = !legacy || (c.cx - p.x) ** 2 + (c.cz - p.z) ** 2 < 75 * 75;
+      }
+      if (legacy !== r._legacy) { r._legacy = legacy; for (const ms of r.decorCells.values()) for (const m of ms) m.visible = !legacy; }
       for (const m of r.decorCells.values()) decor += m.length;
     }
     this.stats.chunks = chunks;

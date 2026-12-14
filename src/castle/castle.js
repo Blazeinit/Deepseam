@@ -29,6 +29,7 @@ import { MERCHANTS } from '../economy/merchants.js';
 import { makeSword, makeShield, barrel, crate, weaponRack, potionShelf } from '../items/ItemMeshFactory.js';
 import { markStolen } from '../economy/trade.js';
 import { rng } from '../noise.js';
+import { mergeStatic, flatten } from '../graphics/mergeStatic.js';
 
 const P = -12;           // plaza / lower ward floor
 const B = -4;            // bailey terrace top
@@ -390,19 +391,19 @@ export function buildCastle(region) {
   const swords = ['iron_longsword', 'saber', 'shortblade'].map((t) => { const sw = makeSword(t === 'iron_longsword' ? 'longsword' : t); sw.rotation.x = -0.1; return sw; });
   const rack = weaponRack(swords);
   rack.position.set(197, B, -121.6);
-  group.add(rack);
+  group.add(flatten(rack));
   const shield = makeShield(0.36);
   shield.position.set(194.4, B + 1.0, -121.4); shield.rotation.y = 0.3;
-  group.add(shield);
+  group.add(flatten(shield));
   for (const [x, z, k] of [[193.6, -117.6, 'b'], [200.6, -118.2, 'c'], [201.2, -117.4, 'c'], [205.4, -117.6, 'b'], [212.6, -118, 'c']]) {
     const o = k === 'b' ? barrel() : crate(0.55);
     o.position.set(x, B, z); o.rotation.y = x * 0.7;
-    group.add(o);
+    group.add(flatten(o));
   }
   const shelf = potionShelf();
   shelf.position.set(209, B, -121.8);
-  group.add(shelf);
-  for (const [x, z] of [[220.4, -109.8], [219.6, -113.4]]) { const c = crate(0.6); c.position.set(x, -19.35, z); group.add(c); }
+  group.add(flatten(shelf));
+  for (const [x, z] of [[220.4, -109.8], [219.6, -113.4]]) { const c = crate(0.6); c.position.set(x, -19.35, z); group.add(flatten(c)); }
   const qm = person(group, 197, B, -120.2, 0, { kit: 'merchant', female: true, shirt: 0x5a4632, vest: 0x3a2a1c, trousers: 0x2e2a24, cap: false, hair: 0x6a6056, beard: false, bulk: 1.05 });
   const al = person(group, 209, B, -120.2, 0, { kit: 'alchemist', female: true, shirt: 0x34404e, vest: 0x1e2a34, trousers: 0x2a2a30, cap: false, hair: 0x2a1a12, beard: false, bulk: 0.9 });
   const fenceP = fence;
@@ -536,13 +537,14 @@ export function buildCastle(region) {
     if (q.flag('keepGateOpen')) { keepLock.open = true; openKeepGate(true); }
     if (q.flag('keepShortcutOpen')) { arm.rotation.z = -0.7; openShortcut(true); }
   });
+  mergeStatic(group);
   const people = [guard, qm, al, fenceP, ...folk];
   region.updaters.push((dt) => {
     const t = performance.now() / 1000;
     const you = G.player.feet;
     for (const u of updaters) u(dt);
     for (const f of fires) f.update(t);
-    for (const p of people) p.update(t, you);
+    for (const p of people) { const d2 = (p.root.position.x - you.x) ** 2 + (p.root.position.z - you.z) ** 2; p.root.visible = d2 < 45 * 45; if (p.root.visible) p.update(t, you); }
   });
   return { group, boxes: b.boxes };
 }

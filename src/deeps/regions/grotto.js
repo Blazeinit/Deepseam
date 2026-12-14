@@ -61,6 +61,7 @@ export const GROTTO = {
     region.creatures = cm;
     // Crawlers in the Glow Hall and the Crystal Pool; two guarding the antechamber.
     [[80, 196], [98, 206], [90, 190], [150, 222], [160, 230], [97, 283], [104, 286]].forEach(([x, z], i) => cm.spawn('crawler', x, z, `crawler${i}`));
+    [[86, 204], [92, 196], [154, 226]].forEach(([x, z], i) => cm.spawn('bat', x, z, `bat${i}`));
     // Harvest.
     [[76, 206], [100, 192], [84, 212], [70, 198]].forEach(([x, z], i) => harvest(region, `cap${i}`, { x, z, item: 'glowcap', n: 2 + (i % 2) }));
     [[150, 216], [166, 230], [160, 214]].forEach(([x, z], i) => harvest(region, `shard${i}`, { x, z, item: 'crystal_shard', n: 1 + (i % 2) }));

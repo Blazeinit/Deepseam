@@ -164,6 +164,7 @@ export function makeBrazier({ group, pos, coals, height = 1.05, lit = false, fla
     light.shadow.mapSize.set(512, 512);
     light.shadow.bias = -0.004;
     light.shadow.autoUpdate = false;
+    light.shadow.camera.far = 14;
     if (room) G.rooms.addShadowLight(room, light);
   }
   G.scene.add(light);

@@ -37,7 +37,7 @@ npm run validate   # checks every flag, item, note, clock and dialogue node the 
 | 1–6 (in dialogue) | dialogue choices · click a topic or a highlighted keyword to ask about it |
 | E on a merchant | trade (click to buy / sell; Esc closes) · hold E on an ore vein to mine it |
 | F5 · F9 | quick save · quick load (also Save / Load in the Esc menu; **Continue** on the title resumes the latest save) |
-| Esc | pause + settings · F3 physics debug · `window.DEBUG_HANDS = true` then F4 cycles hand poses |
+| Esc | pause + settings · F3 debug (stats → stats + colliders → off) · `window.DEBUG_HANDS = true` then F4 cycles hand poses |
 
 ## The game
 
@@ -70,6 +70,14 @@ the Keep gate to steal its heirlooms (the lever inside opens a shortcut shaft). 
   spike plates, fire vents, a locked vault, a treasury behind rubble, Hollows, and the **Lantern
   Warden**: Unbind or Shove his lantern-ward, jump his shockwave.
 Each boss leaves a trophy, scrip and a **memory fragment** — pieces of how you got here.
+
+**Who lives down here.** *Bandits* camp in the Great Cavern's West Bay (tents, a cookfire, a
+strongbox) and squat in the Hollowdeep: swordsmen who parry light swings (use power attacks or a
+torch bash) and *crossbowmen* who keep their distance, aim (watch for the pause) and loose bolts you
+can sidestep; when one sees you, the whole camp knows. *Barrow skeletons*: blades barely bite, blunt
+weapons smash them, and one not smashed or burned pulls itself back together once. *Hollows*, the
+husks of miners, shamble through the Hollowdeep; *cave crawlers* nest in the Grotto and along the
+river; *cave bats* roost round the crystal spires and dive at your face.
 
 **Finding a weapon.** A rusted shortblade lies by the culvert where you wake (it glints; Bram will
 point it out), a miner's pick at the foot of Support Pillar 2, a Watch saber in the Guard Post; in

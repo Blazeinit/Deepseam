@@ -148,6 +148,9 @@ class Rat {
 
   update(dt, you) {
     this.phase += dt;
+    const far = (this.pos.x - you.x) ** 2 + (this.pos.z - you.z) ** 2 > 30 * 30 || Math.abs(this.pos.y - you.y) > 6;
+    if (far) { this.root.visible = false; return; }
+    if (this.state !== 'hidden') this.root.visible = true;
     const dx = you.x - this.pos.x, dz = you.z - this.pos.z;
     const near = Math.hypot(dx, dz) < 2.6 && Math.abs(you.y - this.pos.y) < 2.2;
 

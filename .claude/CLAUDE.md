@@ -47,6 +47,8 @@ menu, inspect, note and paused freeze it. The pointer is released for menu/inspe
 | Recorded audio | `audio/samples.js` (CC0 clips in public/audio), voices in public/audio/voices (Kokoro, `tools/voices/`), `audio/voiceKey.js` |
 | Living world | `livingWorld.js` (moths on light anchors `G.lightAnchors`, rats, mine settling, barks from `data/barks.js`); NPC idle routines in `npc.js` `_routine` |
 | The Deeps (streamed world) | `deeps/` field.js (cave SDF), surfaceNets.js, rockMaterial.js (triplanar + baked light), streamer.js (64 m cells, 2-cell radius, disposal), decor.js (instanced), links.js (shared seam tunnels), regions/*.js; terrain physics in physics.js `terrainFor` + player `_terrain` |
+| Creatures | `deeps/creatures.js` TYPES: crawler, hollow, bandit (parries, alerts its faction), crossbow (ranged bolts, line of sight), skeleton (blade-resistant, blunt/fire weak, reassembles once), bat (flying); `characters/Skeleton.js`; placement in regions/*.js + generators |
+| Performance | `rooms/roomCulling.js` (hand-built rooms: per-room visibility + merged walls), `graphics/mergeStatic.js` (mergeStatic / flatten props), creature & people distance culling, point-light shadow far planes; F3 overlay `ui/perfOverlay.js` |
 | Castle + economy | `castle/castle.js` (Duskhold: toll gate, cistern, bailey market, keep + lever shortcut), `economy/` merchants.js, trade.js (pricing, atomic buy/sell, stolen goods), tradeUI.js (mode 'trade') |
 | Persistence | `save.js` (snapshot + per-room restorers; F5 save / F9 quick load; title Continue; restorers registry in `game.js`) |
 

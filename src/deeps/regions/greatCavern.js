@@ -14,6 +14,9 @@ import { registerLight, flicker } from '../../lighting.js';
 import { WORLD_SEED, EAST_CRACK, EAST_GALLERY, SW_CRAWL, SE_STAIR } from '../links.js';
 import { scatterDecor, crystalSpire, decorKit, riverWaterMaterial, stoneBridge } from '../decor.js';
 import { buildCastle } from '../../castle/castle.js';
+import { CreatureManager } from '../creatures.js';
+import { chest, crackedWall } from '../features.js';
+import { MaterialLibrary as ML } from '../../graphics/MaterialLibrary.js';
 
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -150,6 +153,51 @@ export const GREAT_CAVERN = {
 
     // Duskhold, carved into the north cliff.
     region.castle = buildCastle(region);
+
+    // --- The bandit camp in the West Bay: tents, a cookfire, a strongbox; they rob the river road.
+    const cm = new CreatureManager(region);
+    region.creatures = cm;
+    const CX = 90, CZ = -60;
+    const fy = f.floorAt(CX, CZ);
+    const cloth = ML.get('wool', { color: 0x5a4a36, repeat: [3, 3], side: THREE.DoubleSide });
+    const pole = ML.get('wood', { color: 0x6a4a30 });
+    for (const [tx, tz, ry] of [[CX - 6, CZ - 5, 0.4], [CX + 5, CZ - 7, -0.5], [CX - 8, CZ + 4, 1.3]]) {
+      const tent = new THREE.Group();
+      // A-frame canvas: ridge along z at 1.8 m, skirts pegged out at +-1.3 m, a little sag.
+      const tg = new THREE.BufferGeometry();
+      const v = [], uv = [], idx = [];
+      const NZ = 4, NS = 3;
+      for (const sd of [-1, 1]) {
+        const base = v.length / 3;
+        for (let j = 0; j <= NS; j++) for (let i = 0; i <= NZ; i++) {
+          const zz = -1.3 + 2.6 * (i / NZ), t = j / NS;
+          v.push(sd * 1.3 * t, 1.8 * (1 - t) - Math.sin(t * Math.PI) * 0.12, zz); uv.push(i / NZ, t);
+        }
+        for (let j = 0; j < NS; j++) for (let i = 0; i < NZ; i++) { const a0 = base + j * (NZ + 1) + i; idx.push(a0, a0 + 1, a0 + NZ + 1, a0 + 1, a0 + NZ + 2, a0 + NZ + 1); }
+      }
+      tg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); tg.setIndex(idx); tg.computeVertexNormals();
+      tent.add(new THREE.Mesh(tg, cloth));
+      for (const pz of [-1.25, 1.25]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.8, 6), pole); p.position.set(0, 0.9, pz); tent.add(p); }
+      const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.7, 6).rotateX(Math.PI / 2), pole); ridge.position.y = 1.75; tent.add(ridge);
+      tent.position.set(tx, f.floorAt(tx, tz), tz); tent.rotation.y = ry;
+      content.add(tent);
+    }
+    // Cookfire: ring of stones, charred logs, coals, a flame and a pooled light.
+    const fire = new THREE.Group();
+    const stone = ML.get('stone', { color: 0x8a8070 }), char = new THREE.MeshStandardMaterial({ color: 0x1a0e08, emissive: 0xff4a10, emissiveIntensity: 1.6, roughness: 1 });
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; const st = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), stone); st.position.set(Math.cos(a) * 0.55, 0.08, Math.sin(a) * 0.55); st.scale.y = 0.7; fire.add(st); }
+    for (let i = 0; i < 3; i++) { const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.8, 6).rotateZ(Math.PI / 2), char); lg.rotation.y = i * 1.05; lg.position.y = 0.1 + i * 0.04; fire.add(lg); }
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.9, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    flame.position.y = 0.55; flame.userData.noRay = true; fire.add(flame);
+    fire.position.set(CX, fy, CZ); content.add(fire);
+    const fl = new THREE.PointLight(0xff8a3a, 20, 16, 1.6); fl.position.set(CX, fy + 1.2, CZ); registerLight(fl, 0.8);
+    region.updaters.push(() => { const t = performance.now() / 1000; const k = flicker(t * 1.4, 3.1, 0.3); fl.intensity = 20 * k; flame.scale.set(0.9 + 0.1 * k, 0.8 + 0.3 * k, 0.9 + 0.1 * k); });
+    chest(region, 'bandit_strongbox', { x: CX + 7, z: CZ - 3, yaw: -1.2, items: [['silver_candlestick', 1], ['healing_draught', 1], ['iron_lockpick', 1]], scrip: 55 });
+    [[CX + 2, CZ + 2, 'bandit'], [CX - 3, CZ - 2, 'bandit'], [CX + 4, CZ - 4, 'bandit'], [CX - 6, CZ + 8, 'crossbow'], [CX + 9, CZ - 10, 'crossbow']].forEach(([x, z, t], i) => cm.spawn(t, x, z, `bandit${i}`));
+    // Bats roost round the spires.
+    [[136, 70], [142, 78], [132, 76], [300, 18], [306, 8]].forEach(([x, z], i) => cm.spawn('bat', x, z, `bat${i}`));
+    // A crawler nest down on the river bank.
+    [[198, 40], [202, 46]].forEach(([x, z], i) => cm.spawn('crawler', x, z, `bank${i}`));
 
     // Stone bridges over the river.
     region.bridges = [];

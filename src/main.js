@@ -20,6 +20,8 @@ import { AmbientFX } from './fx.js';
 import { LivingWorld } from './livingWorld.js';
 import { buildDeeps } from './deeps/index.js';
 import { TradeWindow } from './economy/tradeUI.js';
+import { PerfOverlay } from './ui/perfOverlay.js';
+import { RoomCulling } from './rooms/roomCulling.js';
 import { AudioEngine } from './audio/engine.js';
 import { Interaction } from './interaction.js';
 import { HUD, currentObjective } from './hud.js';
@@ -114,6 +116,8 @@ const hud = new HUD();
 const dialogue = new DialogueRunner();
 const interaction = new Interaction(camera, [world.group, props.group, npcs.group]);
 const debugView = new PhysicsDebug(scene, physics, player);
+const perf = new PerfOverlay(renderer);
+let debugLevel = 0; // F3 cycles: 0 off, 1 stats, 2 stats + colliders
 const cutscene = new Cutscene(camera, hud, OPENING);
 
 const DRIP_POINTS = [{ x: 8.55, y: 0.1, z: 7.25 }, { x: -7, y: 0.1, z: 8.1 }, { x: 2.4, y: 0.1, z: 8.4 }, { x: -2.6, y: 0.1, z: 7.0 }, { x: -6, y: 0.2, z: -6 }];
@@ -171,6 +175,9 @@ buildGuardPost();
 
 // The Deeps: the vast streamed underground beyond Bram's cave (deeps/).
 const deeps = buildDeeps(scene, physics);
+rooms.addShadowLight('flooded_tunnel', world.fireLight); // refresh its shadows only while you're in the cave
+let shadowTick = 0;
+const roomCulling = new RoomCulling([world.group]);
 G.deeps = deeps;
 
 // The living world: moths at the lights, rats on the floors, the mine settling, barks.
@@ -780,7 +787,12 @@ const _chest = new THREE.Vector3();
 const _routinePos = new THREE.Vector3();
 
 function handleInput(dt) {
-  if (input.wasPressed('F3')) hud.toast(debugView.toggle() ? 'Physics debug ON (F3)' : 'Physics debug OFF', '', 1500);
+  if (input.wasPressed('F3')) {
+    debugLevel = (debugLevel + 1) % 3;
+    perf.setVisible(debugLevel > 0);
+    if ((debugLevel === 2) !== debugView.group.visible) debugView.toggle();
+    hud.toast(['Debug off', 'Debug: stats (F3)', 'Debug: stats + colliders (F3)'][debugLevel], '', 1300);
+  }
 
   if ((mode === 'play' || mode === 'menu') && input.wasPressed('F5')) saves.save('quick');
   if ((mode === 'play' || mode === 'menu') && input.wasPressed('F9')) { quickLoad(); return; }
@@ -893,6 +905,7 @@ function updateSneakXP(dt) {
 
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1);
+  perf.beginFrame();
   handleInput(dt);
 
   const simulate = SIMULATING.has(mode) && !document.hidden;
@@ -922,6 +935,13 @@ function frame() {
     spells.update(simDt);
   }
   rooms.update(dt, player.feet);
+  roomCulling.update(rooms.current);
+  // Point-light shadows cost six passes: refresh the fire's every third frame (it barely moves).
+  if (world.fireLight.shadow.autoUpdate || world.fireLight._throttle) {
+    world.fireLight._throttle = rooms.current && rooms.current.id === 'flooded_tunnel';
+    world.fireLight.shadow.autoUpdate = false;
+    if (world.fireLight._throttle && (shadowTick++ % 3 === 0)) world.fireLight.shadow.needsUpdate = true;
+  }
   hud.setFocus(quest.state.focus);
   hud.setStamina(player.stamina, player.maxStamina);
   const alpha = simulate ? acc / STEP : 1;
@@ -1001,6 +1021,7 @@ function frame() {
   grade.uniforms.uFrame.value = (grade.uniforms.uFrame.value + 1) % 65536;
   composer.render(dt);
   inspector.render(dt);
+  perf.endFrame(dt);
   input.endFrame();
   requestAnimationFrame(frame);
 }

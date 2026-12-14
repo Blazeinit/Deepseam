@@ -17,6 +17,7 @@ import { CreatureManager } from '../deeps/creatures.js';
 import { crackedWall, chest, oreVein, arenaGate, memoryFragment } from '../deeps/features.js';
 import { PaleMaw } from '../deeps/bosses.js';
 import { textureLibrary } from '../ProceduralTextures.js';
+import { mergeStatic } from '../graphics/mergeStatic.js';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Euler();
 
@@ -182,10 +183,14 @@ export function generateMine({ id = 'hollowdeep', seed = 11, start, seam, bounds
       chest(region, 'foreman_chest', { x: rooms[0].x + 2, z: rooms[0].z, items: [['miners_pick', 1], ['tin_ration', 2]], scrip: 15 });
       const cm = new CreatureManager(region);
       region.creatures = cm;
-      [main[2], main[4], main[7], rooms[1], rooms[2], lower[1], lower[2]].forEach((p, i) => {
+      [main[2], main[4], main[7], rooms[1], lower[1], lower[2]].forEach((p, i) => {
         const x = p.x ?? p[0], z = p.z ?? p[1];
         cm.spawn(i % 3 === 2 ? 'crawler' : 'hollow', x + 1, z + 0.5, `husk${i}`);
       });
+      // Squatters: bandits holed up in the third ore room, a crossbowman covering the branch.
+      const sq = rooms[2];
+      [[sq.x + 2, sq.z, 'bandit'], [sq.x - 2, sq.z + 2, 'bandit'], [sq.x, sq.z - 3, 'crossbow']].forEach(([x, z, t], i) => cm.spawn(t, x, z, `squatter${i}`));
+      chest(region, 'squatter_stash', { x: sq.x - 3, z: sq.z - 1, items: [['tin_ration', 2], ['clean_water', 1]], scrip: 30 });
       const gate = arenaGate(region, { x: neck[1][0], z: neck[1][1], w: 4, h: 4.4, yaw: Math.PI / 2 });
       const placeFragment = () => memoryFragment(region, 'memory_order', { x: arena.x + 3, z: arena.z - 2, note: 'memory_order' });
       const boss = new PaleMaw(region, 'pale_maw', {
@@ -194,6 +199,7 @@ export function generateMine({ id = 'hollowdeep', seed = 11, start, seam, bounds
       });
       if (boss.state === 'defeated') placeFragment();
       region.boss = boss;
+      mergeStatic(region.content);
       void G;
     },
   };

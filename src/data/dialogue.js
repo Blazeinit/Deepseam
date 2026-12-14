@@ -134,6 +134,7 @@ export const DIALOGUE = {
           "Or east through the crack, down into the Great Cavern and Duskhold. If I were young and had both legs, I'd go east. Duskhold buys what you find and sells what you need.",
           "The Deeps are full of old things. Mines nobody works, barrows older than the Guild, and things living in them that don't like visitors. Go careful. Come back to the fire if it gets bad.",
           { when: { noItem: 'rusty_shortblade' }, text: "And take that blade lying by the culvert where I found you. Whoever owned it won't need it now. Press R to draw it." },
+          "Mind the West Bay, just past where the crack comes out. Bandits camp there and rob the river road. And the Barrow's full of old bones that don't stay down unless you break them.",
         ],
         effects: [{ set: { knowsEastCrack: true } }, { when: { notFlag: 'bramGaveBandages' }, give: ['linen_bandage', 2] }, { set: { bramGaveBandages: true } }],
         choices: [

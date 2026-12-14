@@ -316,6 +316,7 @@ export class World {
     this.fireLight.shadow.mapSize.set(512, 512);
     this.fireLight.shadow.bias = -0.004;
     this.fireLight.shadow.camera.near = 0.3;
+    this.fireLight.shadow.camera.far = 12; // only the cave: the default 500 m would redraw the whole Deeps x6
     this.scene.add(this.fireLight);
     registerLight(this.fireLight, 1);
   }
