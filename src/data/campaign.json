@@ -1,7 +1,7 @@
 {
   "$schema_note": "Deepseam campaign world graph (rpg-campaign-builder skill). Rooms, NPCs, items, flags and notes reference the ids used in rooms.js, items.js, questState.js, notes.js and lore.js; `npm run validate` checks them. status: built = in the game now; planned = the next feature passes. Conditions use the quest.check() syntax.",
   "title": "Deepseam",
-  "premise": "Everyone lives underground: the Deeps are stacked holds and workings, the Crown Hold uppermost, and above it the great shafts are sealed — nobody alive knows what happened to the world up there. A night-shift debt-labourer survives a 'gas pocket' collapse in a Guild sulfur mine and climbs 140 m toward the winch up to the Crown Hold, past a Watch captain who blasted the tunnels to bury a surveyor's findings.",
+  "premise": "You wake at the bottom of the Deeps with no memory of how you got there. Bram, an old brace-man, pulled you out of a flooded culvert and becomes your guide. There is a world above (the Upside), but your road is down here: the Great Cavern, Duskhold, the mines and the ruins.",
   "clocks": {
     "flood": {
       "drives": "the Flooded Tunnel waterline",

@@ -13,6 +13,7 @@ import { G } from '../../game.js';
 import { registerLight, flicker } from '../../lighting.js';
 import { WORLD_SEED, EAST_CRACK, EAST_GALLERY, SW_CRAWL, SE_STAIR } from '../links.js';
 import { scatterDecor, crystalSpire, decorKit, riverWaterMaterial, stoneBridge } from '../decor.js';
+import { buildCastle } from '../../castle/castle.js';
 
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -46,6 +47,9 @@ function floorMod(x, z, f) {
   const d = Math.abs(x - riverX(z));
   const inRiver = smooth(9, 5.5, d) * smooth(RIVER.z0 - 6, RIVER.z0 + 4, z) * (1 - smooth(RIVER.z1 - 2, RIVER.z1 + 6, z));
   f = f + (RIVER.bed - f) * inRiver;
+  // The cistern basin under Duskhold's lower ward (the river's source; the castle decks over it).
+  const cis = smooth(205, 207, x) * smooth(225, 223, x) * smooth(-115, -113, z) * smooth(-97, -100, z);
+  f = f + (RIVER.bed - f) * cis;
   // The sinkhole pool where the river ends.
   const pd = Math.hypot(x - riverX(RIVER.z1), z - RIVER.z1 - 4);
   f = f + (-24 - f) * smooth(13, 6, pd);
@@ -94,6 +98,9 @@ export const GREAT_CAVERN = {
   ],
   zones: [
     { id: 'east_crack', title: null, box: [11.2, -14, -14, 68, 6, 16], fog: 0x040404, density: 0.075, ambient: 0.32, drone: 150, checkpoint: { x: 14, y: -0.2, z: -0.6, yaw: -Math.PI / 2 } },
+    { id: 'duskhold', title: 'Duskhold', sub: 'The castle in the cliff · Lower Ward, Bailey, Keep', flag: 'duskholdReached',
+      box: [180, -24, -148, 250, 20, -95], fog: 0x120d0a, density: 0.016, ambient: 0.75, drone: 88,
+      checkpoint: { x: 225, y: -4, z: -117, yaw: Math.PI } },
     { id: 'great_cavern', title: 'The Great Cavern', sub: 'The Hollow Sea · the heart of the Deeps', flag: 'greatCavernReached',
       box: [60, -40, -150, 396, 60, 150], fog: 0x18222c, density: 0.0088, ambient: 0.7, drone: 64,
       checkpoint: { x: 72, y: -6.5, z: -2, yaw: -Math.PI / 2 } },
@@ -135,7 +142,14 @@ export const GREAT_CAVERN = {
     pool.position.set(riverX(RIVER.z1), RIVER.surface, RIVER.z1 + 4);
     pool.userData.noRay = true;
     content.add(pool);
+    const cistern = new THREE.Mesh(new THREE.PlaneGeometry(19, 16).rotateX(-Math.PI / 2), water);
+    cistern.position.set(215, RIVER.surface, -106.5);
+    cistern.userData.noRay = true;
+    content.add(cistern);
     region.updaters.push((dt) => { if (water.userData.uTime) water.userData.uTime.value += dt; });
+
+    // Duskhold, carved into the north cliff.
+    region.castle = buildCastle(region);
 
     // Stone bridges over the river.
     region.bridges = [];
@@ -151,7 +165,7 @@ export const GREAT_CAVERN = {
     // Wading: the river slows you and muffles your steps.
     region.updaters.push(() => {
       const p = G.player.feet;
-      const inWater = p.y < RIVER.surface - 0.15 && Math.abs(p.x - riverX(p.z)) < 9.5 && p.z > RIVER.z0 && p.z < RIVER.z1 + 16;
+      const inWater = p.y < RIVER.surface - 0.15 && ((Math.abs(p.x - riverX(p.z)) < 9.5 && p.z > RIVER.z0 && p.z < RIVER.z1 + 16) || (p.x > 205 && p.x < 225 && p.z > -115 && p.z < -97));
       G.player.wading = inWater;
     });
   },

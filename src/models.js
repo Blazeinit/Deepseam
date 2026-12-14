@@ -196,6 +196,56 @@ export const MODELS = {
     g.add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.025, 12), M.cork, 0, 0.1, 0));
     return g;
   },
+  longsword: () => makeSwordProp('longsword'),
+  potion_red: () => potion(0xb02020),
+  potion_blue: () => potion(0x2a6ad8),
+  potion_green: () => potion(0x5a9a2a),
+  glowcap() {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.07, 6), new THREE.MeshStandardMaterial({ color: 0xbfd8cf, roughness: 0.6 }), 0, 0.035, 0));
+    g.add(mesh(new THREE.SphereGeometry(0.045, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1), new THREE.MeshStandardMaterial({ color: 0x2fe0c0, emissive: 0x2af5d5, emissiveIntensity: 1.6 }), 0, 0.068, 0));
+    return g;
+  },
+  shard() {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.OctahedronGeometry(0.05, 0).scale(0.6, 1.8, 0.6), new THREE.MeshStandardMaterial({ color: 0x7ff3ff, emissive: 0x2bd8ff, emissiveIntensity: 1.2, roughness: 0.15, transparent: true, opacity: 0.9 })));
+    return g;
+  },
+  ore: () => oreChunk(0x7a4030, 0x9a5a3a),
+  ore_silver: () => oreChunk(0x50545a, 0xdfe6ee),
+  ring() {
+    const g = new THREE.Group();
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd8a83a, metalness: 1, roughness: 0.22 });
+    g.add(mesh(new THREE.TorusGeometry(0.022, 0.006, 8, 18), gold, 0, 0, 0, Math.PI / 2, 0, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.008, 10), gold, 0, 0.004, 0.024, Math.PI / 2, 0, 0));
+    return g;
+  },
+  candlestick() {
+    const g = new THREE.Group();
+    const silver = new THREE.MeshStandardMaterial({ color: 0xd6dbe2, metalness: 1, roughness: 0.2 });
+    const prof = [[0.05, 0], [0.05, 0.01], [0.015, 0.03], [0.012, 0.18], [0.03, 0.2], [0.03, 0.215]].map(([a, b]) => new THREE.Vector2(a, b));
+    g.add(mesh(new THREE.LatheGeometry(prof, 14), silver, 0, -0.1, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 8), new THREE.MeshStandardMaterial({ color: 0xeee6d0, roughness: 0.8 }), 0, 0.14, 0));
+    return g;
+  },
+  chitin() {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.SphereGeometry(0.16, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2.4).scale(1.2, 0.5, 0.9), new THREE.MeshStandardMaterial({ color: 0x2a3a22, roughness: 0.3, metalness: 0.4 })));
+    return g;
+  },
+  tooth() {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.ConeGeometry(0.04, 0.32, 10).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8e4d6, roughness: 0.3, transparent: true, opacity: 0.85 })));
+    return g;
+  },
+  lantern() {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.16, 6), new THREE.MeshStandardMaterial({ color: 0x9ad8ff, emissive: 0x58b8ff, emissiveIntensity: 2, transparent: true, opacity: 0.7 })));
+    g.add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 6), M.iron, 0, 0.09, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 6), M.iron, 0, -0.09, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.04, 0.006, 6, 12, Math.PI), M.iron, 0, 0.11, 0));
+    return g;
+  },
   key() {
     const g = new THREE.Group();
     g.add(mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 14), M.iron, -0.07, 0, 0, Math.PI / 2, 0, 0));
@@ -204,6 +254,23 @@ export const MODELS = {
     return g;
   },
 };
+
+function potion(color) {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.SphereGeometry(0.06, 14, 10), M.glass));
+  g.add(mesh(new THREE.SphereGeometry(0.052, 12, 8), new THREE.MeshStandardMaterial({ color, roughness: 0.1, emissive: color, emissiveIntensity: 0.35 }), 0, -0.006, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.017, 0.02, 0.07, 8), M.glass, 0, 0.08, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.025, 8), M.cork, 0, 0.12, 0));
+  return g;
+}
+
+function oreChunk(base, vein) {
+  const g = new THREE.Group();
+  const geo = new THREE.IcosahedronGeometry(0.08, 0);
+  g.add(mesh(geo, new THREE.MeshStandardMaterial({ color: base, roughness: 0.9, flatShading: true })));
+  g.add(mesh(new THREE.BoxGeometry(0.1, 0.015, 0.03), new THREE.MeshStandardMaterial({ color: vein, metalness: 0.8, roughness: 0.3 }), 0, 0.02, 0.03, 0.3, 0.2, 0));
+  return g;
+}
 
 export function buildModel(key) {
   const b = MODELS[key];

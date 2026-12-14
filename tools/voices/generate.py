@@ -15,6 +15,11 @@ VOICES = {               # British voices: an old timberman, a sharp smelter, a 
     'bram': ('bm_george', 0.92),
     'maren': ('bf_emma', 1.0),
     'garrick': ('bm_lewis', 0.96),
+    # Duskhold
+    'quartermaster': ('bf_isabella', 0.98),
+    'alchemist': ('bf_lily', 1.0),
+    'fence': ('bm_fable', 0.94),
+    'tollguard': ('bm_daniel', 0.95),
 }
 
 def clean(text):

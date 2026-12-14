@@ -15,6 +15,8 @@ export const SWORD_TYPES = {
   // Pitted night-shift shortsword: 0.70 m overall.
   shortblade: { bladeLength: 0.5, bladeWidth: 0.05, thickness: 0.009, taperRatio: 0.55, curveAmount: 0, guardWidth: 0.12, gripLength: 0.12, fullerDepth: 0.4, steel: 'rusted', fittings: 'iron', pommel: 'wheel' },
   // Watch saber: 0.98 m, gently curved, brass fittings.
+  // Duskhold longsword: straight, broad, iron fittings.
+  longsword: { bladeLength: 0.86, bladeWidth: 0.05, thickness: 0.008, taperRatio: 0.62, curveAmount: 0, guardWidth: 0.2, gripLength: 0.16, fullerDepth: 0.7, steel: 'bright', fittings: 'iron', pommel: 'wheel' },
   saber: { bladeLength: 0.78, bladeWidth: 0.038, thickness: 0.007, taperRatio: 0.7, curveAmount: 0.06, guardWidth: 0.15, gripLength: 0.13, fullerDepth: 0.6, steel: 'bright', fittings: 'brass', pommel: 'teardrop' },
 };
 

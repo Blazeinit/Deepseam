@@ -70,7 +70,76 @@ export const DIALOGUE = {
           "But a light bobbing down a far tunnel? They swarm it. Carry it dark. Light it when they're on you.",
         ],
         effects: [{ set: { metBram: true, bramTrusts: true, knowsSkittererRule: true } }],
-        choices: [{ text: 'Thanks for the warning.', next: BRAM_HUB }],
+        choices: [
+          { text: 'Where am I? I don\'t remember anything.', when: { notFlag: 'bramGuided' }, next: 'guide_found' },
+          { text: 'Thanks for the warning.', next: BRAM_HUB },
+        ],
+      },
+
+      // --- Bram the guide: what he can tell someone who remembers nothing -------------------
+      guide_found: {
+        lines: [
+          "Three nights you lay by this fire. I fished you out of the culvert with the flood at your chin. You'd wake, ask where you were, and drop off again.",
+          "Don't remember? No. Thought not. That knock to the head took more than blood.",
+        ],
+        effects: [{ set: { bramGuided: true } }],
+        choices: [
+          { text: 'Who am I?', next: 'guide_who' },
+          { text: 'Where is this place?', next: 'guide_where' },
+          { text: "What's up there — outside?", next: 'guide_upside' },
+          { text: 'Where should I go?', next: 'guide_go' },
+        ],
+      },
+      guide_who: {
+        lines: [
+          "Wish I could tell you. You weren't on my gang — I'd know the face. You came down that drain from somewhere, and the water doesn't say where.",
+          "There was a Guild tally card in your pocket. Ink's run. Whatever name you read off it, that's yours now.",
+        ],
+        choices: [
+          { text: 'Where is this place?', next: 'guide_where' },
+          { text: "What's up there — outside?", next: 'guide_upside' },
+          { text: 'Where should I go?', next: 'guide_go' },
+          { text: 'Thanks, Bram.', next: BRAM_HUB },
+        ],
+      },
+      guide_where: {
+        lines: [
+          "You're in the Deeps, friend. Under everything. This is a drain at the bottom of Deepseam mine, and the mine's one pocket in a hundred.",
+          "Past that crack in the east wall the rock opens into the Great Cavern. Big enough to lose a town in. There's a castle in the far cliff — Duskhold. People. Trade. The Watch.",
+        ],
+        effects: [{ set: { knowsEastCrack: true } }],
+        choices: [
+          { text: 'Who am I?', next: 'guide_who' },
+          { text: "What's up there — outside?", next: 'guide_upside' },
+          { text: 'Where should I go?', next: 'guide_go' },
+          { text: 'Thanks, Bram.', next: BRAM_HUB },
+        ],
+      },
+      guide_upside: {
+        lines: [
+          "Up top? There's a world up there, sure. Sun, wind, rain, folk who never saw a tunnel. Traders ride the great lifts down now and then, smelling of grass.",
+          "I went up once, as a boy. Light so bright it hurt. Couldn't wait to get back down.",
+          "But that's not your road. Whatever brought you here is down here, not up there.",
+        ],
+        choices: [
+          { text: 'Who am I?', next: 'guide_who' },
+          { text: 'Where is this place?', next: 'guide_where' },
+          { text: 'Where should I go?', next: 'guide_go' },
+          { text: 'Thanks, Bram.', next: BRAM_HUB },
+        ],
+      },
+      guide_go: {
+        lines: [
+          "Two ways out. Up the old shaft on the ledge: the Foundry, Maren if she's alive, the Watch post, the lift to the Hold.",
+          "Or east through the crack, down into the Great Cavern and Duskhold. If I were young and had both legs, I'd go east. Duskhold buys what you find and sells what you need.",
+          "The Deeps are full of old things. Mines nobody works, barrows older than the Guild, and things living in them that don't like visitors. Go careful. Come back to the fire if it gets bad.",
+        ],
+        effects: [{ set: { knowsEastCrack: true } }, { when: { notFlag: 'bramGaveBandages' }, give: ['linen_bandage', 2] }, { set: { bramGaveBandages: true } }],
+        choices: [
+          { text: 'Who am I?', next: 'guide_who' },
+          { text: "What's up there — outside?", next: 'guide_upside' },
+          { text: 'Thanks, Bram.', next: BRAM_HUB },
+        ],
       },
 
       hub: {
@@ -81,6 +150,7 @@ export const DIALOGUE = {
           { when: { flag: 'floodgateOpened' }, text: "You found the floodgate valve. I can hear it draining off into the sump. You bought me a day." },
         ],
         choices: [
+          { text: 'Tell me again — where am I?', next: 'guide_where' },
           { text: 'What happened down here?', next: 'collapse' },
           { text: 'How do I get up out of here?', next: 'way_up' },
           { text: 'Can the flooding be stopped?', when: { notFlag: 'floodgateOpened' }, next: 'floodgate' },
@@ -224,7 +294,7 @@ export const DIALOGUE = {
         effects: [{ set: { metMaren: true } }],
         choices: [
           { text: "[Show Vane's Ledger]", when: { item: 'vanes_ledger' }, next: 'ledger_proof' },
-          { text: "I'm a debt-worker from the cisterns. I was in the drainage culvert when it blew.", next: 'not_convinced' },
+          { text: "I don't know who I am. Bram pulled me out of the drainage culvert after it blew.", next: 'not_convinced' },
           { text: "Bram says the blast went off five times in a row. Gas doesn't do that.", when: { flag: 'heardCollapseRumor' }, next: 'rumor' },
           { text: 'Open up, or I burn this barricade down.', next: 'threat' },
           LEAVE,
@@ -233,7 +303,7 @@ export const DIALOGUE = {
 
       not_convinced: {
         lines: [
-          "Anyone can say that. Garrick's men wore cistern rags when it suited them.",
+          "No name, no story? That's convenient. Garrick's men wore cistern rags when it suited them.",
           'Bring me proof. Something with his name on it.',
         ],
         choices: [{ text: 'Fine.', next: 'barricade' }, LEAVE],

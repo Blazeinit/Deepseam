@@ -28,9 +28,9 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const smooth = (t) => { t = clamp01(t); return t * t * (3 - 2 * t); };
 
 export const TRADES = [
-  { id: 'apothecary', name: "Apothecary's apprentice", text: 'You ground roots and weighed vitriol before the debt. Your master taught you three marks drawn in the air.', xp: { magic: 4 }, attrs: { willpower: 6 }, note: 'Magic +1 · Willpower +6' },
-  { id: 'locksmith', name: 'Latch-and-lock smith', text: 'You filed wards for the Guild strongrooms until a missing key became your debt.', xp: { lockpicking: 4, sneak: 2 }, attrs: { agility: 6 }, note: 'Lockpicking +1 · Agility +6 · starts with a pick', give: 'iron_lockpick' },
-  { id: 'brawler', name: 'Pit-yard brawler', text: 'Bare knuckles and borrowed blades in the yard behind the scrip office. You lost one fight too many.', xp: { blade: 4 }, attrs: { strength: 6, endurance: 4 }, note: 'Blade +1 · Strength +6 · Endurance +4' },
+  { id: 'apothecary', name: 'Rune-burned hands', text: 'Your fingertips are stained blue with rune-burn, and three marks come to them without thinking.', xp: { magic: 4 }, attrs: { willpower: 6 }, note: 'Magic +1 · Willpower +6' },
+  { id: 'locksmith', name: "Lockpicker's hands", text: "Your fingers keep finding the wards of every lock you pass. You don't know why.", xp: { lockpicking: 4, sneak: 2 }, attrs: { agility: 6 }, note: 'Lockpicking +1 · Agility +6 · starts with a pick', give: 'iron_lockpick' },
+  { id: 'brawler', name: "Fighter's hands", text: "Scarred knuckles, a swordsman's callus. Your body knows how to fight; you don't remember learning.", xp: { blade: 4 }, attrs: { strength: 6, endurance: 4 }, note: 'Blade +1 · Strength +6 · Endurance +4' },
 ];
 
 export const OMENS = [

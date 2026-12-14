@@ -50,6 +50,66 @@
   "text": "But a light bobbing down a far tunnel? They swarm it. Carry it dark. Light it when they're on you."
  },
  {
+  "id": "bram_cde522c0",
+  "npc": "bram",
+  "text": "Three nights you lay by this fire. I fished you out of the culvert with the flood at your chin. You'd wake, ask where you were, and drop off again."
+ },
+ {
+  "id": "bram_6e3a513a",
+  "npc": "bram",
+  "text": "Don't remember? No. Thought not. That knock to the head took more than blood."
+ },
+ {
+  "id": "bram_f36fa63a",
+  "npc": "bram",
+  "text": "Wish I could tell you. You weren't on my gang — I'd know the face. You came down that drain from somewhere, and the water doesn't say where."
+ },
+ {
+  "id": "bram_24fe2990",
+  "npc": "bram",
+  "text": "There was a Guild tally card in your pocket. Ink's run. Whatever name you read off it, that's yours now."
+ },
+ {
+  "id": "bram_7d9dfb0f",
+  "npc": "bram",
+  "text": "You're in the Deeps, friend. Under everything. This is a drain at the bottom of Deepseam mine, and the mine's one pocket in a hundred."
+ },
+ {
+  "id": "bram_c42d011c",
+  "npc": "bram",
+  "text": "Past that crack in the east wall the rock opens into the Great Cavern. Big enough to lose a town in. There's a castle in the far cliff — Duskhold. People. Trade. The Watch."
+ },
+ {
+  "id": "bram_7dcd0d02",
+  "npc": "bram",
+  "text": "Up top? There's a world up there, sure. Sun, wind, rain, folk who never saw a tunnel. Traders ride the great lifts down now and then, smelling of grass."
+ },
+ {
+  "id": "bram_c00d101c",
+  "npc": "bram",
+  "text": "I went up once, as a boy. Light so bright it hurt. Couldn't wait to get back down."
+ },
+ {
+  "id": "bram_10c91573",
+  "npc": "bram",
+  "text": "But that's not your road. Whatever brought you here is down here, not up there."
+ },
+ {
+  "id": "bram_9fc09369",
+  "npc": "bram",
+  "text": "Two ways out. Up the old shaft on the ledge: the Foundry, Maren if she's alive, the Watch post, the lift to the Hold."
+ },
+ {
+  "id": "bram_66abb97f",
+  "npc": "bram",
+  "text": "Or east through the crack, down into the Great Cavern and Duskhold. If I were young and had both legs, I'd go east. Duskhold buys what you find and sells what you need."
+ },
+ {
+  "id": "bram_d5ac9ee7",
+  "npc": "bram",
+  "text": "The Deeps are full of old things. Mines nobody works, barrows older than the Guild, and things living in them that don't like visitors. Go careful. Come back to the fire if it gets bad."
+ },
+ {
   "id": "bram_a46e3f55",
   "npc": "bram",
   "text": "Don't stand there gawping. What do you need?"
@@ -210,9 +270,9 @@
   "text": "You walk like one of Garrick's. How do I know he didn't send you down to finish the job?"
  },
  {
-  "id": "maren_df7b27c8",
+  "id": "maren_40eaf96d",
   "npc": "maren",
-  "text": "Anyone can say that. Garrick's men wore cistern rags when it suited them."
+  "text": "No name, no story? That's convenient. Garrick's men wore cistern rags when it suited them."
  },
  {
   "id": "maren_f5236c2f",
@@ -470,9 +530,24 @@
   "text": "Hearths, vats, and the cage that took my shift-mates down. Someone was singing up there, before. Maren, I think."
  },
  {
-  "id": "bram_9c450328",
+  "id": "bram_f6d1f955",
   "npc": "bram",
-  "text": "My gran said the Upside burned. Her gran said it froze. Nobody's opened the Seal in nine generations to check, and I'm not volunteering."
+  "text": "The world up top. Sun so bright it hurts, wind that never stops, folk who've never seen a tunnel. I went up once as a boy. Couldn't wait to get back down. Whatever brought you here, it's down here, not up there."
+ },
+ {
+  "id": "bram_f42748e1",
+  "npc": "bram",
+  "text": "Everything under the world. Mines, cisterns, castles, barrows older than the Guild. This drain's the bottom of one mine; the Deeps go down further than anyone's mapped."
+ },
+ {
+  "id": "bram_7e113d71",
+  "npc": "bram",
+  "text": "Through the crack in the east wall and down. A cavern so big you lose the far side in the haze. River through the middle, crystals tall as towers, and Duskhold in the north cliff."
+ },
+ {
+  "id": "bram_67fc699f",
+  "npc": "bram",
+  "text": "A castle cut into the Great Cavern's north cliff. Market in the bailey, a Quartermaster who'll buy anything iron. The Watch wants five scrip at the gate. The river runs out under the wall, if you don't mind getting wet."
  },
  {
   "id": "bram_a75bd921",
@@ -575,14 +650,24 @@
   "text": "Never heard of him."
  },
  {
-  "id": "maren_c1edd3e6",
+  "id": "maren_447101f3",
   "npc": "maren",
-  "text": "The Guild says it's poison up there. The Guild also says the quota's fair. Funny how the Seal keeps every pair of hands down here."
+  "text": "The Guild ships our sulfur up the great lifts and ships nothing back but orders. I've never been up. I'd like to see rain, once."
  },
  {
-  "id": "maren_4de94cfe",
+  "id": "maren_bf1c6a82",
   "npc": "maren",
-  "text": "Ask the Guild. They hold the keys to the Seal, and to everything else."
+  "text": "The Upside? Ask the Guild. They own the lifts."
+ },
+ {
+  "id": "maren_97bae610",
+  "npc": "maren",
+  "text": "Deep enough that nobody's coming for us. That's all you need to know about the Deeps."
+ },
+ {
+  "id": "maren_b772ba05",
+  "npc": "maren",
+  "text": "Duskhold? Castle folk. They'll buy my vitriol and call me a witch for making it."
  },
  {
   "id": "maren_574e0cb3",
@@ -655,9 +740,14 @@
   "text": "A brace-man. Dead, I assumed."
  },
  {
-  "id": "garrick_1f49c4e2",
+  "id": "garrick_17cb2569",
   "npc": "garrick",
-  "text": "Above the Hold is the Seal, and above the Seal is nothing you need to think about. Get back down."
+  "text": "The Upside is Crown business. Get back down."
+ },
+ {
+  "id": "garrick_68f5eaee",
+  "npc": "garrick",
+  "text": "The Deeps are Watch jurisdiction. All of them."
  },
  {
   "id": "garrick_6760c7a5",
@@ -710,9 +800,9 @@
   "text": "Water's up another finger since you woke. I mark it on the post."
  },
  {
-  "id": "bram_a9943ba8",
+  "id": "bram_e20ea627",
   "npc": "bram",
-  "text": "My father swore he heard rain once, through the Seal. Rain. On stone. Mad old goat."
+  "text": "My father swore he heard rain once, all the way down the great lift shaft. Rain. On stone. Mad old goat."
  },
  {
   "id": "bram_f416f1b0",
@@ -783,5 +873,50 @@
   "id": "garrick_80a5f1e4",
   "npc": "garrick",
   "text": "HALT! Stay right where you are!"
+ },
+ {
+  "id": "bram_15edff91",
+  "npc": "bram",
+  "text": "Out of the water! It's rising, and it's colder than it looks."
+ },
+ {
+  "id": "bram_d756f813",
+  "npc": "bram",
+  "text": "That ledge is too high to jump. Stack a couple of those crates and climb."
+ },
+ {
+  "id": "bram_f257d6d1",
+  "npc": "bram",
+  "text": "That crack runs east, all the way down to the Great Cavern. Long walk in the dark. Take the torch, and come back if it gets bad."
+ },
+ {
+  "id": "bram_3b70ec28",
+  "npc": "bram",
+  "text": "Easy. Easy now. Come and sit. You've been asleep three days."
+ },
+ {
+  "id": "quartermaster_d5bbb2d2",
+  "npc": "quartermaster",
+  "text": "Coin first, questions never. What do you need?"
+ },
+ {
+  "id": "alchemist_873439eb",
+  "npc": "alchemist",
+  "text": "Mind the shelves. Everything on them burns, or cures, or both."
+ },
+ {
+  "id": "fence_7e515c05",
+  "npc": "fence",
+  "text": "Quiet feet. Good. Show me what you've got and don't tell me where it came from."
+ },
+ {
+  "id": "tollguard_46b49daa",
+  "npc": "tollguard",
+  "text": "Five scrip to enter Duskhold. No exceptions."
+ },
+ {
+  "id": "tollguard_30983fa4",
+  "npc": "tollguard",
+  "text": "Mind yourself in the Bailey."
  }
 ]

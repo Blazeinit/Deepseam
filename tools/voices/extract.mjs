@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { DIALOGUE } from '../../src/data/dialogue.js';
 import { RESPONSES } from '../../src/data/topics.js';
 import { voiceKey } from '../../src/audio/voiceKey.js';
-import { BARKS, GARRICK_BARKS } from '../../src/data/barks.js';
+import { BARKS, GARRICK_BARKS, CASTLE_LINES } from '../../src/data/barks.js';
 
 const lines = new Map();
 const add = (npc, text) => {
@@ -34,6 +34,8 @@ for (const [npc, t] of [
 ]) add(npc, t);
 for (const [npc, b] of Object.entries(BARKS)) for (const l of b.lines) add(npc, l.text);
 for (const t of GARRICK_BARKS) add('garrick', t);
+for (const [npc, b] of Object.entries(BARKS)) for (const h of b.hints || []) add(npc, h.text);
+for (const [npc, ls] of Object.entries(CASTLE_LINES)) for (const t of ls) add(npc, t);
 const out = [...lines.values()];
 writeFileSync(new URL('./lines.json', import.meta.url), JSON.stringify(out, null, 1));
 console.log(out.length, 'lines', Object.entries(out.reduce((a, l) => ((a[l.npc] = (a[l.npc] || 0) + 1), a), {})));

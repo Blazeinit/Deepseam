@@ -55,6 +55,27 @@ export const ITEMS = {
     clue: { flag: 'clueTally', text: 'In a hard grease-pencil hand: CREW 4 → CULVERT 3, NIGHT OF THE 14th. KEEP THEM THERE. — R.G. Your gang was posted to the culvert on purpose, the night the charges went off.' } },
   gate_key: { name: 'Gate Key', kind: 'key', weight: 0.2, value: 0, model: 'key', desc: 'Heavy iron key to the Exit Lift Gate.',
     clue: { flag: 'clueSpareKey', text: 'The bow is stamped WINCH 3 · SPARE. A spare. Someone else in the Watch could have opened this gate all along.' } },
+
+  // --- the Deeps: trade goods, loot, Duskhold stock -----------------------------------------
+  iron_longsword: {
+    name: 'Duskhold Longsword', kind: 'weapon', slot: 'weapon', weight: 2.6, value: 75, model: 'longsword',
+    weapon: { type: 'blade', dmg: [11, 17], reach: 2.05, speed: 0.95, stamina: 12 },
+    desc: 'Castle-forged, straight and heavy. The Quartermaster keeps three and sells one a year.',
+  },
+  leather_cuirass: { name: 'Riveted Cuirass', kind: 'apparel', slot: 'body', weight: 5.5, value: 60, model: 'jerkin', armor: 9, desc: 'Boiled leather, iron rivets, a Duskhold stamp. Armor 9.' },
+  healing_draught: { name: 'Healing Draught', kind: 'consumable', weight: 0.3, value: 18, stackable: true, model: 'potion_red', use: { heal: 60 }, desc: 'Bitter and red as rust. Restores 60 HP.' },
+  focus_tonic: { name: 'Focus Tonic', kind: 'consumable', weight: 0.3, value: 15, stackable: true, model: 'potion_blue', use: { focus: 70 }, desc: 'Glowcap spirit. Restores 70 Focus.' },
+  stamina_brew: { name: 'Stamina Brew', kind: 'consumable', weight: 0.3, value: 9, stackable: true, model: 'potion_green', use: { stamina: 100, heal: 5 }, desc: 'Mushroom beer with a kick. Restores stamina.' },
+  glowcap: { name: 'Glowcap', kind: 'ingredient', weight: 0.1, value: 3, stackable: true, model: 'glowcap', use: { focus: 10 }, desc: 'A pale teal cave mushroom. Alchemists pay for them; you can eat one in a pinch (+10 Focus).' },
+  crystal_shard: { name: 'Crystal Shard', kind: 'ingredient', weight: 0.3, value: 12, stackable: true, model: 'shard', desc: 'Broken from a glowing spire. Still warm, still faintly lit.' },
+  iron_ore: { name: 'Iron Ore', kind: 'ingredient', weight: 1.5, value: 6, stackable: true, model: 'ore', desc: 'Rust-red rock from a mine vein. The Quartermaster buys it.' },
+  silver_ore: { name: 'Silver Ore', kind: 'ingredient', weight: 1.5, value: 22, stackable: true, model: 'ore_silver', desc: 'Grey ore with a bright seam through it.' },
+  noble_signet: { name: 'Signet Ring', kind: 'tool', weight: 0.05, value: 90, model: 'ring', tags: ['heirloom'], desc: 'Gold, heavy, with a hound-and-tower seal. Somebody in the Keep will miss it.' },
+  silver_candlestick: { name: 'Silver Candlestick', kind: 'tool', weight: 1.2, value: 45, stackable: true, model: 'candlestick', tags: ['heirloom'], desc: 'Keep plate. Every standard merchant will know where it came from.' },
+  keep_key: { name: 'Keep Gate Key', kind: 'key', weight: 0.2, value: 0, model: 'key', desc: 'Opens the barred gate at the top of the Keep stair.' },
+  brood_chitin: { name: 'Brood-Mother Chitin', kind: 'ingredient', weight: 2, value: 70, model: 'chitin', tags: ['trophy'], desc: 'A plate of the Brood Mother\'s shell, still oily. The Alchemist will want it.' },
+  maw_tooth: { name: 'Pale Maw Tooth', kind: 'ingredient', weight: 1.4, value: 85, model: 'tooth', tags: ['trophy'], desc: 'As long as your forearm, translucent, warm.' },
+  warden_lantern: { name: "Warden's Lantern", kind: 'tool', weight: 1.8, value: 160, model: 'lantern', tags: ['trophy'], skillBonus: { magic: 1 }, desc: 'The guardian\'s lantern. Its cold flame never goes out. +1 Magic while carried.' },
 };
 
 export const KIND_TABS = [

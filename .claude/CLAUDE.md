@@ -45,6 +45,8 @@ menu, inspect, note and paused freeze it. The pointer is released for menu/inspe
 | Traversal | `TraversalController.js` (presentation over player.js movement; slide via velocity) |
 | Recorded audio | `audio/samples.js` (CC0 clips in public/audio), voices in public/audio/voices (Kokoro, `tools/voices/`), `audio/voiceKey.js` |
 | Living world | `livingWorld.js` (moths on light anchors `G.lightAnchors`, rats, mine settling, barks from `data/barks.js`); NPC idle routines in `npc.js` `_routine` |
+| The Deeps (streamed world) | `deeps/` field.js (cave SDF), surfaceNets.js, rockMaterial.js (triplanar + baked light), streamer.js (64 m cells, 2-cell radius, disposal), decor.js (instanced), links.js (shared seam tunnels), regions/*.js; terrain physics in physics.js `terrainFor` + player `_terrain` |
+| Castle + economy | `castle/castle.js` (Duskhold: toll gate, cistern, bailey market, keep + lever shortcut), `economy/` merchants.js, trade.js (pricing, atomic buy/sell, stolen goods), tradeUI.js (mode 'trade') |
 | Persistence | `save.js` (snapshot + per-room restorers; F5 save / F9 quick load; title Continue; restorers registry in `game.js`) |
 
 ## Skills (.claude/skills/)
@@ -53,14 +55,18 @@ Project-specific: `fp-hands-viewmodel`, `procedural-3d-models`, `hybrid-action-r
 `morrowind-enchanting-soultrap`, `morrowind-factions-barter`, `npc-schedules-ai`,
 `status-effects-alchemy`, `save-load-persistence`, `corpse-looting-hitboxes`,
 `dungeon-scene-builder`, `rpg-story-quest-writer`, `rpg-campaign-builder`, `3d-item-inspection`,
-`rpg-voice-audio`, `aaa-menu-presentation`, `rpg-menu-builder`, plus the earlier sets
+`rpg-voice-audio`, `aaa-menu-presentation`, `rpg-menu-builder`, `rpg-store`, `underground-castle`,
+`subterranean-open-world`, `procedural-mine-builder`, plus the earlier sets
 (sword-combat, enemy-ai-combat, 3d-audio, 3d-game-ui, morrowind-*, cinematic-cutscene, ...) and
 the Three.js reference packs (`threejs-*`).
 
-## World premise
-Everyone lives underground (the Deeps; the Crown Hold uppermost). Above it, the Seal: nobody
-alive knows what happened to the world above. Never resolve that mystery in text without the
-user's say-so.
+## World premise (user direction, Dec 2026)
+You don't know how you got here: you wake at the bottom of the Deeps with no memory, a run-ink
+tally card in your pocket. Bram is your guide and gives you bits of information at the start.
+There IS an outside world (the Upside: sun, sky, towns; traders ride the great lifts down) but
+the game does not explore it. The underground is vast: the Great Cavern hub (Duskhold castle,
+river, crystal spires), mines, ruins, secret caves, boss fights. Don't resolve who you are
+without the user's say-so.
 
 ## Content rules
 Original names and art. Reference games (Morrowind, Arx Fatalis, Skyrim) are mood and mechanics

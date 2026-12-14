@@ -23,7 +23,7 @@ export const VOICE_PROFILES = {
   scholar: { pitch: 1.05, rate: 0.96, hint: 'uk' },
   spirit: { pitch: 0.58, rate: 0.78, hint: 'male' },
 };
-export const NPC_VOICE = { bram: 'miner', maren: 'smelter', garrick: 'warden' };
+export const NPC_VOICE = { bram: 'miner', maren: 'smelter', garrick: 'warden', quartermaster: 'smelter', alchemist: 'scholar', fence: 'miner', tollguard: 'warden' };
 
 export class VoiceActing {
   constructor(audio) {

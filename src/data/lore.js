@@ -16,8 +16,9 @@
 export const ANCHOR = {
   date: 'Third night after the collapse, late in the Ash Moon',
   summary: 'Deepseam lower works, cut off from the Crown Hold since the main lift tunnel came down. Four people are alive below. One of them caused it.',
-  // The world: everyone lives underground. Nobody alive knows what happened above.
-  world: 'Every living person was born in the Deeps: holds and workings stacked down through the rock, the Crown Hold uppermost. Above the Crown Hold the great shafts are sealed — the Seal — and have been for longer than anyone can count. What happened to the world up there, and whether there is still a world at all, no one alive knows. The Guild says the Upside is poison. Grandmothers say it burned. Some say it froze. Nobody has opened the Seal to look.',
+  // The world: there is a world above (sun, sky, towns) and most folk of the Deeps know it, but the
+  // story is down here. You remember nothing of either: not your name, not how you got down here.
+  world: 'The Deeps are a world under the world: mines, cisterns, castles and ruins stacked down through the rock, with the Great Cavern at their heart and the Crown Hold near the top. Above it all is the Upside — sun, sky, wind, towns — real enough: traders ride the great lifts down, and a few old folk like Bram have been up once. You remember none of it. You woke at the bottom of the Deeps with a knock on the head, a run-ink tally card in your pocket, and no idea how you got there.',
 };
 
 // ---------------------------------------------------------------------------
@@ -299,22 +300,23 @@ export const NPCS = {
 // ---------------------------------------------------------------------------
 // The player character's starting knowledge (who you are shapes what you know).
 export const PLAYER_START = {
-  background: "Former apothecary's apprentice; six months' debt-labour in the lower cisterns.",
+  background: 'Unknown. Bram pulled you out of the drainage culvert after the blast; you remember nothing before the fire.',
   knows: [
-    'Yellow vitriol from your master\'s shop: it eats iron, and lungs, alike.',
-    'The cistern drains and the culvert you sheltered in.',
+    'What your hands remember (your trade): runes, locks, or blades.',
+    'Five blasts in the dark — maybe a memory, maybe a dream.',
   ],
-  does_not_know: ['Watch politics', 'who Vane was beyond a name', 'that anyone else survived'],
+  does_not_know: ['your own name', 'how you came to the Deeps', 'the Upside', 'Watch politics', 'that anyone else survived'],
 };
 
 // ---------------------------------------------------------------------------
 // Knowledge map -> the journal. Each entry unlocks when its flag is set, and
 // carries the quality of the information (firsthand / trusted / hearsay).
 export const KNOWLEDGE = [
-  { id: 'the_seal', when: null, quality: 'hearsay', title: 'The Seal', text: 'Above the Crown Hold the great shafts are sealed. Nobody you have ever met has been past the Seal or knows what happened up there. The Guild says poison. Your grandmother said fire.' },
-  { id: 'culvert', when: null, quality: 'firsthand', title: 'The culvert', text: 'You survived the blast inside the reinforced drainage culvert. Everyone else on your gang is under the rubble.' },
-  { id: 'vitriol_lore', when: null, quality: 'firsthand', title: 'Yellow vitriol', text: "From your apprentice days: vitriol eats iron — and lungs. Never near open flame or oil." },
-  { id: 'runes', when: null, quality: 'firsthand', title: 'Rune-marks', text: 'Your master taught you three marks, drawn in the air with intent (hold right mouse): a triangle for Spark, a line for Shove (draw away to push, toward you to pull), a circle for Unbind. Each one costs Focus.' },
+  { id: 'the_upside', when: null, quality: 'hearsay', title: 'The Upside', text: "There is a world above the Deeps — sky, sun, towns. You know the words, but nothing of it comes back to you. Bram says he went up once as a boy, and couldn't wait to get back down." },
+  { id: 'amnesia', when: null, quality: 'firsthand', title: 'Who you are', text: "You don't know. Bram found you half-drowned in the culvert three nights after the blasts. The only thing in your pockets was a Guild tally card with the ink run." },
+  { id: 'culvert', when: null, quality: 'trusted', title: 'The culvert', text: 'Bram says you came out of the reinforced drainage culvert with the flood at your chin. Whoever else was in there is under the rubble.' },
+  { id: 'vitriol_lore', when: null, quality: 'firsthand', title: 'Yellow vitriol', text: "You know this without knowing how: vitriol eats iron — and lungs. Never near open flame or oil." },
+  { id: 'runes', when: null, quality: 'firsthand', title: 'Rune-marks', text: 'Your hands know three marks, drawn in the air with intent (hold right mouse): a triangle for Spark, a line for Shove (draw away to push, toward you to pull), a circle for Unbind. Each one costs Focus.' },
   { id: 'floodgate', when: { flag: 'knowsFloodgate' }, quality: 'trusted', title: 'The lower floodgate', text: 'Bram says a valve by the pump can divert the seep-water into the old sump. The Watch locked its box to save pump oil.' },
   { id: 'spike', when: { flag: 'spikePulled' }, quality: 'firsthand', title: 'The spiked winch', text: "A watchman's iron spike was hammered into the winch gears. It was never jammed. Garrick was waiting for the air below to run out." },
   { id: 'skitterers', when: { flag: 'knowsSkittererRule' }, quality: 'trusted', title: 'Skitterers', text: 'Blind, heat-sensing. They scatter from flame up close but swarm toward lights seen from afar. Keep the torch dark until they are on you.' },

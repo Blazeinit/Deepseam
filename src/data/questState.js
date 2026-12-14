@@ -57,6 +57,16 @@ function freshState() {
       enteredSideFlue: false,    // set by a trigger volume in the Foundry (Session 3)
       marenAllied: false,
       greatCavernReached: false,
+      bramGuided: false,
+      knowsEastCrack: false,
+      bramGaveBandages: false,
+      tollPaid: false,
+      keepGateOpen: false,
+      keepShortcutOpen: false,
+      keepLoot0: false,
+      keepLoot1: false,
+      keepLoot2: false,
+      duskholdReached: false,
       marenCampBurned: false,    // set when Spark burns her barricade
       marenGaveVitriol: false,
       knowsGarrickFearsDark: false,
@@ -108,7 +118,10 @@ function freshState() {
     inventory: {},               // itemId -> count
     equipped: { weapon: null, hands: null, body: null },
     topicsHeard: [],             // keyword topics learned by hearing them (topics.js)
-    disposition: { bram: 35, maren: 20, garrick: 10 }, // 0-100, shown in the dialogue window
+    disposition: { bram: 35, maren: 20, garrick: 10, quartermaster: 50, alchemist: 50, fence: 40, tollguard: 40 }, // 0-100
+    scrip: 9,                    // coin (Bram presses a few into your hand)
+    stolen: {},                  // item id -> units carrying a 'stolen' tag (fences only)
+    merchants: {},               // economy/trade.js runtime stock + purses
     notesRead: [],
     journalLog: [],              // [{ id, at }] knowledge entries in the order learned
   };
@@ -274,6 +287,7 @@ export const quest = {
   apply(effects) {
     if (!effects) return;
     for (const e of Array.isArray(effects) ? effects : [effects]) {
+      if (e.when && !this.check(e.when)) continue; // conditional effect (e.g. a one-time gift)
       if (e.set) for (const k in e.set) this.setFlag(k, e.set[k]);
       if (e.give) { const [id, n] = Array.isArray(e.give) ? e.give : [e.give, 1]; this.giveItem(id, n); }
       if (e.take) { const [id, n] = Array.isArray(e.take) ? e.take : [e.take, 1]; this.takeItem(id, n); }
@@ -340,7 +354,7 @@ export function resolveEnding(s = quest.state) {
         `${how}, and you rode the winch up into the lamp-markets of the Crown Hold with Vane's ledger buttoned inside your coat.`,
         f.garrickKilled ? 'Hold magistrates read the blasting orders and quietly bury the captain you cut down in the dark.' : 'Hold magistrates read the blasting orders, and Captain Garrick is in irons within the hour.',
         'Rescue crews follow your directions down the shaft and pull Bram and Maren out before the lower tunnel floods completely.',
-        'High above the Hold, past the Seal, the cold light at the top of the lift shaft is still there. It is not fire, and nobody you ask can tell you what it is.',
+        'Far above the Hold, the great shaft opens onto daylight. You don\'t remember ever standing in it. The Deeps go down further than anyone has mapped, and whatever brought you here is still somewhere below.',
       ],
     };
   }
@@ -359,7 +373,7 @@ export function resolveEnding(s = quest.state) {
         `${how}, and you hauled yourself up into the Crown Hold with ${f.seenByGarrick ? 'crossbow bolts' : 'nothing'} chasing you.`,
         `${harm}.`,
         'You breathe the Hold\'s warm, crowded air at last, haunted by the echoes of the three people still trapped below.',
-        'High above the Hold, past the Seal, the cold light at the top of the lift shaft is still there. It is not fire, and nobody you ask can tell you what it is.',
+        'Far above the Hold, the great shaft opens onto daylight. You don\'t remember ever standing in it. The Deeps go down further than anyone has mapped, and whatever brought you here is still somewhere below.',
       ],
     };
   }
@@ -377,7 +391,7 @@ export function resolveEnding(s = quest.state) {
       `${how}, ${f.seenByGarrick ? 'his bolts snapping blind into the dark behind you' : 'without Garrick ever seeing your face'}.`,
       'You reach the Crown Hold alive, a shadow nobody remembers sending down.',
       truth,
-      'High above the Hold, past the Seal, the cold light at the top of the lift shaft is still there. It is not fire, and nobody you ask can tell you what it is.',
+      'Far above the Hold, the great shaft opens onto daylight. You don\'t remember ever standing in it. The Deeps go down further than anyone has mapped, and whatever brought you here is still somewhere below.',
     ],
   };
 }

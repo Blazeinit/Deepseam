@@ -32,7 +32,7 @@ export const OPENING = [
     dur: 7.5, move: 'push-in', dim: 0.72, shake: 1,
     from: { pos: [-6.9, 1.0, 9.2], look: [-6.5, 1.0, 2] },
     to: { pos: [-6.9, 1.0, 8.6], look: [-6.3, 1.4, 2] },
-    caption: 'Night shift, the lower cisterns. Then the roof spoke: five times, in a row.',
+    caption: "Five blasts in the dark. It's the only thing you remember — and you're not sure it's yours.",
     events: [[1.2, blast(0)], [2.1, blast(1)], [2.9, blast(2)], [3.6, blast(3)], [4.2, blast(4)]],
   },
   {

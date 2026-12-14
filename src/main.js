@@ -19,6 +19,7 @@ import { NPCManager } from './npc.js';
 import { AmbientFX } from './fx.js';
 import { LivingWorld } from './livingWorld.js';
 import { buildDeeps } from './deeps/index.js';
+import { TradeWindow } from './economy/tradeUI.js';
 import { AudioEngine } from './audio/engine.js';
 import { Interaction } from './interaction.js';
 import { HUD, currentObjective } from './hud.js';
@@ -390,10 +391,11 @@ input.onLockChange = (locked) => {
     if (mode === 'waking' || mode === 'register') return;
     if (mode === 'journal') closeJournal();
     if (mode === 'menu') closeMenu();
+    if (mode === 'trade') closeTrade();
     return;
   }
   // Pointer released. The journal releases it on purpose (so notes are clickable).
-  if (mode === 'journal' || mode === 'dialogue' || mode === 'inspect' || mode === 'menu' || mode === 'waking' || mode === 'register' || mode === 'title' || mode === 'cutscene' || mode === 'ending' || mode === 'dead') return;
+  if (mode === 'journal' || mode === 'dialogue' || mode === 'inspect' || mode === 'menu' || mode === 'trade' || mode === 'waking' || mode === 'register' || mode === 'title' || mode === 'cutscene' || mode === 'ending' || mode === 'dead') return;
   closeDialogue();
   closeNote();
   setMode('paused');
@@ -571,6 +573,26 @@ function closeMenu() {
     setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
   }
 }
+// --- Trading (economy/tradeUI.js): merchants in Duskhold -----------------------------------
+const tradeWin = new TradeWindow();
+tradeWin.onClose = () => closeTrade();
+G.openTrade = (merchantId) => {
+  if (props.held) props.drop();
+  tradeWin.open(merchantId);
+  hud.setPrompt(null);
+  setMode('trade');
+  input.unlock();
+};
+function closeTrade() {
+  tradeWin.close();
+  if (mode !== 'trade') return;
+  setMode('play');
+  if (!input.locked) {
+    input.lock();
+    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
+  }
+}
+
 let menuDirty = false;
 quest.on(() => { if (menu.open && !menuDirty) { menuDirty = true; requestAnimationFrame(() => { menuDirty = false; menu.render(); }); } });
 
@@ -810,6 +832,8 @@ function handleInput(dt) {
     if (input.wasPressed('Tab') || input.wasPressed('KeyJ') || input.wasPressed('Escape')) closeJournal();
   } else if (mode === 'menu') {
     if (input.wasPressed('Tab') || input.wasPressed('KeyI') || input.wasPressed('KeyJ') || input.wasPressed('Escape')) closeMenu();
+  } else if (mode === 'trade') {
+    if (input.wasPressed('Escape') || input.wasPressed('KeyE') || input.wasPressed('Tab')) closeTrade();
   } else if (mode === 'inspect') {
     if (input.wasPressed('Escape') || input.wasPressed('KeyE') || input.wasPressed('KeyF')) inspector.close();
   } else if (mode === 'waking') {

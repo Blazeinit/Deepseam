@@ -269,7 +269,8 @@ export class LivingWorld {
 
     // Barks.
     this.bark = {};
-    for (const [id, b] of Object.entries(BARKS)) this.bark[id] = { t: rand(8, 16), last: -1, cooldown: b.cooldown };
+    this.barkDefs = Object.entries(BARKS);
+    for (const [id, b] of this.barkDefs) this.bark[id] = { t: rand(8, 16), last: -1, cooldown: b.cooldown };
     this.captionToken = 0;
   }
 
@@ -417,13 +418,21 @@ export class LivingWorld {
   _updateBarks(dt) {
     const you = G.player.feet;
     const flags = G.quest.state.flags;
-    for (const [id, def] of Object.entries(BARKS)) {
+    for (const [id, def] of this.barkDefs) {
       const b = this.bark[id];
       b.t -= dt;
-      if (b.t > 0) continue;
       const n = G.npcs.npcs.find((x) => x.id === id);
-      if (!n || !n.root.visible || (def.gone && def.gone(flags))) { b.t = 10; continue; }
+      if (!n || !n.root.visible || (def.gone && def.gone(flags))) { b.t = Math.max(b.t, 10); continue; }
       const d = n.root.position.distanceTo(you);
+      // Guide hints first: one-time calls, from further away, that fire as soon as they apply.
+      if (def.hints && !G.voice.busy && !G.npcs.talkingTo && !(b.hintT > 0)) {
+        const heard = (G.quest.state.hintsHeard = G.quest.state.hintsHeard || []);
+        let h = null;
+        for (const x of def.hints) if (!heard.includes(x.id) && d < x.range && Math.abs(n.root.position.y - you.y) < 4 && x.when(flags, you)) { h = x; break; }
+        if (h) { heard.push(h.id); b.t = Math.max(b.t, 8); b.hintT = 4; this._speak(n, h.text, d); continue; }
+      }
+      if (b.hintT > 0) b.hintT -= dt;
+      if (b.t > 0) continue;
       if (d > def.range || Math.abs(n.root.position.y - you.y) > 2.5 || G.voice.busy || G.npcs.talkingTo) { b.t = 1.5; continue; }
       let idx = b.force != null && b.force >= 0 ? b.force : -1;
       b.force = null;
