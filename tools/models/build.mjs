@@ -67,54 +67,106 @@ for (const [rel, name] of MODELS) {
   }
 }
 
-// Bodies under outfits: wherever an outfit covers the base body (outfit surface within COVER m),
-// the skin is pulled SHRINK m inward so it can never poke through cloth.
-const COVER = 0.035, SHRINK = 0.012;
-async function outfitPoints(file) {
+// Bodies under outfits: every body-skin vertex looks along its normal (both ways, +-REACH m) for
+// the outfit's cloth surface. If cloth is there and the skin isn't at least MARGIN under it, the
+// skin is pushed inward by exactly the shortfall. Skin under real holes (rips, open collars) has
+// no cloth along its normal and stays where it is, so it still shows through them.
+const REACH = 0.1, MARGIN = 0.018, CELL = 0.1, FOOT_Y = 0.13;   // every outfit has boots: skin below FOOT_Y is removed
+async function clothSurface(file) {
   const doc = await io.read(path.join(SRC, file));
-  const pts = [];
+  const tris = [];                                         // flat [ax,ay,az,bx,by,bz,cx,cy,cz]
   for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
     const mat = prim.getMaterial();
-    if (mat && /regular/i.test(mat.getName())) continue;          // the outfit's own skin pieces don't cover
-    const pos = prim.getAttribute('POSITION'); const v = [];
-    for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, v); pts.push(v[0], v[1], v[2]); }
+    if (mat && /regular/i.test(mat.getName())) continue;   // the outfit's own skin pieces aren't cloth
+    const pos = prim.getAttribute('POSITION'), idx = prim.getIndices();
+    const ia = idx ? idx.getArray() : Array.from({ length: pos.getCount() }, (_, k) => k);
+    const a = [], b = [], c = [];
+    for (let t = 0; t < ia.length; t += 3) { pos.getElement(ia[t], a); pos.getElement(ia[t + 1], b); pos.getElement(ia[t + 2], c); tris.push([...a, ...b, ...c]); }
   }
-  // Spatial hash for nearest checks.
-  const grid = new Map(), key = (x, y, z) => `${Math.floor(x / COVER)},${Math.floor(y / COVER)},${Math.floor(z / COVER)}`;
-  for (let i = 0; i < pts.length; i += 3) { const k = key(pts[i], pts[i + 1], pts[i + 2]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); }
-  return (x, y, z) => {
-    const cx = Math.floor(x / COVER), cy = Math.floor(y / COVER), cz = Math.floor(z / COVER);
+  const grid = new Map(), key = (x, y, z) => `${x},${y},${z}`, cl = (v) => Math.floor(v / CELL);
+  tris.forEach((t, n) => {
+    const x0 = cl(Math.min(t[0], t[3], t[6])), x1 = cl(Math.max(t[0], t[3], t[6]));
+    const y0 = cl(Math.min(t[1], t[4], t[7])), y1 = cl(Math.max(t[1], t[4], t[7]));
+    const z0 = cl(Math.min(t[2], t[5], t[8])), z1 = cl(Math.max(t[2], t[5], t[8]));
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const k = key(x, y, z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(n); }
+  });
+  // Signed distance along n to the nearest cloth hit within +-REACH (Moller-Trumbore on the line).
+  return (px, py, pz, nx, ny, nz) => {
+    const seen = new Set(); let best = null;
+    const cx = cl(px), cy = cl(py), cz = cl(pz);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
-      const list = grid.get(`${cx + a},${cy + b},${cz + c}`); if (!list) continue;
-      for (const i of list) { const dx = pts[i] - x, dy = pts[i + 1] - y, dz = pts[i + 2] - z; if (dx * dx + dy * dy + dz * dz < COVER * COVER) return true; }
+      const list = grid.get(key(cx + a, cy + b, cz + c)); if (!list) continue;
+      for (const n of list) {
+        if (seen.has(n)) continue; seen.add(n);
+        const t = tris[n];
+        const e1x = t[3] - t[0], e1y = t[4] - t[1], e1z = t[5] - t[2], e2x = t[6] - t[0], e2y = t[7] - t[1], e2z = t[8] - t[2];
+        const hx = ny * e2z - nz * e2y, hy = nz * e2x - nx * e2z, hz = nx * e2y - ny * e2x;
+        const det = e1x * hx + e1y * hy + e1z * hz; if (Math.abs(det) < 1e-12) continue;
+        const f = 1 / det, sx = px - t[0], sy = py - t[1], sz = pz - t[2];
+        const u = f * (sx * hx + sy * hy + sz * hz); if (u < 0 || u > 1) continue;
+        const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+        const v = f * (nx * qx + ny * qy + nz * qz); if (v < 0 || u + v > 1) continue;
+        const d = f * (e2x * qx + e2y * qy + e2z * qz);
+        if (Math.abs(d) <= REACH && (best === null || Math.abs(d) < Math.abs(best))) best = d;
+      }
     }
-    return false;
+    return best;
   };
 }
 for (const sex of ['male', 'female']) for (const outfit of ['peasant', 'ranger']) {
-  const near = await outfitPoints(`outfits/${sex[0].toUpperCase() + sex.slice(1)}_${outfit[0].toUpperCase() + outfit.slice(1)}.glb`);
+  const cloth = await clothSurface(`outfits/${sex[0].toUpperCase() + sex.slice(1)}_${outfit[0].toUpperCase() + outfit.slice(1)}.glb`);
   for (const lod of [0, 0.35]) {
     const doc = await io.read(path.join(SRC, `characters/Superhero_${sex[0].toUpperCase() + sex.slice(1)}.glb`));
     for (const a of doc.getRoot().listAnimations()) a.dispose();
     let removed = 0, kept = 0;
     for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
       const mat = prim.getMaterial();
-      if (!mat || !/superhero/i.test(mat.getName())) continue;     // trim only the body skin, never eyes / brows
-      // Covered skin is pulled in under the cloth (along -normal) instead of deleted: it can't poke
-      // through any more, and it still shows through the outfits' torn / cut-out patches.
+      if (!mat || !/superhero/i.test(mat.getName())) continue;     // only the body skin, never eyes / brows
       const pos = prim.getAttribute('POSITION'), nrm = prim.getAttribute('NORMAL');
       const v = [], n = [];
       for (let i = 0; i < pos.getCount(); i++) {
-        pos.getElement(i, v);
-        if (!near(v[0], v[1], v[2])) { kept++; continue; }
-        nrm.getElement(i, n);
-        pos.setElement(i, [v[0] - n[0] * SHRINK, v[1] - n[1] * SHRINK, v[2] - n[2] * SHRINK]);
+        pos.getElement(i, v); nrm.getElement(i, n);
+        const d = cloth(v[0], v[1], v[2], n[0], n[1], n[2]);
+        if (d === null || d >= MARGIN) { kept++; continue; }         // no cloth here, or already deep enough
+        const push = d - MARGIN;                                        // negative: inward
+        pos.setElement(i, [v[0] + n[0] * push, v[1] + n[1] * push, v[2] + n[2] * push]);
         removed++;
       }
+      // Feet: the toes are longer than the boots' toe caps, so the foot skin goes entirely.
+      const idx = prim.getIndices(), src = idx.getArray(), keepTris = [], p3 = [];
+      const low = (k) => { pos.getElement(k, p3); return p3[1] < FOOT_Y; };
+      for (let t = 0; t < src.length; t += 3) if (!(low(src[t]) && low(src[t + 1]) && low(src[t + 2]))) keepTris.push(src[t], src[t + 1], src[t + 2]);
+      idx.setArray(pos.getCount() > 65535 ? new Uint32Array(keepTris) : new Uint16Array(keepTris));
     }
     const out = path.join(OUT, `body_${sex}_${outfit}${lod ? '_lod' : ''}.glb`);
     await finish(doc, out, { lod });
-    report.push([path.basename(out) + ` (${removed} verts pulled in, ${kept} untouched)`, kb(path.join(SRC, `characters/Superhero_${sex[0].toUpperCase() + sex.slice(1)}.glb`)), kb(out)]);
+    report.push([path.basename(out) + ` (${removed} verts pushed under cloth, ${kept} untouched)`, kb(path.join(SRC, `characters/Superhero_${sex[0].toUpperCase() + sex.slice(1)}.glb`)), kb(out)]);
+  }
+}
+
+// Outfits' own bare-skin pieces (arms under sleeves, MI_Regular_*) get the same treatment against
+// their outfit's cloth, so the skin under a sleeve can't poke through it either.
+for (const sex of ['male', 'female']) for (const outfit of ['peasant', 'ranger']) {
+  const file = `outfits/${sex[0].toUpperCase() + sex.slice(1)}_${outfit[0].toUpperCase() + outfit.slice(1)}.glb`;
+  const cloth = await clothSurface(file);
+  for (const lod of [0, 0.35]) {
+    const doc = await io.read(path.join(SRC, file));
+    for (const a of doc.getRoot().listAnimations()) a.dispose();
+    let pushed = 0;
+    for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
+      const mat = prim.getMaterial();
+      if (!mat || !/regular/i.test(mat.getName())) continue;
+      const pos = prim.getAttribute('POSITION'), nrm = prim.getAttribute('NORMAL'); const v = [], n = [];
+      for (let i = 0; i < pos.getCount(); i++) {
+        pos.getElement(i, v); nrm.getElement(i, n);
+        const d = cloth(v[0], v[1], v[2], n[0], n[1], n[2]);
+        if (d === null || d >= MARGIN) continue;
+        const push = d - MARGIN; pos.setElement(i, [v[0] + n[0] * push, v[1] + n[1] * push, v[2] + n[2] * push]); pushed++;
+      }
+    }
+    const out = path.join(OUT, `outfit_${sex}_${outfit}${lod ? '_lod' : ''}.glb`);
+    await finish(doc, out, { lod });
+    report.push([path.basename(out) + ` (${pushed} skin verts under sleeves)`, kb(path.join(SRC, file)), kb(out)]);
   }
 }
 

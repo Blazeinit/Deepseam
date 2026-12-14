@@ -80,7 +80,7 @@ export async function buildPerson(spec = {}) {
   if (hairFile) parts.push(sex === 'female' && hairFile === 'hair_buzzed' ? 'hair_buzzed_f' : hairFile);
   if (spec.beard && sex === 'male') parts.push('hair_beard');
   const [gltfs, clips] = await Promise.all([Promise.all(parts.map((p) => load(p + sfx + '.glb'))), loadClips()]);
-  return new Person(spec, gltfs, clips);
+  return new Person({ ...spec, _parts: parts }, gltfs, clips);
 }
 
 export class Person {
@@ -112,6 +112,7 @@ export class Person {
           m.bind(sk, m.bindMatrix);
         } else base.add(m);
         collect(m, i === 1 && this.spec.outfit ? 'outfit' : 'hair');
+        m.userData.file = (spec._parts || [])[i] || '';
       }
     }
     // Per-person materials (tintable), shadows, no culling surprises when animated.
@@ -174,7 +175,13 @@ export class Person {
     }
   }
 
-  setHood(on) { for (const m of this.meshes) if (/hood/i.test(m.name)) m.visible = on; }
+  setHood(on) {
+    for (const m of this.meshes) {
+      if (/hood/i.test(m.name)) m.visible = on;
+      // Long hair and buns would poke through the hood: tucked away while it's up.
+      else if (/hair_(long|buns)/.test(m.userData.file || '')) m.visible = !on;
+    }
+  }
   hasHood() { return this.meshes.some((m) => /hood/i.test(m.name)); }
 
   /** Play a role ('idle', 'walk', 'attack', ...) or a raw clip name; one-shots return to `then`. */
