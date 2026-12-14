@@ -177,6 +177,37 @@ buildGuardPost();
 const deeps = buildDeeps(scene, physics);
 rooms.addShadowLight('flooded_tunnel', world.fireLight); // refresh its shadows only while you're in the cave
 let shadowTick = 0;
+
+// --- Stuck safety net: remember the last safe footing; if you drop well below it and can't make
+// headway for a while (moving or jumping, getting nowhere), haul you back up. Esc menu has a button.
+const lastSafe = new THREE.Vector3(PLAYER_SPAWN.x, PLAYER_SPAWN.y, PLAYER_SPAWN.z);
+const stuckAnchor = new THREE.Vector3();
+let safeT = 0, stuckT = 0, lastSafeYaw = 0;
+function getUnstuck(auto = false) {
+  player.spawn({ x: lastSafe.x, y: lastSafe.y + 0.05, z: lastSafe.z, yaw: lastSafeYaw });
+  player.vel.x = player.vel.y = player.vel.z = 0;
+  stuckT = 0;
+  hud.toast(auto ? 'You find a handhold and haul yourself back up.' : 'You climb back to where you last stood firm.', 'item', 2600);
+}
+G.getUnstuck = getUnstuck;
+function updateSafety(dt) {
+  if (mode !== 'play' || player.hp <= 0) return;
+  const f = player.feet;
+  safeT -= dt;
+  if (safeT <= 0 && player.grounded && !player.climbing && !player.wading) {
+    safeT = 0.5;
+    // Level with (or above) the last safe footing, or walked well away from where you dropped:
+    // either way this ground is fine.
+    if (f.y >= lastSafe.y - 0.6 || Math.hypot(f.x - stuckAnchor.x, f.z - stuckAnchor.z) > 6) {
+      lastSafe.copy(f); lastSafeYaw = player.yaw; stuckAnchor.copy(f); stuckT = 0;
+    }
+  }
+  const trying = input.down('KeyW') || input.down('KeyA') || input.down('KeyS') || input.down('KeyD') || input.down('Space');
+  if (f.y < lastSafe.y - 1.5 && trying) {
+    stuckT += dt;
+    if (stuckT > 7) getUnstuck(true);
+  }
+}
 const roomCulling = new RoomCulling([world.group]);
 G.deeps = deeps;
 
@@ -367,6 +398,7 @@ function continueGame() {
   cont.addEventListener('click', (e) => { e.stopPropagation(); audio.init(); audio.uiSelect(); continueGame(); });
 }
 document.getElementById('save-btn').addEventListener('click', (e) => { e.stopPropagation(); audio.uiClick(); saves.save('quick'); });
+document.getElementById('unstuck-btn').addEventListener('click', (e) => { e.stopPropagation(); audio.uiClick(); getUnstuck(false); audio.init(); input.lock(); });
 document.getElementById('load-btn').addEventListener('click', (e) => { e.stopPropagation(); audio.uiClick(); if (quickLoad()) { audio.init(); input.lock(); } });
 document.getElementById('title-settings').addEventListener('click', (e) => { e.stopPropagation(); audio.init(); audio.uiSelect(); hud.setPaused(true); });
 document.getElementById('title-controls').addEventListener('click', (e) => {
@@ -936,6 +968,7 @@ function frame() {
   }
   rooms.update(dt, player.feet);
   roomCulling.update(rooms.current);
+  updateSafety(dt);
   // Point-light shadows cost six passes: refresh the fire's every third frame (it barely moves).
   if (world.fireLight.shadow.autoUpdate || world.fireLight._throttle) {
     world.fireLight._throttle = rooms.current && rooms.current.id === 'flooded_tunnel';

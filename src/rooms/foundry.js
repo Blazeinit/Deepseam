@@ -746,7 +746,8 @@ function stairwell(w) {
   for (let i = 0; i < 6; i++) {
     const za = z0 - i * 5 * run + (i === 0 ? 0.3 : 0), zb = z0 - (i + 1) * 5 * run;
     const y = F + rise * 5 * (i + 1) + 3.1;
-    w.solid(-1, y, zb, 4, y + 0.8, za, MAT.rockDark, { sculpt: false });
+    // Solid up to the roof: thin slabs left 0.7 m gaps you could mantle through into a sealed void.
+    w.solid(-1, y, zb, 4, 22.2, za, MAT.rockDark, { sculpt: false });
   }
   w.solid(-1, 21.4, zTop - 2.2, 4, 22.2, zTop, MAT.rockDark, { sculpt: false });
   // A guttering wall lamp halfway up (motivated light on the climb).
