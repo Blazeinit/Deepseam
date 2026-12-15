@@ -102,14 +102,14 @@ const TOUCH = process.argv[2] === 'touch';
 
   // 8. Tired (low stamina) - the swing should still give feedback rather than nothing.
   await page.waitForFunction(() => window.deepseam.G.combat.state === 'idle', null, { timeout: 10000 }).catch(() => {});
-  await ev(() => { window.deepseam.G.player.stamina = 2; });
+  await ev(() => { const G = window.deepseam.G; G.player.stamina = 0; G.combat.regenDelay = 30; }); // hold regen so the tap really lands tired
   if (TOUCH) await touchBtn('attack', 90); else { await page.mouse.down(); await wait(90); await page.mouse.up(); }
   await wait(250);
   const tired = await ev(() => document.querySelector('#toasts') ? document.querySelector('#toasts').textContent : '');
   console.log('low stamina toast:', JSON.stringify(tired.slice(-80)));
   if (!/winded/i.test(tired)) fails.push('no feedback when too tired to swing');
   await wait(1200);
-  await ev(() => { window.deepseam.G.player.stamina = window.deepseam.G.player.maxStamina; });
+  await ev(() => { const G = window.deepseam.G; G.player.stamina = G.player.maxStamina; G.combat.regenDelay = 0; });
 
   // 9. In the Deeps (Hollowdeep).
   await ev(() => { const d = window.deepseam, G = d.G; const reg = G.deeps.regions.find((q) => q.field.contains(420, 20)); d.tp(420, reg.field.floorAt(420, 20) + 0.1, 20); G.deeps.warm(G.player.feet); });
