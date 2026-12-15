@@ -183,7 +183,7 @@ export class Melee {
       else if (this.state === 'recover' && this.t >= this._phase('recover')) {
         this.state = 'idle'; this.t = 0;
         this.combo++; this.comboTimer = 0.6;
-        if (this.buffered) { this.buffered = false; if (p.stamina > 3) this._beginWindup(); }
+        if (this.buffered) { this.buffered = false; if (p.stamina > 3) this._beginWindup(); else G.toast('Too winded to swing. Catch your breath.', 'warn', 1800); }
       } else if (this.state === 'stagger' && this.t >= this.staggerTime) { this.state = 'idle'; this.t = 0; }
     }
     this._animate(dt);

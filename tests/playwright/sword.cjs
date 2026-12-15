@@ -101,6 +101,7 @@ const TOUCH = process.argv[2] === 'touch';
   await check('after death + respawn');
 
   // 8. Tired (low stamina) - the swing should still give feedback rather than nothing.
+  await page.waitForFunction(() => window.deepseam.G.combat.state === 'idle', null, { timeout: 10000 }).catch(() => {});
   await ev(() => { window.deepseam.G.player.stamina = 2; });
   if (TOUCH) await touchBtn('attack', 90); else { await page.mouse.down(); await wait(90); await page.mouse.up(); }
   await wait(250);
