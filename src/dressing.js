@@ -4,6 +4,7 @@
 // the story of the night shift.
 
 import * as THREE from 'three';
+import { pushToSurface, wallMeshes } from './WallSnapper.js';
 import { makeBox } from './physics.js';
 import { boulderGeometry } from './rock.js';
 import { rng } from './noise.js';
@@ -172,7 +173,20 @@ function buildPipes(world) {
   };
   run([9.4, 1.4, 8.3], [9.4, 5.6, 8.3]);
   run([9.4, 5.6, 8.3], [-9.4, 5.6, 8.65], 0.1);
-  run([-9.4, 5.6, 8.65], [-9.4, 7.2, 8.65], 0.1);
+  run([-9.4, 5.6, 8.65], [-9.4, 7.6, 8.65], 0.1); // up into the ceiling rock
+  // Stays from the pipes back to the rock (the walls recede unevenly behind them).
+  const walls = wallMeshes(world.group);
+  const stay = (x, y, z, dx, dz) => {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), MAT.iron);
+    s.position.set(x, y, z); world.add(s);
+    const moved = pushToSurface(s, new THREE.Vector3(dx, 0, dz), walls, { back: 0.025, embed: 0.03, far: 2 });
+    if (moved == null) { world.group.remove(s); return; }
+    const len = moved + 0.05; // stretch from the pipe to the wall
+    s.scale.set(dx ? len / 0.05 : 1, 1, dz ? len / 0.05 : 1);
+    s.position.x -= dx * moved / 2; s.position.z -= dz * moved / 2;
+  };
+  for (const y of [2.2, 3.8, 5.2]) stay(9.4, y, 8.3, 1, 0);      // east riser
+  for (const y of [6.2, 7.0]) stay(-9.4, y, 8.65, 0, 1);         // west riser
   // Wall brackets.
   for (let x = -8; x < 9; x += 3) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.4), MAT.iron);
@@ -243,7 +257,11 @@ function buildTools(world) {
 // --- a dead miner's lantern hanging on the east post ---------------------------------------
 function buildLantern(world) {
   const lantern = new THREE.Group();
-  lantern.position.set(9.4, 2.4, 4.2);
+  // Hung on a nail driven into the east post's face (post x[9.58,9.9], z[4.24,4.56]).
+  lantern.position.set(9.47, 2.4, 4.4);
+  const nail = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 5), MAT.iron);
+  nail.rotation.z = Math.PI / 2; nail.position.set(0.09, 0.25, 0);
+  lantern.add(nail);
   const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.24, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2a28, metalness: 0.6, roughness: 0.5, wireframe: true }));
   const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0x5a4a30, transparent: true, opacity: 0.35, roughness: 0.1 }));
   const cap = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.08, 10), MAT.iron);

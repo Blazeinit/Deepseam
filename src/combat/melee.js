@@ -103,6 +103,7 @@ export class Melee {
     // Attack start (or buffer during the second half of follow-through / recovery).
     if (input.leftClicked) {
       if (this.state === 'idle' && p.stamina > 3) this._beginWindup();
+      else if (this.state === 'idle') G.toast('Too winded to swing. Catch your breath.', 'warn', 1800);
       else if ((this.state === 'follow' && this.t > this._phase('follow') * 0.5) || this.state === 'recover') this.buffered = true;
     }
     if (this.state === 'windup') {

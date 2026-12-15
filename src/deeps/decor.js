@@ -65,6 +65,10 @@ export function scatterDecor(region, x0, z0, size, opts = {}) {
   };
   const tries = opts.tries ?? 700;
   const avoid = opts.avoid || region.spec.decorAvoid || [];
+  // The rock mesh is extracted on a grid, so on slopes it can sit below the field's height at a
+  // single point: root each piece at the lowest floor (or highest ceiling) under its footprint.
+  const floorUnder = (x, z, rad) => { const c = f.floorAt(x, z); return Math.max(c - 0.6, Math.min(c, f.floorAt(x + rad, z), f.floorAt(x - rad, z), f.floorAt(x, z + rad), f.floorAt(x, z - rad))); };
+  const ceilOver = (x, z, rad) => { const c = f.ceilAt(x, z); return Math.min(c + 1, Math.max(c, f.ceilAt(x + rad, z), f.ceilAt(x - rad, z), f.ceilAt(x, z + rad), f.ceilAt(x, z - rad))); }; // clamped: never buried out of sight
   const blocked = (x, z) => avoid.some(([ax, az, ar]) => (x - ax) ** 2 + (z - az) ** 2 < ar * ar);
   for (let i = 0; i < tries; i++) {
     const x = x0 + r() * size, z = z0 + r() * size;
@@ -76,7 +80,7 @@ export function scatterDecor(region, x0, z0, size, opts = {}) {
     const roll = r();
     if (roll < (opts.stalactites ?? 0.3) && h > 5) {
       const s = 0.6 + r() * (h > 14 ? 2.6 : 1.2);
-      _p.set(x, cl + 0.4, z); _e.set((r() - 0.5) * 0.15, r() * 6, (r() - 0.5) * 0.15); _q.setFromEuler(_e);
+      _p.set(x, ceilOver(x, z, 0.55 * s) + 0.4, z); _e.set((r() - 0.5) * 0.15, r() * 6, (r() - 0.5) * 0.15); _q.setFromEuler(_e);
       _s.set(s * (0.7 + r() * 0.5), s, s * (0.7 + r() * 0.5));
       sets.stalactite.push(new THREE.Matrix4().compose(_p, _q, _s));
     } else if (roll < (opts.stalactites ?? 0.3) + (opts.stalagmites ?? 0.08) && sd < -3 && h > 4) {
@@ -95,7 +99,7 @@ export function scatterDecor(region, x0, z0, size, opts = {}) {
       for (let j = 0; j < n; j++) {
         const gx = x + (r() - 0.5) * 1.3, gz = z + (r() - 0.5) * 1.3;
         const s = 0.6 + r() * 1.1;
-        _p.set(gx, f.floorAt(gx, gz) - 0.03, gz); _e.set((r() - 0.5) * 0.4, r() * 6, (r() - 0.5) * 0.4); _q.setFromEuler(_e);
+        _p.set(gx, floorUnder(gx, gz, 0.15) - 0.12, gz); _e.set((r() - 0.5) * 0.4, r() * 6, (r() - 0.5) * 0.4); _q.setFromEuler(_e);
         _s.set(s, s, s);
         sets.glow.push(new THREE.Matrix4().compose(_p, _q, _s));
       }
@@ -103,7 +107,8 @@ export function scatterDecor(region, x0, z0, size, opts = {}) {
       const n = 3 + Math.floor(r() * 5);
       for (let j = 0; j < n; j++) {
         const s = 0.5 + r() * 1.4;
-        _p.set(x + (r() - 0.5) * 0.8, fl - 0.1, z + (r() - 0.5) * 0.8);
+        const cx = x + (r() - 0.5) * 0.8, cz = z + (r() - 0.5) * 0.8;
+        _p.set(cx, floorUnder(cx, cz, 0.25 * s) - 0.15, cz);
         _e.set((r() - 0.5) * 0.9, r() * 6, (r() - 0.5) * 0.9); _q.setFromEuler(_e);
         _s.set(s, s, s);
         sets.crystal.push(new THREE.Matrix4().compose(_p, _q, _s));

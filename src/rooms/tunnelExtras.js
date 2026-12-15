@@ -4,6 +4,7 @@
 //   * the side drains the Skitterers crawl out of
 
 import * as THREE from 'three';
+import { pushToSurface, wallMeshes } from '../WallSnapper.js';
 import { G } from '../game.js';
 import { MAT, LEDGE_HEIGHT } from '../world.js';
 import { makeBox } from '../physics.js';
@@ -118,6 +119,9 @@ function buildFloodgate() {
   plate.position.set(-0.17, 0.5, 0);
   box.add(plate);
   world.add(box);
+  // Bolt it flat to the sculpted east wall (the rock recedes behind the nominal x = 10).
+  pushToSurface(box, new THREE.Vector3(1, 0, 0), wallMeshes(world.group), { back: 0.15, embed: 0.01, far: 2 });
+  pos.copy(box.position);
   G.physics.addStatic(makeBox(9.3, 0.8, 2.2, 10, 1.7, 3.0));
 
   let turning = 0;

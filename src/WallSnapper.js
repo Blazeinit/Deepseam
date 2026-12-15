@@ -43,6 +43,26 @@ export function snapToWall(prop, originPos, searchDir, wallMeshes, insetOffset =
   return true;
 }
 
+const _o = new THREE.Vector3();
+/**
+ * Slide `obj` (its parent must have an identity world transform) along `dir` until its back,
+ * `back` metres from its origin along `dir`, meets the first wall surface, then push `embed`
+ * metres into it (negative leaves a gap). Rotation is kept. Build-time only.
+ * @returns {number|null} distance moved, or null if nothing was hit within `far`
+ */
+export function pushToSurface(obj, dir, walls, { back = 0, embed = 0.01, far = 4 } = {}) {
+  _dir.copy(dir).normalize();
+  obj.updateMatrixWorld(true);
+  _raycaster.set(obj.getWorldPosition(_o), _dir);
+  _raycaster.far = far;
+  const hit = _raycaster.intersectObjects(walls, false)[0];
+  if (!hit) return null;
+  const move = hit.distance - back + embed;
+  obj.position.addScaledVector(_dir, move);
+  obj.updateMatrixWorld(true);
+  return move;
+}
+
 /** Every wall mesh currently in the world group (rooms are built in order, so look each time). */
 export function wallMeshes(worldGroup) {
   worldGroup.updateMatrixWorld(true);

@@ -136,6 +136,7 @@ function booth(w) {
   w.solid(-4.5, GP, -68.2, -3.2, H, -68, timber, plain);
   w.solid(-2.2, GP, -68.2, -1, H, -68, timber, plain);
   w.solid(-4.5, H, -72, -1, H + 0.15, -68, timber, plain);
+  w.solid(-3.2, GP + 2.32, -68.2, -2.2, H, -68, timber, plain); // lintel over the door (the sign hangs on it)
   // Closet door (open until Garrick bolts it).
   const door = new THREE.Group();
   door.position.set(-3.2, GP, -68.1);
@@ -147,7 +148,7 @@ function booth(w) {
   G.boothDoor = door;
   G.boothDoorCollider = null;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.18), new THREE.MeshBasicMaterial({ color: 0x2a2a2a }));
-  sign.position.set(-2.7, GP + 2.45, -67.95);
+  sign.position.set(-2.7, GP + 2.46, -67.995);
   w.add(sign);
   usable(door, {
     prompt: () => (G.quest.flag('garrickFled') ? { text: '[E] Knock on the closet door', sub: 'Garrick is bolted in.' } : null),

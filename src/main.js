@@ -451,11 +451,18 @@ window.addEventListener('pointermove', (e) => {
 document.querySelector('#pause .panel').addEventListener('click', (e) => e.stopPropagation());
 document.addEventListener('click', () => {
   audio.init();
-  if (mode === 'paused') input.lock();
+  // Paused, or playing with the pointer released (lock lost or refused): a click takes it back.
+  if (mode === 'paused' || (mode === 'play' && !input.locked)) input.lock();
 });
 window.addEventListener('keydown', () => audio.init(), { once: true });
 
-input.onLockChange = (locked) => {
+input.onLockChange = (locked, self) => {
+  if (!locked && self && mode === 'play') {
+    // The game released the pointer for a window that has already closed again: take it back.
+    input.lock();
+    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 300);
+    return;
+  }
   if (locked) {
     if (mode === 'paused') setMode('play');
     if (mode === 'waking' || mode === 'register') return;

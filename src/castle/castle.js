@@ -16,6 +16,7 @@
 // texture so the coursing lines up across blocks. Lights: braziers through the light pool.
 
 import * as THREE from 'three';
+import { pushToSurface } from '../WallSnapper.js';
 import { G } from '../game.js';
 import { makeBox } from '../physics.js';
 import { worldScaleBoxUVs } from '../textures.js';
@@ -208,6 +209,12 @@ function banner(group, x, y, z, rotY, color, sigil = '#d8b070') {
   m.position.set(x, y, z); m.rotation.y = rotY;
   m.userData.noRay = true;
   group.add(m);
+  // Hang it against the masonry behind it (its back is local -Z), cloth just clear of the stone.
+  const walls = []; group.updateMatrixWorld(true);
+  group.traverse((o) => { if (o.isMesh && o.userData.wall) walls.push(o); });
+  const back = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+  m.position.addScaledVector(back, -0.5); // start in front, in case it was set inside the wall
+  if (pushToSurface(m, back, walls, { back: 0.05, embed: -0.01, far: 2 }) == null) m.position.addScaledVector(back, 0.5);
   return m;
 }
 
@@ -324,6 +331,15 @@ export function buildCastle(region) {
   const winch = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.5, 10).rotateZ(Math.PI / 2), M.wood);
   winch.position.set(238.9, P + 1.0, -101.2);
   group.add(winch);
+  // Its frame: two timber uprights carrying the drum's axle, and a crank.
+  for (const sx of [-0.32, 0.32]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.12, 0.16), M.wood);
+    post.position.set(238.9 + sx, P + 0.56, -101.2); group.add(post);
+  }
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 6).rotateZ(Math.PI / 2), M.iron);
+  axle.position.set(238.9, P + 1.0, -101.2); group.add(axle);
+  const crank = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.36, 0.05), M.iron);
+  crank.position.set(238.9 + 0.47, P + 0.86, -101.2); group.add(crank);
   usable(winch, {
     prompt: () => (q.flag('tollPaid') ? null : { text: '[E] Wind the portcullis winch', sub: 'Open the gate from inside' }),
     use: () => { if (!q.flag('tollPaid')) { G.toast('You lean on the winch. The portcullis rises.', 'item'); openPortcullis(); } },
@@ -393,7 +409,8 @@ export function buildCastle(region) {
   rack.position.set(197, B, -121.6);
   group.add(flatten(rack));
   const shield = makeShield(0.36);
-  shield.position.set(194.4, B + 1.0, -121.4); shield.rotation.y = 0.3;
+  // Stood on its rim on the boards, leaning back against the rack.
+  shield.position.set(194.4, B + 0.36, -121.4); shield.rotation.set(-0.22, 0.3, 0);
   group.add(flatten(shield));
   for (const [x, z, k] of [[193.6, -117.6, 'b'], [200.6, -118.2, 'c'], [201.2, -117.4, 'c'], [205.4, -117.6, 'b'], [212.6, -118, 'c']]) {
     const o = k === 'b' ? barrel() : crate(0.55);
@@ -499,8 +516,9 @@ export function buildCastle(region) {
   // Throne and dais.
   b.block(212, K, -142, 222, K + 0.4, -139, M.flag);
   const throne = new THREE.Group();
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 1.0), M.dark); seat.position.y = 0.65; throne.add(seat);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.4, 0.3), M.dark); back.position.set(0, 1.6, -0.45); throne.add(back);
+  // Solid base down to the dais (seat top stays at 0.9, back top at 2.8).
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 1.0), M.dark); seat.position.y = 0.45; throne.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.8, 0.3), M.dark); back.position.set(0, 1.4, -0.45); throne.add(back);
   throne.position.set(217, K + 0.4, -141); group.add(throne);
   // Heirlooms on a long table: taking them marks them stolen.
   b.block(205, K, -138, 209, K + 0.9, -133, M.wood, { tile: 1 });

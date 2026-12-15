@@ -5,6 +5,7 @@
 // so what you bump into is never in front of what you see.
 
 import * as THREE from 'three';
+import { pushToSurface, wallMeshes } from './WallSnapper.js';
 import { makeBox, GROUP } from './physics.js';
 import { registerLight, flicker } from './lighting.js';
 import { stoneTextures, woodTexture, worldScaleBoxUVs } from './textures.js';
@@ -399,8 +400,9 @@ export class World {
     this.solid(-4.4, 0, -1.0, -3.6, 7, -0.2, MAT.rockDark, { sculpt: { amp: 0.18, topAmp: 0.05, seg: 0.2, scale: 1.2 }, seed: 18 });
     const plate = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.18, 0.02), MAT.iron);
     plate.position.set(-4.0, 1.6, -0.18);
-    plate.userData.interact = { kind: 'inspect', label: 'Inspect pillar plate', text: 'A stamped iron plate: "SUPPORT PILLAR 2 — LOWER SHAFT". Fresh fractures spiderweb out from a neat, drilled hole at its base.' };
     this.add(plate);
+    pushToSurface(plate, new THREE.Vector3(0, 0, -1), wallMeshes(this.group), { back: 0.01, embed: 0.004 }); // flush on the sculpted rock
+    plate.userData.interact = { kind: 'inspect', label: 'Inspect pillar plate', text: 'A stamped iron plate: "SUPPORT PILLAR 2 — LOWER SHAFT". Fresh fractures spiderweb out from a neat, drilled hole at its base.' };
   }
 
   _buildSupplyStone() {
@@ -477,6 +479,7 @@ export class World {
       this.add(m);
     }
     const cone = new THREE.ConeGeometry(0.16, 1, 7, 3);
+    const walls = wallMeshes(this.group), up = new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < 55; i++) {
       const m = new THREE.Mesh(cone, MAT.boulderDark);
       const len = 0.3 + r() * 1.1;
@@ -484,6 +487,8 @@ export class World {
       m.rotation.set(Math.PI + (r() - 0.5) * 0.2, r() * 3, (r() - 0.5) * 0.2);
       m.position.set(-9.5 + r() * 19, 7.1 - len / 2, -8.5 + r() * 17);
       this.add(m);
+      // The sculpted ceiling recedes unevenly: root each one in the rock above it.
+      pushToSurface(m, up, walls, { back: len / 2, embed: 0.12, far: 3 });
     }
   }
 

@@ -597,6 +597,11 @@ function marenEnclosure(w) {
   const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.22, 10), new THREE.MeshStandardMaterial({ color: 0xffd090, emissive: 0xffa040, emissiveIntensity: 1.6 }));
   lamp.position.set(2.6, F + 1.15, -26.5);
   w.add(lamp);
+  // ...standing on an upended crate, not on air.
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.04, 0.44), MAT.timber);
+  stand.position.set(2.6, F + 0.52, -26.5);
+  w.add(stand);
+  G.physics.addStatic(makeBox(2.38, F, -26.72, 2.82, F + 1.04, -26.28));
   const cot = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 1.9), new THREE.MeshStandardMaterial({ color: 0x4a3a30, roughness: 1 }));
   cot.position.set(3.4, F + 0.18, -23.5);
   w.add(cot);

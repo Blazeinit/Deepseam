@@ -41,6 +41,20 @@ reproduce, and polish visuals, feel, UI, audio, performance and stability — us
   (`src/deeps/streamer.js _cullContent`, `legacyHidden` + `props.cull` in `src/main.js`);
   one-screen-at-a-time UI (`closeSurfaces`, `relockToPlay` in `src/main.js`); clothing/hair hood
   rules don't apply now (models reverted).
+  - **Sword "wouldn't swing" (user report, fixed Dec 15):** clicks only count while the pointer is
+    captured. Three ways it was lost: (a) closing the Bag/any window before the browser confirmed the
+    release dropped you into Pause (fixed: `input._selfUnlock` → `onLockChange(false, self)`
+    re-captures); (b) Safari / sandboxed iframes refuse pointer lock with only a `pointerlockerror`
+    event (fixed: falls back to plain mouse-look); (c) a click while playing un-captured did nothing
+    (fixed: it re-captures). Exhausted swings now say "Too winded to swing". Guarded by
+    `tests/playwright/sword.cjs` (desktop + `touch`).
+  - **Floating objects (user report, pass 1 done Dec 15):** `tests/playwright/floaters.cjs` ray-tests
+    every placed object in 10 areas; 550 → 26 flagged. Fixed: starting-cave stalactites rooted in the
+    sculpted ceiling, Support Pillar plate, miner's lantern (now on a nail in the post), east/west pipe
+    stays, floodgate box flush on the wall, Maren's lamp on a crate, guard-booth sign on a new lintel,
+    Duskhold banners flush to the masonry, winch frame, display shield, throne base, Deeps glowcaps /
+    crystals / stalactites seated by footprint sampling (`floorUnder` / `ceilOver` in
+    `src/deeps/decor.js`). Helper: `pushToSurface()` in `src/WallSnapper.js`.
 - **Known open issues to verify and fix:**
   1. In-game creator: face sliders (brow / nose / jaw / gaunt) — morph targets already exist in
      `CharacterBuilder` (`morphs: true`, `sculptHead` targets) but are not wired to UI; starting kit
@@ -56,7 +70,26 @@ reproduce, and polish visuals, feel, UI, audio, performance and stability — us
   7. Faces/characters are procedural and still read as stylised; review against `3d-model-sculptor`,
      `procedural-3d-models`, `build-rigged-game-assets`, `game-dev-character-model`.
   8. Dev-only warning in the Studio: "Multiple instances of Three.js being imported".
-- **Tests:** `bash tests/playwright/run-all.sh` (16 suites, see `tests/playwright/README.md`).
+  9. **Objects not placed on the wall / floor / ceiling — pass 2.** Only the Foundry and Guard Post use
+     `mountOnWall`; everything else is hand-typed coordinates against sculpted rock that recedes up to
+     0.3 m, so drift comes back whenever geometry changes. Remaining from `floaters.json`:
+     Hollowdeep mine timbers (instanced boxes 0.35–2.2 m off floor/ceiling: posts must stand on the
+     floor and caps must bear on the rock), rubble icosahedra with nothing under them, a Great Cavern
+     stalactite 0.18 m short, camp tent 0.11 m above a slope, a 0.11 m gap at the shaft top
+     (-6.5, 8.5, -19.8), a small castle fitting at (223.2, -18.5, -109.6). Also not covered by the
+     audit yet: props in rooms other than the 10 test spots, every Deeps region beyond the sampled
+     spot, wall props inside `generators/` (mine, ruin), notes/plaques/boards, weapon racks and
+     shelves, physics props after they settle (`props.js`), and objects whose own rotation tilts
+     them off a wall. Fix rule: anything hung on rock goes through `mountOnWall` / `pushToSurface`
+     at build time (never a fixed offset from a nominal wall), anything standing samples the floor
+     under its whole footprint, and every new placement is covered by the audit.
+  10. **Sword / combat input must never silently fail.** Extend `sword.cjs` to: the real title →
+      cutscene → creator → play flow (not the `play()` dev hook), alt-tab / window blur mid-swing,
+      Esc → Resume, opening and closing every window quickly (Tab-Tab, I-I, J-J, trade, inspect,
+      note), holding a prop then pressing R, swinging while guarding, and the artifact iframe in
+      Safari (no pointer lock). Any input the game ignores must show why (toast or prompt).
+- **Tests:** `bash tests/playwright/run-all.sh` (19 suites incl. `sword`, `swordtouch`, `floaters`;
+  see `tests/playwright/README.md`).
   They drive the game through `window.deepseam` dev hooks with real input. Add suites as you fix.
 
 ## Target state
@@ -187,7 +220,8 @@ and 9 (and at the end).
    `tests/playwright/run-all.sh`; record draw calls / triangles per area (`drawprobe`) and console
    output as the baseline in `docs/skill-ledger.md`. Wire `npm test` to the Playwright runner.
 1. **Stability and state (A, B, J-persistence).** Mode machine, pointer lock, pause, death/respawn,
-   checkpoints, every open/close path of every screen, save/load of every system (Deeps regions,
+   checkpoints, every open/close path of every screen (including fast open-close and pointer-lock
+   loss: open issue 10), save/load of every system (Deeps regions,
    creatures, bosses, chests, castle, merchants' stock and scrip, quests, journal). Add the 3 named
    save slots + Export/Import JSON + versioned migration. Monkey and UI-chaos suites must run clean
    for 3 consecutive runs.
@@ -206,7 +240,10 @@ and 9 (and at the end).
    starting kits, 6 bonus points, Studio import; level-up flow; derived stats; paper doll matches
    equipment. Characters/creatures/weapons pass `3d-model-sculptor` budgets (≤ 8k triangles per
    dressed figure) and look right up close and at 15 m.
-6. **World, levels, graphics, performance (C, D, F).** Every region and room: lighting mood, fog,
+6. **World, levels, graphics, performance (C, D, F).** First, placement pass 2 (open issue 9): extend
+   `floaters.cjs` to sample every room and many spots per Deeps region (walk each region's cells so
+   every stream cell is loaded once), fix every flagged object at its code site, then screenshot each
+   fixed item. Then every region and room: lighting mood, fog,
    materials, seams between streamed chunks, landmarks and wayfinding (no quest markers), the
    Deeps map in the Map tab, the stale objective chip. Performance budgets met (see below) on the
    Medium preset; Low/High presets correct. → Publish.
@@ -227,7 +264,10 @@ and 9 (and at the end).
       pass 3 runs in a row.
 - [ ] Zero console errors and zero warnings (other than SwiftShader GPU-stall notices) in every suite.
 - [ ] No reproducible fall-through, stuck spot, soft-lock, or UI state where the mouse/touch look stops
-      working.
+      working; `sword` and `swordtouch` pass every situation (the sword always swings or says why).
+- [ ] `floaters` reports 0 floating objects across every room and every Deeps region (each intentional
+      exception allow-listed in the script with a reason), and screenshots of wall props show them
+      flush.
 - [ ] All three endings reachable from a fresh New Expedition; every boss defeatable; every merchant
       trade works; save/load restores every system exactly.
 - [ ] Performance on the Medium preset (headless measurement): ≤ 300 draw calls and ≤ 400k triangles

@@ -22,6 +22,7 @@ export class Input {
     this.moveX = 0;
     this.moveZ = 0;
     this._touchAt = -1e9;
+    this._selfUnlock = false;   // the game (not the player's Esc) asked for the current release
 
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
@@ -52,26 +53,38 @@ export class Input {
     // Right mouse draws runes (spells.js).
     document.addEventListener('contextmenu', (e) => e.preventDefault());
 
+    // Safari (and sandboxed iframes) may refuse pointer lock with only this event, no rejected
+    // promise: fall back to plain mouse-look so clicks still reach the game.
+    document.addEventListener('pointerlockerror', () => { if (this._wantLock) this._fallbackLock(); });
     document.addEventListener('pointerlockchange', () => {
+      this._wantLock = false;
       this.locked = document.pointerLockElement === this.canvas;
       if (!this.locked) { this.keys.clear(); this.rightDown = false; this.leftDown = false; }
-      if (this.onLockChange) this.onLockChange(this.locked);
+      // A release the game asked for (opening a window) is told apart from the player pressing Esc:
+      // if the window closed again before the browser confirmed the release, the game re-captures.
+      const self = !this.locked && this._selfUnlock;
+      this._selfUnlock = false;
+      if (this.onLockChange) this.onLockChange(this.locked, self);
     });
   }
 
   noteTouch() { this._touchAt = performance.now(); }
   _synthetic() { return this.touch && performance.now() - this._touchAt < 900; }
 
+  _fallbackLock() {
+    this._wantLock = false;
+    if (this.locked) return;
+    this.fallback = true;
+    this.locked = true;
+    if (this.onLockChange) this.onLockChange(true);
+  }
+
   lock() {
     // Some embedded pages refuse pointer lock: fall back to plain mouse-look
     // (movementX/Y still arrive) rather than leaving the player stuck on pause.
-    const fallback = () => {
-      if (this.locked) return;
-      this.fallback = true;
-      this.locked = true;
-      if (this.onLockChange) this.onLockChange(true);
-    };
+    const fallback = () => this._fallbackLock();
     if (this.touch) { fallback(); return; } // phones: no pointer to lock
+    this._wantLock = true;
     try {
       const p = this.canvas.requestPointerLock();
       if (p && p.catch) p.catch(fallback);
@@ -80,7 +93,7 @@ export class Input {
 
   unlock() {
     if (this.fallback && this.locked) { this.locked = false; if (this.onLockChange) this.onLockChange(false); return; }
-    if (document.pointerLockElement) document.exitPointerLock();
+    if (document.pointerLockElement) { this._selfUnlock = true; document.exitPointerLock(); }
   }
 
   down(code) { return this.keys.has(code); }
