@@ -274,6 +274,10 @@ export class Player {
     if (overlapsAny(test, slim, solids)) return false;
     c.y = top + h.y + 0.003;
     if (this.vel.y < 0) this.vel.y = 0;
+    // Standing on what we just stepped onto. Without this, a rise frame has no downward sweep to
+    // register ground, and over cave terrain _terrain() "walks you downhill" back under the step:
+    // every bridge and stair over the Deeps became a wall.
+    if (reach === STEP_HEIGHT) { this.grounded = true; this.groundBody = hit.body || null; }
     return true;
   }
 

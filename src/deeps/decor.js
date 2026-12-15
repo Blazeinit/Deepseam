@@ -175,22 +175,53 @@ export function riverWaterMaterial() {
  * An arched stone bridge from (ax, ay, az) to (bx, by, bz), deck `w` wide. Adds deck colliders
  * (stepped so the controller walks it) and parapets. Returns { group, boxes }.
  */
-export function stoneBridge(physics, a, b, { w = 3.2, seed = 4, mat = null } = {}) {
+export function stoneBridge(physics, a, b, { w = 3.2, seed = 4, mat = null, floorAt = null } = {}) {
   const K = decorKit();
   const stone = mat || K.rock;
   const g = new THREE.Group();
   const dx = b[0] - a[0], dz = b[2] - a[2];
   const len = Math.hypot(dx, dz);
   const yaw = Math.atan2(dx, dz);
-  const boxes = [];
+  const boxes = [], decks = [];
   const SEG = Math.max(6, Math.round(len / 1.2));
   const r = rng(seed);
   const deckGeo = withRockAttrs(new THREE.BoxGeometry(w, 0.5, len / SEG + 0.05));
   const capGeo = withRockAttrs(new THREE.BoxGeometry(0.4, 0.7, len / SEG + 0.04));
-  for (let i = 0; i < SEG; i++) {
+  // Deck heights: a gentle arch (rises up to 1.2 m at mid-span), never below the ground under a
+  // stone (the banks undulate: a stone sunk into a rising bank is a wall), and never more than a
+  // comfortable step above its neighbour (player STEP_HEIGHT is 0.35; creatures need less).
+  const ux = dx / len, uz = dz / len, seg = len / SEG;
+  const E = floorAt ? 6 : 0; // landing stones past each end, where the bank falls away
+  const groundUnder = (t) => {
+    if (!floorAt) return -Infinity;
+    const x = a[0] + dx * t, z = a[2] + dz * t;
+    let gmax = -Infinity;
+    for (const sa of [-0.5, 0, 0.5]) for (const sw of [-0.5, 0, 0.5]) {
+      gmax = Math.max(gmax, floorAt(x + ux * sa * seg + uz * sw * w, z + uz * sa * seg - ux * sw * w));
+    }
+    return gmax;
+  };
+  const stones = [];
+  for (let i = -E; i < SEG + E; i++) {
     const t = (i + 0.5) / SEG;
-    // Gentle arch: rises 1.2 m at mid-span above the straight line between the ends.
-    const y = a[1] + (b[1] - a[1]) * t + Math.sin(t * Math.PI) * Math.min(1.6, len * 0.05);
+    const gnd = groundUnder(t);
+    const arch = i >= 0 && i < SEG ? a[1] + (b[1] - a[1]) * t + Math.sin(t * Math.PI) * Math.min(1.6, len * 0.05) : -Infinity;
+    stones.push({ i, t, gnd, y: Math.max(arch, gnd + 0.05) });
+  }
+  const MAX_RISE = 0.25;
+  for (let pass = 0; pass < 3; pass++) {
+    for (let k = 1; k < stones.length; k++) stones[k].y = Math.max(stones[k].y, stones[k - 1].y - MAX_RISE);
+    for (let k = stones.length - 2; k >= 0; k--) stones[k].y = Math.max(stones[k].y, stones[k + 1].y - MAX_RISE);
+  }
+  // Keep the span, plus landing stones outward only while they still stand proud of the ground.
+  const keep = stones.filter((st) => st.i >= 0 && st.i < SEG);
+  for (const dir of [-1, 1]) {
+    const out = dir < 0 ? stones.filter((st) => st.i < 0).reverse() : stones.filter((st) => st.i >= SEG);
+    for (const st of out) { if (st.y - st.gnd < 0.08) break; keep.push(st); }
+  }
+  for (const st of keep) {
+    const t = st.t;
+    const y = st.y;
     const x = a[0] + dx * t, z = a[2] + dz * t;
     const deck = new THREE.Mesh(deckGeo, stone);
     deck.position.set(x, y - 0.25, z); deck.rotation.y = yaw;
@@ -206,7 +237,8 @@ export function stoneBridge(physics, a, b, { w = 3.2, seed = 4, mat = null } = {
     // Collider: an axis-aligned slab under this deck segment (bridges run roughly along x or z).
     const hx = Math.abs(Math.sin(yaw)) * (len / SEG) / 2 + Math.abs(Math.cos(yaw)) * w / 2;
     const hz = Math.abs(Math.cos(yaw)) * (len / SEG) / 2 + Math.abs(Math.sin(yaw)) * w / 2;
-    boxes.push(physics.addStatic(makeBox(x - hx, y - 0.6, z - hz, x + hx, y, z + hz)));
+    const deckBox = physics.addStatic(makeBox(x - hx, y - 0.6, z - hz, x + hx, y, z + hz));
+    boxes.push(deckBox); decks.push(deckBox);
     // Parapet colliders keep you on the deck.
     for (const side of [-1, 1]) {
       const px = x + Math.cos(yaw) * side * (w / 2), pz = z - Math.sin(yaw) * side * (w / 2);
@@ -219,7 +251,10 @@ export function stoneBridge(physics, a, b, { w = 3.2, seed = 4, mat = null } = {
   rib.position.set((a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 0.9, (a[2] + b[2]) / 2);
   rib.rotation.y = yaw + Math.PI / 2;
   g.add(rib);
-  return { group: g, boxes };
+  // Walkable ends (deck top at the outermost stones), for route tests and AI.
+  keep.sort((p, q) => p.t - q.t);
+  const end = (st) => [a[0] + dx * st.t, st.y, a[2] + dz * st.t];
+  return { group: g, boxes, decks, ends: [end(keep[0]), end(keep[keep.length - 1])] };
 }
 
 export { withRockAttrs };

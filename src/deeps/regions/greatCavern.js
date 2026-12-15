@@ -205,10 +205,13 @@ export const GREAT_CAVERN = {
       const xc = riverX(z);
       const ax = xc - 12, bx = xc + 12;
       const a = [ax, f.floorAt(ax, z) + 0.05, z], b = [bx, f.floorAt(bx, z) + 0.05, z];
-      const br = stoneBridge(G.physics, a, b, { w: 3.4, seed: Math.abs(z) });
+      const br = stoneBridge(G.physics, a, b, { w: 3.4, seed: Math.abs(z), floorAt: (x, zz) => f.floorAt(x, zz) });
       content.add(br.group);
       region.bridges.push(br);
     }
+    // Creatures walk the field, not physics: give them the decks as ground (creatures.js _ground).
+    region.walkBoxes = region.bridges.flatMap((b) => b.decks);
+    region.walkLinks = region.bridges.map((b) => b.ends); // crossings a blocked chaser routes through
 
     // Wading: the river slows you and muffles your steps.
     region.updaters.push(() => {

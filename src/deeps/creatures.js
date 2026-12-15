@@ -123,6 +123,8 @@ function buildBat() {
   return { root, wings };
 }
 
+const DETOUR = [0.7, -0.7, 1.4, -1.4, 2.1, -2.1]; // radians off the direct line
+
 export class Creature {
   constructor(mgr, type, x, z, { id, region, home = null } = {}) {
     this.mgr = mgr;
@@ -239,16 +241,85 @@ export class Creature {
     }
   }
 
+  /** Walkable height under (x, z): the cave floor, or a bridge deck within a step of us. */
+  _ground(x, z) {
+    let fl = this.field.floorAt(x, z);
+    const wb = this.region.walkBoxes;
+    if (wb) for (let i = 0; i < wb.length; i++) {
+      const b = wb[i];
+      if (x < b.min.x || x > b.max.x || z < b.min.z || z > b.max.z) continue;
+      if (b.max.y > fl && b.max.y - this.pos.y < 0.6) fl = b.max.y;
+    }
+    return fl;
+  }
+
   /** Wall-aware step toward a heading; returns true if it moved. */
   _move(dx, dz, dt, speed) {
     const f = this.field, r = this.T.radius + 0.1;
     const nx = this.pos.x + dx * speed * dt, nz = this.pos.z + dz * speed * dt;
     let moved = false;
-    if (f.sdfAt(nx, this.pos.z) < -r && Math.abs(f.floorAt(nx, this.pos.z) - this.pos.y) < 0.9) { this.pos.x = nx; moved = true; }
-    if (f.sdfAt(this.pos.x, nz) < -r && Math.abs(f.floorAt(this.pos.x, nz) - this.pos.y) < 0.9) { this.pos.z = nz; moved = true; }
-    const fl = f.floorAt(this.pos.x, this.pos.z);
+    // Walkable: clear of walls, and no steeper than ~52 degrees (the player's limit) unless it's a
+    // step of a stair or bridge deck. Otherwise chasers slid down sheer banks into the river.
+    const g0 = this._ground(this.pos.x, this.pos.z);
+    const ok = (gx, gz, step) => { const g = this._ground(gx, gz); return Math.abs(g - this.pos.y) < 0.9 && Math.abs(g - g0) <= Math.max(0.3, Math.abs(step) * 1.3); };
+    if (f.sdfAt(nx, this.pos.z) < -r && ok(nx, this.pos.z, nx - this.pos.x)) { this.pos.x = nx; moved = true; }
+    if (f.sdfAt(this.pos.x, nz) < -r && ok(this.pos.x, nz, nz - this.pos.z)) { this.pos.z = nz; moved = true; }
+    const fl = this._ground(this.pos.x, this.pos.z);
     this.pos.y += (fl - this.pos.y) * Math.min(1, dt * 12);
     return moved;
+  }
+
+  /**
+   * Chase step that doesn't grind into walls or ledges (enemy-ai-combat: steering): when the direct
+   * line is blocked, fan out left/right (keeping whichever side worked last); if nothing works for
+   * 2.5 s, give up, go home and stay calm for a moment instead of standing stuck forever.
+   */
+  _chaseStep(ux, uz, dt, speed, dist) {
+    // Routing through a crossing (bridge): head for its near end, then its far end.
+    if (this.via0) {
+      const w = this.via0, vx = w[0] - this.pos.x, vz = w[2] - this.pos.z, vd = Math.hypot(vx, vz);
+      if (vd < 1.0) { this.via0 = this.via1; this.via1 = null; if (!this.via0) this.bestDist = Infinity; }
+      else { this._turnTo(Math.atan2(vx, vz), dt, 8); ux = vx / vd; uz = vz / vd; }
+    } else {
+      // Progress watchdog: sliding along a bank isn't "blocked", but it isn't getting closer either.
+      if (!(dist < (this.bestDist ?? Infinity) - 0.3)) this.noProg = (this.noProg || 0) + dt;
+      else { this.bestDist = dist; this.noProg = 0; }
+      if (this.noProg > 1.5) { this.noProg = 0; this.bestDist = dist; if (this._routeVia()) return true; }
+    }
+    if (this._move(ux, uz, dt, speed)) { this.stuckT = 0; return true; }
+    if (!this.via0 && this._routeVia()) return true;
+    const side = this.detour || 1;
+    for (let k = 0; k < DETOUR.length; k++) {
+      const a = DETOUR[k] * side, c = Math.cos(a), s = Math.sin(a);
+      if (this._move(ux * c - uz * s, ux * s + uz * c, dt, speed)) { this.detour = a < 0 ? -1 : 1; this.stuckT = Math.max(0, (this.stuckT || 0) - dt); return true; }
+    }
+    this.stuckT = (this.stuckT || 0) + dt;
+    if (this.stuckT > 2.5) {
+      this.stuckT = 0; this.aware = false; this.calm = 4; this.state = 'wander'; this.t = 6;
+      this.wanderTo.copy(this.home); this.via0 = this.via1 = null; attackTokens.release(this);
+    }
+    return false;
+  }
+
+  /** Blocked on the wrong side of a river/chasm: pick the crossing that brings us closer to you. */
+  _routeVia() {
+    const links = this.region.walkLinks, you = G.player.feet;
+    if (!links) return false;
+    const dYou = Math.hypot(you.x - this.pos.x, you.z - this.pos.z);
+    let best = null, bestCost = Infinity, far = null;
+    for (let i = 0; i < links.length; i++) {
+      for (let e = 0; e < 2; e++) {
+        const near = links[i][e], other = links[i][1 - e];
+        const toNear = Math.hypot(near[0] - this.pos.x, near[2] - this.pos.z);
+        const farToYou = Math.hypot(other[0] - you.x, other[2] - you.z);
+        if (farToYou >= dYou || toNear > 40) continue; // must actually help, and be nearby
+        const cost = toNear + farToYou;
+        if (cost < bestCost) { bestCost = cost; best = near; far = other; }
+      }
+    }
+    if (!best) return false;
+    this.via0 = best; this.via1 = far;
+    return true;
   }
 
   _turnTo(yaw, dt, rate = 6) {
@@ -278,13 +349,14 @@ export class Creature {
     const p = G.player;
     let sense = T.sense * (p.crouched ? 0.55 : 1) * (G.quest.state.torchLit ? 1.25 : 0.8);
     if (Math.abs(dy) > 3.5) sense = 0;
+    if (this.calm > 0) { this.calm -= dt; sense = 0; }
     if (!this.aware && dist < sense) {
       this.aware = true;
       if (this.type === 'crawler') G.audio.chitter(this.pos); else if (this.type === 'bat') G.audio.squeak(this.pos);
       else if (this.T.faction) { G.audio.alertSting && G.audio.alertSting(); G.toast(`${this.T.name}: "There! Get them!"`, 'warn', 1800); } else G.audio.growl(this.pos, 0.9);
       this._alertAllies();
     }
-    if (this.aware && (dist > T.sense * 2.6 || Math.abs(dy) > 5 || this.home.distanceTo(this.pos) > 34)) { this.aware = false; this.state = 'idle'; attackTokens.release(this); }
+    if (this.aware && (dist > T.sense * 2.6 || Math.abs(dy) > 5 || this.home.distanceTo(this.pos) > 34)) { this.aware = false; this.state = 'idle'; this.via0 = this.via1 = null; this.bestDist = Infinity; attackTokens.release(this); }
     if (this.knock > 0) { this.knock -= dt; this._move(this.kx, this.kz, dt, 4); }
 
     this.t -= dt;
@@ -326,7 +398,7 @@ export class Creature {
         const tok = dist < T.reach + 2.2 && attackTokens.request(this);
         if (tok && dist < T.reach) { this.state = 'windup'; this.t = T.windup; if (this.type !== 'skeleton' && !this.T.faction) G.audio.growl(this.pos, this.type === 'crawler' ? 2 : 1); break; }
         const hold = tok ? 0 : T.reach + 1.4;
-        if (dist > hold) { speed = T.speed; this._move(dx / (dist || 1), dz / (dist || 1), dt, speed); }
+        if (dist > hold) { speed = T.speed; this._chaseStep(dx / (dist || 1), dz / (dist || 1), dt, speed, dist); }
         else { speed = T.speed * 0.4; this._move(-dz / (dist || 1), dx / (dist || 1), dt, speed); }
         break;
       }
