@@ -68,11 +68,11 @@ function mats() {
     winLit: new THREE.MeshStandardMaterial({ map: lit, emissiveMap: lit, emissive: 0xffffff, emissiveIntensity: 1.35, roughness: 0.4 }),
     winDark: new THREE.MeshStandardMaterial({ map: dark, roughness: 0.3, metalness: 0.2 }),
     lantern: new THREE.MeshStandardMaterial({ color: 0xffd08a, emissive: 0xffb050, emissiveIntensity: 2.4, roughness: 0.3 }),
-    paving: ML.get('stone', { color: 0x8a8274, repeat: [1, 1] }),
   };
-  // Paving lies on the cave floor: pull it toward the camera in the depth test instead of
-  // lifting it (lifting floats it off the slopes).
-  M.paving = M.paving.clone(); M.paving.polygonOffset = true; M.paving.polygonOffsetFactor = -2; M.paving.polygonOffsetUnits = -2;
+  // Flagstones: worn ashlar laid on the cave floor, pulled toward the camera in the depth test
+  // instead of lifted (lifting would float it off the slopes).
+  const F = ashlarTextures(29, [104, 98, 90]);
+  M.paving = new THREE.MeshStandardMaterial({ map: F.map, bumpMap: F.bump, bumpScale: 2.5, roughness: 0.95, color: 0x8c8478, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   return M;
 }
 
@@ -261,9 +261,9 @@ export function buildTallowQuay(region) {
     for (let z = -94; z <= -39; z += 0.5, row++) {
       const x = laneX(z), dxdz = (laneX(z + 0.25) - laneX(z - 0.25)) / 0.5, n = Math.hypot(1, dxdz);
       const nx = 1 / n, nz = -dxdz / n; // perpendicular to the lane direction
-      for (const s of [-1, 1]) { const px = x + nx * s * W / 2, pz = z + nz * s * W / 2; pos.push(px, fl(px, pz) + 0.02, pz); uv.push((s + 1) * W / 4, v); }
+      for (const s of [-1, 1]) { const px = x + nx * s * W / 2, pz = z + nz * s * W / 2; pos.push(px, fl(px, pz) + 0.02, pz); uv.push((s + 1) * W / 2 / 1.6, v); }
       if (row) { const b = row * 2; idx.push(b - 2, b, b - 1, b - 1, b, b + 1); }
-      v += 0.25;
+      v += 0.5 / 1.6;
     }
     const lane = new THREE.BufferGeometry();
     lane.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -272,7 +272,7 @@ export function buildTallowQuay(region) {
     const sq = new THREE.PlaneGeometry(10, 13, 20, 26).rotateX(-Math.PI / 2);
     const sp = sq.attributes.position;
     for (let i = 0; i < sp.count; i++) { const x = TALLOW_QUAY.square.x - 1 + sp.getX(i), z = TALLOW_QUAY.square.z + sp.getZ(i); sp.setXYZ(i, x, fl(x, z) + 0.02, z); }
-    const suv = sq.attributes.uv; for (let i = 0; i < suv.count; i++) suv.setXY(i, suv.getX(i) * 2.5, suv.getY(i) * 3.2);
+    const suv = sq.attributes.uv; for (let i = 0; i < suv.count; i++) suv.setXY(i, suv.getX(i) * 10 / 1.6, suv.getY(i) * 13 / 1.6);
     sq.computeVertexNormals();
     for (const geo of [lane, sq]) { const mesh = new THREE.Mesh(geo, m.paving); mesh.receiveShadow = true; mesh.userData.noRay = true; content.add(mesh); }
   }
@@ -298,7 +298,7 @@ export function buildTallowQuay(region) {
     addHitbox(house.door, 1.1, 2.1, 0.4);
     usable(house.door, { prompt: () => ({ text: '[E] Knock', sub: 'A house on Tallow Quay' }), use: () => { G.audio.knock ? G.audio.knock() : G.audio.grab(); G.toast(h.knock, '', 4200); } });
     // Lit ground-floor windows spill onto the lane.
-    if (house.lit[0]) pools.add(fx - h.side * 1.4, h.z, 1.8, 0xffa860, 0.35);
+    if (house.lit[0]) pools.add(fx - h.side * 1.4, h.z, 1.8, 0xffa860, 0.2);
   }
 
   // The Guttered Wick: the tavern facing the square.
@@ -333,7 +333,7 @@ export function buildTallowQuay(region) {
     board.material = [face, face, m.timber, m.timber, m.timber, m.timber];
     board.position.set(signX, base + 2.9, signZ);
     content.add(board);
-    pools.add(sx - 2.2, sz - 1.6, 2.6, 0xffa050, 0.5);
+    pools.add(sx - 2.2, sz - 1.6, 2.6, 0xffa050, 0.24);
     lamps.push(lampPost(stat, sx - 1.2, fl(sx - 1.2, sz - 3.4), sz - 3.4, -Math.PI / 2));
   }
 
@@ -362,7 +362,7 @@ export function buildTallowQuay(region) {
     lamps.push(lampPost(stat, x, fl(x, z), z, side > 0 ? -Math.PI / 2 : Math.PI / 2));
     side = -side;
   }
-  for (const L of lamps) { pools.add(L.x, L.z, 3.6, 0xffa458, 0.9); G.physics.addStatic(makeBox(L.x - 0.2, fl(L.x, L.z), L.z - 0.2, L.x + 0.2, fl(L.x, L.z) + 2.6, L.z + 0.2)); }
+  for (const L of lamps) { pools.add(L.x, L.z, 3.4, 0xffa458, 0.42); G.physics.addStatic(makeBox(L.x - 0.2, fl(L.x, L.z), L.z - 0.2, L.x + 0.2, fl(L.x, L.z) + 2.6, L.z + 0.2)); }
 
   // Residents at their work (person() breathes and turns its head to you).
   const folk = [
@@ -389,7 +389,7 @@ export function buildTallowQuay(region) {
     const t = (performance.now() - t0) / 1000;
     for (const L of lamps) L.l.intensity = L.base * flicker(t * 0.9, L.seed, 0.12);
     const you = G.player.feet;
-    for (const p of folk) p.update(t, you);
+    for (const p of folk) { const d2 = (p.root.position.x - you.x) ** 2 + (p.root.position.z - you.z) ** 2; p.root.visible = d2 < 45 * 45; if (p.root.visible) p.update(t, you); }
   });
   return { lamps: lamps.length, houses: HOUSES.length + 1 };
 }

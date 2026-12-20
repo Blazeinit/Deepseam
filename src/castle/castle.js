@@ -23,6 +23,7 @@ import { worldScaleBoxUVs } from '../textures.js';
 import { registerLight, flicker } from '../lighting.js';
 import { glowTexture } from '../world.js';
 import { buildFigure } from '../figure.js';
+import { bakeStandingFigure } from '../characters/bakeFigure.js';
 import { buildModel } from '../models.js';
 import { ITEMS } from '../data/items.js';
 import { Lock, usable, lockedUsable, addHitbox } from '../interactables.js';
@@ -224,12 +225,13 @@ export function person(group, x, y, z, yaw, look) {
   fig.root.position.set(x, y, z);
   fig.root.rotation.y = yaw;
   fig.root.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+  fig.arms[0].shoulder.rotation.set(0.1, 0, -0.12);
+  fig.arms[1].shoulder.rotation.set(0.1, 0, 0.12);
+  bakeStandingFigure(fig); // ~60 draw calls -> ~10; the head still turns to follow you
   const hit = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.75, 0.7), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   hit.position.y = 0.88;
   fig.root.add(hit);
   group.add(fig.root);
-  fig.arms[0].shoulder.rotation.set(0.1, 0, -0.12);
-  fig.arms[1].shoulder.rotation.set(0.1, 0, 0.12);
   const ph = Math.random() * 10;
   return {
     fig, root: fig.root,
@@ -557,6 +559,26 @@ export function buildCastle(region) {
   });
   mergeStatic(group);
   const people = [guard, qm, al, fenceP, ...folk];
+  // threejs-performance: bake the static sub-assemblies (brazier stands, crates, racks, the throne,
+  // shelves...) into the castle's per-material meshes. Anything that moves, toggles or answers E
+  // stays separate: the portcullis, grates, keep gate, lever, people, usable/hitbox objects; flame
+  // sprites and lights are lifted out first so their updaters keep working.
+  {
+    const live = new Set([port, grate, kgate, lever, ...people.map((p) => p.root)]);
+    const bake = new THREE.Group(); group.add(bake);
+    for (const c of [...group.children]) {
+      if (!c.isGroup || c === bake || live.has(c)) continue;
+      let interactive = false; c.traverse((o) => { if (o.userData.interact || o.userData.hitbox) interactive = true; });
+      if (interactive) continue;
+      const lift = []; c.traverse((o) => { if (o.isSprite || o.isLight || o.isPoints) lift.push(o); });
+      for (const o of lift) group.attach(o);
+      bake.attach(c);
+    }
+    const flat = flatten(bake);
+    group.remove(bake);
+    flat.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
+    group.add(flat);
+  }
   region.updaters.push((dt) => {
     const t = performance.now() / 1000;
     const you = G.player.feet;
