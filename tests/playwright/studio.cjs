@@ -9,7 +9,7 @@ const P = process.argv[2] || 'stu', kind = process.argv[3] || 'desk';
   const errs = [], logs = [];
   page.on('pageerror', e => errs.push('pageerror: ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' | ')));
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); else if (m.type() === 'warning' || m.type() === 'info') logs.push(m.type() + ': ' + m.text().slice(0, 160)); });
-  await page.goto('http://localhost:5173/creator.html'); await page.waitForTimeout(9000);
+  await page.goto((process.env.DEEPSEAM_URL || 'http://localhost:5173/') + 'creator.html'); await page.waitForTimeout(9000);
   await page.screenshot({ path: `${P}_a.png` });
   const click = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return 'missing ' + s; e.click(); return 'ok'; }, sel);
   await page.fill('#st-name', 'Iska');

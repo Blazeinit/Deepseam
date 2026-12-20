@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const errs = [];
   page.on('pageerror', e => errs.push('pageerror: ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' | ')));
   page.on('console', m => { if ((m.type() === 'error') && !/GPU stall|GL Driver/.test(m.text())) errs.push(m.text().slice(0, 200)); });
-  await page.goto('http://localhost:5173/');
+  await page.goto((process.env.DEEPSEAM_URL || 'http://localhost:5173/'));
   await page.waitForTimeout(9000);
   await page.evaluate(() => { const d = window.deepseam; d.play(); const p = d.G.player; p.maxHp = 9999; p.hp = 9999; window.__hits = []; const orig = d.G.hurtPlayer; d.G.hurtPlayer = (h) => { window.__hits.push(h.source); return {}; }; });
   const counts = await page.evaluate(() => window.deepseam.G.creatureManagers.map((m) => [m.region.id, m.list.map((c) => c.type).join(',')]));

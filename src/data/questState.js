@@ -68,6 +68,7 @@ function freshState() {
       keepLoot1: false,
       keepLoot2: false,
       duskholdReached: false,
+      tallowQuayReached: false,
       grottoReached: false,
       hollowdeepReached: false,
       barrowReached: false,

@@ -14,6 +14,7 @@ import { registerLight, flicker } from '../../lighting.js';
 import { WORLD_SEED, EAST_CRACK, EAST_GALLERY, SW_CRAWL, SE_STAIR } from '../links.js';
 import { scatterDecor, crystalSpire, decorKit, riverWaterMaterial, stoneBridge } from '../decor.js';
 import { buildCastle } from '../../castle/castle.js';
+import { buildTallowQuay, TALLOW_QUAY } from '../../town/tallowQuay.js';
 import { CreatureManager } from '../creatures.js';
 import { chest, crackedWall } from '../features.js';
 import { MaterialLibrary as ML } from '../../graphics/MaterialLibrary.js';
@@ -79,7 +80,7 @@ export const GREAT_CAVERN = {
   ],
   pillars: [[150, 40, 6.5], [262, 66, 7.5], [170, -52, 5], [334, -28, 6], [252, -58, 4.2], [128, -30, 3.6]],
   floorMod,
-  decorAvoid: [[CASTLE.x, CASTLE.z + 8, 48]],
+  decorAvoid: [[CASTLE.x, CASTLE.z + 8, 48], [258, -66, 32]], // castle; Tallow Quay's lanes
   decor(region, x0, z0, size) {
     // Crystals cluster around the spires; glowcaps by the western bay and the river.
     let crystals = 0, mat = null;
@@ -104,6 +105,9 @@ export const GREAT_CAVERN = {
     { id: 'duskhold', title: 'Duskhold', sub: 'The castle in the cliff · Lower Ward, Bailey, Keep', flag: 'duskholdReached',
       box: [180, -24, -148, 250, 20, -95], fog: 0x120d0a, density: 0.016, ambient: 0.75, drone: 88,
       checkpoint: { x: 225, y: -4, z: -117, yaw: Math.PI } },
+    { id: 'tallow_quay', title: 'Tallow Quay', sub: 'The lamp-lit lanes below Duskhold', flag: 'tallowQuayReached',
+      box: [238, -26, -94, 282, 12, -38], fog: 0x140f0c, density: 0.012, ambient: 0.6, drone: 80,
+      checkpoint: { x: 262, y: -12, z: -66, yaw: Math.PI / 2 } },
     { id: 'great_cavern', title: 'The Great Cavern', sub: 'The Hollow Sea · the heart of the Deeps', flag: 'greatCavernReached',
       box: [60, -40, -150, 396, 60, 150], fog: 0x18222c, density: 0.0088, ambient: 0.7, drone: 64,
       checkpoint: { x: 72, y: -6.5, z: -2, yaw: -Math.PI / 2 } },
@@ -153,6 +157,7 @@ export const GREAT_CAVERN = {
 
     // Duskhold, carved into the north cliff.
     region.castle = buildCastle(region);
+    region.town = buildTallowQuay(region);
 
     // --- The bandit camp in the West Bay: tents, a cookfire, a strongbox; they rob the river road.
     const cm = new CreatureManager(region);

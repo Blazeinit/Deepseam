@@ -10,7 +10,7 @@ const portrait = process.argv[3] === 'portrait';
   const errs = [];
   page.on('pageerror', e => errs.push('pageerror: ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' | ')));
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
-  await page.goto('http://localhost:5173/');
+  await page.goto((process.env.DEEPSEAM_URL || 'http://localhost:5173/'));
   await page.waitForTimeout(7000);
   const cdp = await ctx.newCDPSession(page);
   const tp = (id, x, y) => ({ x, y, id, radiusX: 5, radiusY: 5, force: 1 });

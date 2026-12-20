@@ -10,7 +10,7 @@ const P = process.argv[2] || 'cc', kind = process.argv[3] || 'desk';
   const errs = [];
   page.on('pageerror', e => errs.push('pageerror: ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' | ')));
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
-  await page.goto('http://localhost:5173/' + (phone ? '?touch=1' : '')); await page.waitForTimeout(7000);
+  await page.goto((process.env.DEEPSEAM_URL || 'http://localhost:5173/') + (phone ? '?touch=1' : '')); await page.waitForTimeout(7000);
   const mode = () => page.evaluate(() => window.deepseam.mode());
   await page.evaluate(() => document.getElementById('start-btn').click()); await page.waitForTimeout(1200);
   for (let i = 0; i < 3; i++) { await page.keyboard.press('Space'); await page.waitForTimeout(700); }

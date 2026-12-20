@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
   const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   const errs = [];
   page.on('pageerror', e => errs.push('pageerror: ' + e.message));
-  await page.goto('http://localhost:5173/');
+  await page.goto((process.env.DEEPSEAM_URL || 'http://localhost:5173/'));
   await page.waitForTimeout(9000);
   const r = await page.evaluate(() => {
     const d = window.deepseam, G = d.G; d.play();

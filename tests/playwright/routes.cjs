@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   const errs = [], fails = [];
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-  await page.goto('http://localhost:5173/');
+  await page.goto((process.env.DEEPSEAM_URL || 'http://localhost:5173/'));
   await page.waitForFunction(() => window.deepseam && window.deepseam.validate, null, { timeout: 60000 });
   await page.evaluate(() => { const d = window.deepseam; d.play(); d.G.player.hp = d.G.player.maxHp = 1e6; d.G.creatures && (d.G.creatures.frozen = true); });
   await page.mouse.click(320, 200); await page.waitForTimeout(500);

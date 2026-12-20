@@ -12,7 +12,7 @@ const TOUCH = process.argv[2] === 'touch';
   const errs = [], fails = [];
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-  await page.goto('http://localhost:5173/' + (TOUCH ? '?touch=1' : ''));
+  await page.goto((process.env.DEEPSEAM_URL || 'http://localhost:5173/') + (TOUCH ? '?touch=1' : ''));
   await page.waitForFunction(() => window.deepseam && window.deepseam.validate, null, { timeout: 60000 });
   const ev = (f, a) => page.evaluate(f, a);
   const wait = (ms) => page.waitForTimeout(ms);

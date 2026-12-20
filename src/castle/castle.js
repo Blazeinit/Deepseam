@@ -219,7 +219,7 @@ function banner(group, x, y, z, rotY, color, sigil = '#d8b070') {
 }
 
 /** A standing townsperson / merchant with breathing and a head that follows you. */
-function person(group, x, y, z, yaw, look) {
+export function person(group, x, y, z, yaw, look) {
   const fig = buildFigure(look);
   fig.root.position.set(x, y, z);
   fig.root.rotation.y = yaw;

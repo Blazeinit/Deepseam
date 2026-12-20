@@ -7,9 +7,11 @@
 set -u
 cd "$(dirname "$0")"
 mkdir -p out
-if ! curl -s -o /dev/null http://localhost:5173/; then
-  (cd ../.. && nohup npx vite --port 5173 > tests/playwright/out/vite.log 2>&1 &)
-  for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:5173/ && break; sleep 1; done
+PORT="${PORT:-5173}"
+export DEEPSEAM_URL="http://localhost:$PORT/"
+if ! curl -s -o /dev/null "$DEEPSEAM_URL"; then
+  (cd ../.. && nohup npx vite --port "$PORT" --strictPort > tests/playwright/out/vite.log 2>&1 &)
+  for i in $(seq 1 30); do curl -s -o /dev/null "$DEEPSEAM_URL" && break; sleep 1; done
 fi
 SUITES=("$@")
 [ ${#SUITES[@]} -eq 0 ] && SUITES=(e2e combat sword swordtouch save topics regions bolts enemies endings dsave deepslife uichaos monkey drawprobe floaters phone2 cc studio)

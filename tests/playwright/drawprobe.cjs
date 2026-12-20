@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const errs = [], BUDGET = 300;
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); });
   page.on('pageerror', (e) => errs.push(String(e).slice(0, 160)));
-  await page.goto('http://localhost:5173/'); await page.waitForTimeout(9000);
+  await page.goto((process.env.DEEPSEAM_URL || 'http://localhost:5173/')); await page.waitForTimeout(9000);
   const spots = JSON.parse(process.argv[2] || '[[462.7,-43.4,128.6],[420,null,20],[-2,0.1,5]]');
   for (const sp of spots) {
     const r = await page.evaluate(async ([x, y, z]) => {

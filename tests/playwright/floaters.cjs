@@ -13,7 +13,7 @@ const GAP = +(process.argv[3] || 0.06);
   const errs = [];
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
-  await page.goto('http://localhost:5173/');
+  await page.goto((process.env.DEEPSEAM_URL || 'http://localhost:5173/'));
   await page.waitForFunction(() => window.deepseam && window.deepseam.validate, null, { timeout: 60000 });
   await page.evaluate(() => window.deepseam.play());
   const spots = {

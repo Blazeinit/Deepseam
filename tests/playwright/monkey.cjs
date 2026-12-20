@@ -12,7 +12,7 @@ const SECS = +(process.argv[3] || 25);
     if (m.type() === 'error') errs.push(t.slice(0, 240));
     else if (m.type() === 'warning') warns.set(t.slice(0, 140), (warns.get(t.slice(0, 140)) || 0) + 1);
   });
-  await page.goto('http://localhost:5173/'); await page.waitForTimeout(9000);
+  await page.goto((process.env.DEEPSEAM_URL || 'http://localhost:5173/')); await page.waitForTimeout(9000);
   await page.evaluate(() => {
     const d = window.deepseam, G = d.G; d.play();
     G.input.lock = function () { this.fallback = true; this.locked = true; if (this.onLockChange) this.onLockChange(true); };   // headless: no real pointer lock

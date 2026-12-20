@@ -4,7 +4,7 @@ async function run(browser, name, script) {
   const errs = [];
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
   page.on('pageerror', e => errs.push('pageerror: ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' | ')));
-  await page.goto('http://localhost:5173/');
+  await page.goto((process.env.DEEPSEAM_URL || 'http://localhost:5173/'));
   await page.waitForFunction(() => window.deepseam && window.deepseam.validate, null, { timeout: 60000 });
   await page.evaluate(() => { deepseam.play(); deepseam.alwaysCast(true); });
   await page.waitForTimeout(600);
