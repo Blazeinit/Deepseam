@@ -530,6 +530,10 @@ export function buildCastle(region) {
     const m = buildModel(id === 'noble_signet' ? 'ring' : 'candlestick');
     m.scale.setScalar(1.6);
     m.position.set(x, K + 0.95, z);
+    // A ring is mostly hole: give the small loot a solid pick box so aiming at it works.
+    m.updateMatrixWorld(true);
+    const lb = new THREE.Box3().setFromObject(m), ls = lb.getSize(new THREE.Vector3()), lc = lb.getCenter(new THREE.Vector3());
+    addHitbox(m, Math.max(0.16, ls.x) / 1.6, Math.max(0.12, ls.y) / 1.6, Math.max(0.16, ls.z) / 1.6, (lc.x - x) / 1.6, (lc.y - m.position.y) / 1.6, (lc.z - z) / 1.6);
     group.add(m);
     usable(m, {
       prompt: () => ({ text: `[E] Steal ${ITEMS[id].name}`, sub: 'This belongs to the Keep. Honest merchants will know.' }),

@@ -182,6 +182,10 @@ buildGuardPost();
 
 // The Deeps: the vast streamed underground beyond Bram's cave (deeps/).
 const deeps = buildDeeps(scene, physics);
+// Everything usable out there (chests, the toll guard, merchants, levers, gates, ore, memory
+// fragments) lives in each region's content group: the E ray must test it too. Only `content`,
+// not the streamed rock chunks: those are large meshes and the ray reaches just 3 m anyway.
+for (const r of deeps.regions) interaction.targets.push(r.content);
 rooms.addShadowLight('flooded_tunnel', world.fireLight); // refresh its shadows only while you're in the cave
 let shadowTick = 0;
 let legacyHidden = false, propCullT = 0;
