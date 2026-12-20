@@ -220,7 +220,6 @@ function updateSafety(dt) {
     if (stuckT > 7) getUnstuck(true);
   }
 }
-const roomCulling = new RoomCulling([world.group]);
 G.deeps = deeps;
 
 // The living world: moths at the lights, rats on the floors, the mine settling, barks.
@@ -256,6 +255,9 @@ new CaveGenerator(scene, MAT.rockDark).populateCaveDetails(world.group, {
   area: [-10, -9, 10, 9], seed: 11, stalactites: 22, mushrooms: 5, surfaces: wallMeshes(world.group), probeY: 4.5,
   avoid: [[FIREPIT_POS.x, FIREPIT_POS.z, 2.4], [4.4, 2.7, 1.4], [-7, 7.6, 1.8], [-6.5, -9, 2]],
 });
+// Room culling buckets every world-group child by room, so it is built only once everything
+// static is in (the cave details above were added after it and drew from every room).
+const roomCulling = new RoomCulling([world.group]);
 // Friendly NPCs: a swing stops short of them; they object and think less of you.
 for (const [id, x, z, y, h] of [['bram', 4.4, 2.7, 0, 1.3]]) {
   melee.addTarget({
