@@ -22,6 +22,7 @@ import { NPCManager } from './npc.js';
 import { AmbientFX } from './fx.js';
 import { LivingWorld } from './livingWorld.js';
 import { buildDeeps } from './deeps/index.js';
+import { initLevels } from './blender/levelLoader.js';
 import { TradeWindow } from './economy/tradeUI.js';
 import { PerfOverlay } from './ui/perfOverlay.js';
 import { RoomCulling } from './rooms/roomCulling.js';
@@ -269,6 +270,7 @@ if (G.maren) {
 }
 // Two Slag Burrowers in the Foundry's warm slag (one by the hearth runnel, one by the vats).
 spawnBurrowers([[-12.2, -29.5, 9], [-3.2, -39.2, 9]]);
+initLevels(); // levels authored in Blender (public/levels/, docs/BLENDER.md)
 // Heal-over-time (bandages): a small list of active effects.
 const regenEffects = [];
 G.healOverTime = (amount, seconds) => regenEffects.push({ rate: amount / seconds, left: seconds });
@@ -1192,6 +1194,7 @@ if (import.meta.env.DEV) {
     saves,
     quickLoad,
     awakening,
+    exportGLB: (area) => import('./blender/exportArea.js').then((m) => m.exportGLB(area)), // area -> .glb for Blender
     wake() { hud.hideTitle(); audio.init(); torch.root.visible = false; setMode('waking'); awakening.start(); },
   };
 }
