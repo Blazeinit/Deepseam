@@ -14,7 +14,11 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # production build in dist/
 npm run validate   # checks every flag, item, note, clock and dialogue node the story references
+bash tests/playwright/run-all.sh   # browser regression suites (tests/playwright/README.md)
 ```
+
+**Blender:** build levels in Blender and see them live in the running game, or take any area of
+the game into Blender. Step-by-step guide: [docs/BLENDER.md](docs/BLENDER.md).
 
 ## Controls
 
@@ -202,7 +206,10 @@ src/data/            questState.js · dialogue.js · notes.js · lore.js · reci
 `deepseam.cast('triangle'|'circle'|'line-up'|'line-down')` · `deepseam.room()` ·
 `deepseam.talk('maren')` · `deepseam.read('ledger')` · `deepseam.quest.giveItem('gate_key')` ·
 `deepseam.quest.addXP('magic', 10)` · `deepseam.quest.setClock('flood', 0.8)` ·
-`deepseam.ending('vent')` · `deepseam.validate()` · `deepseam.G` (every system).
+`deepseam.ending('vent')` · `deepseam.validate()` · `deepseam.G` (every system) ·
+`deepseam.exportGLB('great_cavern')` (download an area for Blender) · `?level=<name>` (start in a Blender level).
+
+Tallow Quay (the town) `tp(250, -12, -80)` · Duskhold gate `tp(234, -12, -93)`.
 
 Useful spots: Foundry `tp(-6.5, 9, -23.6)` · Maren `tp(-4.6, 9, -24.5)` ·
 Guard Post `tp(1.5, 18, -59.5)` · lift `tp(5, 18, -77)`.

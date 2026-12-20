@@ -10,7 +10,7 @@ mkdir -p out
 PORT="${PORT:-5173}"
 export DEEPSEAM_URL="http://localhost:$PORT/"
 if ! curl -s -o /dev/null "$DEEPSEAM_URL"; then
-  (cd ../.. && nohup npx vite --port "$PORT" --strictPort > tests/playwright/out/vite.log 2>&1 &)
+  (cd ../.. && setsid nohup npx vite --port "$PORT" --strictPort > tests/playwright/out/vite.log 2>&1 < /dev/null &)
   for i in $(seq 1 30); do curl -s -o /dev/null "$DEEPSEAM_URL" && break; sleep 1; done
 fi
 SUITES=("$@")
