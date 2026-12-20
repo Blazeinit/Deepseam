@@ -32,7 +32,11 @@ const TOUCH = process.argv[2] === 'touch';
   const regain = async () => {
     if (TOUCH) return;
     const s0 = await st();
-    if (s0.mode === 'paused') { await page.click('#resume-btn'); await wait(400); }
+    if (s0.mode === 'paused') {
+      // The game may still be re-capturing the pointer: let it settle before clicking Resume.
+      await wait(1500);
+      if ((await st()).mode === 'paused') { await page.click('#resume-btn', { timeout: 5000 }).catch(() => {}); await wait(400); }
+    }
     else if (s0.mode === 'play' && !s0.locked) { await page.mouse.click(480, 270); await wait(400); }
   };
   const ready = async () => { if (!(await st()).drawn) { if (TOUCH) await touchBtn('attack'); else await page.keyboard.press('KeyR'); await wait(300); } };
@@ -42,6 +46,8 @@ const TOUCH = process.argv[2] === 'touch';
     await wait(1200);
   };
   const check = async (name, { readyFirst = true } = {}) => {
+    // Let any previous swing finish (the sim runs slowly under SwiftShader).
+    await page.waitForFunction(() => ['idle', 'block'].includes(window.deepseam.G.combat.state), null, { timeout: 15000 }).catch(() => {});
     if (readyFirst) await ready();
     const before = (await st()).swings;
     await strike();

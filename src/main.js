@@ -416,7 +416,7 @@ function continueGame() {
   setMode('play');
   saves.load(latest.slot);
   player.updateCamera();
-  setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 300);
+  setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 1200); // slow devices confirm the lock late: don't flash the pause screen
 }
 {
   const cont = document.getElementById('continue-btn');
@@ -462,7 +462,7 @@ input.onLockChange = (locked, self) => {
   if (!locked && self && mode === 'play') {
     // The game released the pointer for a window that has already closed again: take it back.
     input.lock();
-    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 300);
+    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 1200); // slow devices confirm the lock late: don't flash the pause screen
     return;
   }
   if (locked) {
@@ -539,7 +539,7 @@ function relockToPlay() {
   setMode('play');
   if (!input.locked) {
     input.lock();
-    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
+    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 1200); // slow devices confirm the lock late: don't flash the pause screen
   }
 }
 
@@ -607,7 +607,7 @@ function closeDialogue() {
     setMode('play');
     if (!input.locked) {
       input.lock();
-      setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
+      setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 1200); // slow devices confirm the lock late: don't flash the pause screen
     }
   }
 }
@@ -657,7 +657,7 @@ function closeJournal() {
     input.lock();
     // Some keys (Esc) don't count as a user gesture, so the lock can be refused:
     // fall back to the pause screen, where a click resumes.
-    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
+    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 1200); // slow devices confirm the lock late: don't flash the pause screen
   }
 }
 hud.onNoteClick = (id) => openNote(id);
@@ -677,7 +677,7 @@ function closeMenu() {
   setMode('play');
   if (!input.locked) {
     input.lock();
-    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
+    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 1200); // slow devices confirm the lock late: don't flash the pause screen
   }
 }
 // --- Trading (economy/tradeUI.js): merchants in Duskhold -----------------------------------
@@ -697,7 +697,7 @@ function closeTrade() {
   setMode('play');
   if (!input.locked) {
     input.lock();
-    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
+    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 1200); // slow devices confirm the lock late: don't flash the pause screen
   }
 }
 
@@ -743,7 +743,7 @@ inspector.onClose = () => {
   setMode('play');
   if (!input.locked) {
     input.lock();
-    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 250);
+    setTimeout(() => { if (mode === 'play' && !input.locked) setMode('paused'); }, 1200); // slow devices confirm the lock late: don't flash the pause screen
   }
 };
 
